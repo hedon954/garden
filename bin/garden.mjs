@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { startDev } from "../scripts/dev-server.mjs";
 import { installSiteGuide } from "../scripts/site-guide.mjs";
+import { conflictLine, mergePrompt, syncShippedFile } from "../scripts/shipped-files.mjs";
 import { installManagedSkills } from "../scripts/managed-skills.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -131,35 +132,48 @@ function publishDist(fromRoot) {
   fs.cpSync(from, to, { recursive: true });
 }
 
-function copyIfMissing(from, to) {
-  if (fs.existsSync(to) || !fs.existsSync(from)) return false;
-  fs.mkdirSync(path.dirname(to), { recursive: true });
-  fs.cpSync(from, to, { recursive: true });
-  return true;
+function shippedSiteFiles(destinationRoot, lang) {
+  const template = (name) => path.join(gardenPackageRoot, "templates", "site", name);
+  return [
+    { name: "Makefile", from: template(lang === "en" ? "Makefile.en" : "Makefile") },
+    { name: "AGENTS.md", from: template(lang === "en" ? "AGENTS.en.md" : "AGENTS.md") },
+  ];
+}
+
+/** Missing files are copied. Unedited files take Garden's latest copy. Edited files stay, with a merge prompt. */
+function syncShippedSiteFiles(destinationRoot, lang) {
+  const statePath = path.join(destinationRoot, ".garden", "managed-files.json");
+  let state = {};
+  try {
+    state = JSON.parse(fs.readFileSync(statePath, "utf8"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  const next = { ...state };
+  for (const file of shippedSiteFiles(destinationRoot, lang)) {
+    if (!fs.existsSync(file.from)) continue;
+    const target = path.join(destinationRoot, file.name);
+    const result = syncShippedFile({ target, bytes: fs.readFileSync(file.from), previousHash: state[file.name] });
+    if (result.skipped) continue;
+    next[file.name] = result.hash;
+    if (!result.conflict) continue;
+    process.stdout.write(conflictLine({
+      name: file.name,
+      lang,
+      prompt: mergePrompt({ name: file.name, localPath: target, gardenPath: file.from, lang }),
+    }));
+  }
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  const tmp = `${statePath}.tmp`;
+  fs.writeFileSync(tmp, `${JSON.stringify(next, null, 2)}\n`);
+  fs.renameSync(tmp, statePath);
 }
 
 async function ensureSiteKit(destinationRoot = siteRoot) {
   const lang = siteCliLang(destinationRoot);
   if (!samePath(destinationRoot, gardenPackageRoot)) {
-    const added = [];
-    if (installSiteGuide({ engineRoot: gardenPackageRoot, siteRoot: destinationRoot, lang })) added.push("AGENTS.md");
-    if (
-      copyIfMissing(
-        path.join(gardenPackageRoot, "templates", "site", lang === "en" ? "Makefile.en" : "Makefile"),
-        path.join(destinationRoot, "Makefile"),
-      )
-    ) {
-      added.push("Makefile");
-    }
-    if (added.length) {
-      process.stdout.write(
-        lang === "en"
-          ? `Added missing site files: ${added.join(", ")}\n`
-          : `已补齐站点文件：${added.join("、")}\n`,
-      );
-    }
-
-    installSkill(destinationRoot, { onlyMissing: true, lang });
+    syncShippedSiteFiles(destinationRoot, lang);
+    installSkill(destinationRoot, { lang });
     if (process.env.GARDEN_SKIP_HOOKS !== "1") installHook(destinationRoot, { quiet: true, lang });
   }
   await offerEditorsOnce(destinationRoot, lang);
@@ -414,7 +428,7 @@ async function editorsCommand(argv) {
 }
 
 function installSkill(destinationRoot = siteRoot, { lang = siteCliLang(destinationRoot) } = {}) {
-  // Managed kits update recursively even on automatic sync; local edits are backed up.
+  // Untouched skill files take the new copy. Edited files stay put and print a merge prompt.
   const installed = installManagedSkills({ engineRoot: gardenPackageRoot, siteRoot: destinationRoot, lang });
   process.stdout.write(lang === "en" ? `Installed skills: ${installed.join(", ")}\n` : `已安装 skill：${installed.join("、")}\n`);
 }
