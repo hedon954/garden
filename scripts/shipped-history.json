@@ -119,6 +119,7 @@
   "scripts/compress-cover.mjs": [
     "2e5c9dba778bba53e49155e1c1072812b781e2320a6141a40054449bb9911015",
     "c3a4b94b39401f239b29cadc6feed138797e83a7b5142965884fcccf31f9b73a",
+    "c66d5e0fd0bc4885f3bd2a480f5b726f2924dab48b84faa18911740adee9c3ee",
     "fea291d304d70a3cbc0fea34b9d2dafed0c64fb94b17139df30051db3e508337"
   ],
   "scripts/update-engine.mjs": [

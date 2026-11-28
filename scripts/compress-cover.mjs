@@ -110,15 +110,21 @@ function chooseFile({ prompt, directory, types }) {
 }
 
 async function askPath(label, picker) {
-  process.stdout.write(`${label}\n`);
-  const picked = chooseFile(picker);
+  process.stdout.write(`${label}：`);
+  let picked;
+  try {
+    picked = chooseFile(picker);
+  } catch (error) {
+    process.stdout.write("\n");
+    throw error;
+  }
   if (picked) {
-    process.stdout.write(`  ${pathText(picked)}\n`);
+    process.stdout.write(`${pathText(picked)}\n`);
     return picked;
   }
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   try {
-    return blank(await rl.question("当前环境没有文件选择器，请输入路径："));
+    return blank(await rl.question(""));
   } finally {
     rl.close();
   }
@@ -132,7 +138,7 @@ async function promptMissing(image, post) {
   }
   if (!image) {
     const pictures = path.join(os.homedir(), "Pictures");
-    image = await askPath("选择封面图片。", {
+    image = await askPath("选择封面图片", {
       prompt: "选择封面图片",
       directory: fs.existsSync(pictures) ? pictures : os.homedir(),
       types: ["public.image"],
@@ -140,7 +146,7 @@ async function promptMissing(image, post) {
     if (!image) throw new Error("没有选择图片。");
   }
   if (!post) {
-    post = await askPath("选择博文。", {
+    post = await askPath("选择博文", {
       prompt: "选择博文",
       directory: fs.existsSync(POSTS) ? POSTS : undefined,
     });
@@ -238,7 +244,7 @@ function displayWidth(text) {
 }
 
 function pathText(file) {
-  return paint("36", displayPath(file));
+  return paint("1;36", displayPath(file));
 }
 
 function row(label, value) {
