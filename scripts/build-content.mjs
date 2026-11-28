@@ -1008,9 +1008,11 @@ writeChanged(path.join(publicRoot, "sitemap.xml"), `<?xml version="1.0" encoding
 `);
 writeChanged(path.join(publicRoot, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${publicBaseUrl}/sitemap.xml\n`);
 if (gardenMode === "docs") {
-  console.log(`Synced ${allHandbookDocs.length} handbook docs (${contentHash}).`);
+  console.log(siteLang === "en"
+    ? `Updated the handbook index and search from the docs: ${allHandbookDocs.length} pages.`
+    : `已根据手册文稿更新索引和搜索：${allHandbookDocs.length} 页。`);
 } else {
-  console.log(
-    `Synced ${posts.length} posts, ${columns.length} column entries (${contentHash}).`,
-  );
+  console.log(siteLang === "en"
+    ? `Updated the site index, search, RSS, and sitemap from content/: ${posts.length} posts, ${columns.length} column entries.`
+    : `已根据 content/ 更新站点索引、搜索、RSS 和站点地图：${posts.length} 篇博文，${columns.length} 条专栏引用。`);
 }

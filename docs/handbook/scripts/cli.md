@@ -18,7 +18,7 @@ order: 42
 | `npx garden dev` | `[--worker]` | 同步内容并启动本地预览（默认使用 Node RSC 热更新；加 `--worker` 在本地 Cloudflare `workerd` 运行时中调试） |
 | `npx garden build` | 无（读取环境变量） | 刷新外链图标/卡片、远程图片尺寸与远程文件体积，同步内容并构建站点（`STATIC_EXPORT=1` 时导出纯静态站点并执行完整性门禁） |
 | `npx garden start` | `[--host] [--port]` | 启动已完成构建的服务端实例（常用于本地或容器运行独立管理后台） |
-| `npx garden sync` | 无 | 扫描 `content/` 与 `site.config.yaml`，重新生成 `.garden/` 静态模块、搜索索引、RSS 与 Sitemap。缺的 `Makefile`、`AGENTS.md`、`scripts/check-lockfile-registry.mjs`、`scripts/compress-cover.mjs`、`scripts/update-engine.mjs` 和技能直接补上。本地文件和当前包一样就跳过；和这个包记下的某个旧版本完全一样，就换成现在这份；对不上任何一版，才留在原地。每次同步都打印覆盖、新增、冲突三份清单，空的写「（空）」；有冲突时再附一段交给 AI 合并的提示 |
+| `npx garden sync` | 无 | 扫描 `content/` 与 `site.config.yaml`，重新生成 `.garden/` 静态模块、搜索索引、RSS 与 Sitemap。缺的 `Makefile`、`AGENTS.md`、`scripts/check-lockfile-registry.mjs`、`scripts/compress-cover.mjs`、`scripts/update-engine.mjs` 和技能直接补上。本地文件和当前包一样就跳过；和这个包记下的某个旧版本完全一样，就换成现在这份；对不上任何一版，才留在原地。每次同步都打印覆盖、新增、冲突三份清单，空的写「（空）」；有冲突时再附一段交给 AI 合并的提示。清单之后会扫描 `content/`，重写站点索引、搜索、RSS 和站点地图 |
 | `npx garden new` | 环境变量或交互输入 | 创建新文章草稿 |
 | `npx garden embed <网址>` | 视频链接或短链 | 解析并打印可直接粘贴进文章的规范化 YouTube / Bilibili 链接 |
 | `npx garden verify` | `[文章.md \| --diff \| --rendered]` | **核心预检门禁**：默认检查全站所有文稿（含草稿与未跟踪新文件）的结构与智能 UI；`--diff` 仅检 Git 改动文稿；`--rendered` 单独复检 `dist/client` 静态导出完整性 |
