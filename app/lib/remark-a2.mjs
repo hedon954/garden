@@ -177,8 +177,76 @@ function figureCaption(image) {
   const title = String(image.title ?? "").trim();
   const alt = String(image.alt ?? "").trim();
   if (title) return title;
-  if (alt && !/^image|^截图|^img/iu.test(alt)) return alt;
+  // Typora names a scaled screenshot "截屏 …". That is a filename, not a caption.
+  if (alt && !/^image|^截图|^截屏|^img/iu.test(alt)) return alt;
   return "";
+}
+
+function imgTag(value) {
+  const text = String(value ?? "").trim();
+  if (!/^<img\b[^>]*>$/iu.test(text)) return null;
+  const attrs = {};
+  for (const match of text.matchAll(/([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gu)) {
+    attrs[match[1].toLowerCase()] = match[2] ?? match[3] ?? match[4] ?? "";
+  }
+  return attrs.src ? attrs : null;
+}
+
+/** Typora writes a scaled image as `<img style="zoom:33%;">`. That percent is of the file's pixels. */
+function zoomFactor(style) {
+  const match = /(?:^|;)\s*zoom\s*:\s*([0-9.]+)\s*%/iu.exec(String(style ?? ""));
+  if (!match) return 0;
+  const factor = Number(match[1]) / 100;
+  if (!(factor > 0) || factor > 8) return 0;
+  return factor;
+}
+
+function htmlImage(node, imageSize) {
+  if (node?.type !== "html") return null;
+  const attrs = imgTag(node.value);
+  if (!attrs) return null;
+  const image = {
+    type: "image",
+    url: attrs.src,
+    alt: attrs.alt ?? "",
+    title: attrs.title || null,
+  };
+  const hProperties = {};
+  const factor = zoomFactor(attrs.style);
+  const size = factor ? imageSize(attrs.src) : null;
+  const authoredWidth = Number(attrs.width);
+  const authoredHeight = Number(attrs.height);
+  if (factor && size?.width > 0 && size?.height > 0) {
+    hProperties.width = Math.max(1, Math.round(size.width * factor));
+    hProperties.height = Math.max(1, Math.round(size.height * factor));
+  } else if (authoredWidth > 0 || authoredHeight > 0) {
+    if (authoredWidth > 0) hProperties.width = authoredWidth;
+    if (authoredHeight > 0) hProperties.height = authoredHeight;
+  } else if (factor) {
+    // The file size is not known yet. ArticleMeasure applies this once the image loads.
+    hProperties["data-zoom"] = String(factor);
+  }
+  if (Object.keys(hProperties).length) image.data = { hProperties };
+  return image;
+}
+
+/** A paragraph whose only content is a raw `<img>` becomes the same image node `![]()` is. */
+function liftHtmlImage(node, imageSize) {
+  if (node?.type === "html") {
+    const image = htmlImage(node, imageSize);
+    return image ? { type: "paragraph", children: [image] } : null;
+  }
+  if (node?.type !== "paragraph" || node.data?.hName) return null;
+  const children = meaningfulChildren(node);
+  if (children.length !== 1 || children[0].type !== "html") return null;
+  const image = htmlImage(children[0], imageSize);
+  if (!image) return null;
+  return { type: "paragraph", children: [image] };
+}
+
+function authoredWidth(image) {
+  const width = Number(image.data?.hProperties?.width);
+  return width > 0 ? width : 0;
 }
 
 function asFigure(node, imageSize) {
@@ -200,8 +268,10 @@ function asFigure(node, imageSize) {
     }]
     : [card];
   // A known size decides the breakout now, so the figure does not jump when the image loads.
+  // An authored width (including Typora zoom turned into pixels) replaces the 2x guess.
   const size = imageSize(image.url);
-  const side = size ? figureLayout({ naturalWidth: size.width }).side : 0;
+  const attrWidth = authoredWidth(image);
+  const side = size ? figureLayout({ naturalWidth: size.width, attrWidth }).side : 0;
   const hProperties = side > 0
     ? { className: ["fig", "fig-wide"], style: `--wl:${side}px;--wr:${side}px` }
     : { className: ["fig"] };
@@ -215,7 +285,12 @@ function asFigure(node, imageSize) {
 function walk(node, imageSize, lang = "zh") {
   if (!node || typeof node !== "object" || !Array.isArray(node.children)) return;
   if (node.type === "blockquote") rewriteAlert(node, lang);
-  node.children = node.children.map((child) => asFigure(child, imageSize) ?? child);
+  // A raw img inside a sentence stays inline. Only a block-level img becomes a figure.
+  const block = node.type !== "paragraph";
+  node.children = node.children.map((child) => {
+    const lifted = (block ? liftHtmlImage(child, imageSize) : null) ?? child;
+    return asFigure(lifted, imageSize) ?? lifted;
+  });
   for (const child of node.children) walk(child, imageSize, lang);
 }
 

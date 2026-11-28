@@ -53,7 +53,7 @@ function imageCaption(image) {
   const title = String(image.title ?? "").trim();
   const alt = String(image.alt ?? "").trim();
   if (title) return title;
-  if (alt && !/^image|^截图|^img/iu.test(alt)) return alt;
+  if (alt && !/^image|^截图|^截屏|^img/iu.test(alt)) return alt;
   return "";
 }
 

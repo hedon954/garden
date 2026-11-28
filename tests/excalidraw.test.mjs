@@ -26,7 +26,8 @@ const fixture = path.join(projectRoot, "tests", "fixtures", "excalidraw-note.exc
 
 async function siteFixture(name) {
   const root = await mkdtemp(path.join(os.tmpdir(), name));
-  await mkdir(path.join(root, "content", "posts", "assets"), { recursive: true });
+  await mkdir(path.join(root, "content", "posts"), { recursive: true });
+  await mkdir(path.join(root, "content", "assets", "sketch"), { recursive: true });
   await mkdir(path.join(root, "public"), { recursive: true });
   await cp(path.join(projectRoot, "site.config.yaml"), path.join(root, "site.config.yaml"));
   return root;
@@ -291,7 +292,7 @@ test("inline SVG keeps scene text, drops scripts, and leaves the rest of the pos
 test("garden content build inlines the exported SVG and replaces a stale one", { timeout: 180_000 }, async () => {
   const root = await siteFixture("excal-build-");
   try {
-    const source = path.join(root, "content", "posts", "assets", "note.excalidraw");
+    const source = path.join(root, "content", "assets", "sketch", "note.excalidraw");
     await cp(fixture, source);
     await writeFile(path.join(root, "content", "posts", "sketch.md"), `---
 title: 草图
@@ -299,9 +300,9 @@ description: Excalidraw 在构建时变成 SVG
 date: 2026-11-02
 ---
 
-![说明](./assets/note.excalidraw)
+![说明](../assets/sketch/note.excalidraw)
 
-<img src="./assets/note.excalidraw" alt="说明">
+<img src="../assets/sketch/note.excalidraw" alt="说明">
 `);
     await runContentBuild(root);
     const body = await postBody(root, "sketch");
@@ -314,12 +315,12 @@ date: 2026-11-02
     assert.match(html, /#fff3bf/u);
     assert.doesNotMatch(html, /<img\b/u);
     assert.doesNotMatch(html, /<rect\b/u);
-    const sibling = path.join(root, "content", "posts", "assets", "note.svg");
+    const sibling = path.join(root, "content", "assets", "sketch", "note.svg");
     const siblingSvg = await readFile(sibling, "utf8");
     assert.match(siblingSvg, /园子/u);
     assert.match(siblingSvg, /#fff3bf/u);
     assert.doesNotMatch(siblingSvg, /<rect\b/u);
-    assert.equal(fs.existsSync(path.join(root, "public", "media", "posts", "assets", "note.svg")), false);
+    assert.equal(fs.existsSync(path.join(root, "public", "media", "assets", "sketch", "note.svg")), false);
 
     await writeFile(sibling, `<svg xmlns="http://www.w3.org/2000/svg"><text>STALE</text></svg>`);
     await writeFile(source, (await readFile(source, "utf8")).replaceAll("园子", "新图"));
@@ -347,7 +348,7 @@ description: 源文件不存在
 date: 2026-11-02
 ---
 
-![说明](./assets/gone.excalidraw)
+![说明](../assets/sketch/gone.excalidraw)
 `);
     await assert.rejects(runContentBuild(root), (error) => {
       const output = `${error.stderr ?? ""}\n${error.stdout ?? ""}`;
@@ -363,7 +364,7 @@ date: 2026-11-02
 test("an unreadable .excalidraw fails the content build with the path and the exporter reason", { timeout: 180_000 }, async () => {
   const root = await siteFixture("excal-bad-");
   try {
-    const source = path.join(root, "content", "posts", "assets", "broken.excalidraw");
+    const source = path.join(root, "content", "assets", "sketch", "broken.excalidraw");
     await writeFile(source, "{\n");
     await writeFile(path.join(root, "content", "posts", "sketch.md"), `---
 title: 坏图
@@ -371,7 +372,7 @@ description: 源文件不是场景
 date: 2026-11-02
 ---
 
-![说明](./assets/broken.excalidraw)
+![说明](../assets/sketch/broken.excalidraw)
 `);
     await assert.rejects(runContentBuild(root), (error) => {
       const output = `${error.stderr ?? ""}\n${error.stdout ?? ""}`;

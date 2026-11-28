@@ -153,7 +153,10 @@ export function ArticleMeasure() {
         const pixels = image.naturalWidth || known || Number(image.getAttribute("width")) || 0;
         if (!pixels) return;
         // width="" written by the build is the pixel size, not an author's choice.
-        const attrWidth = known ? Number(image.dataset.aw) || 0 : Number(image.getAttribute("width")) || 0;
+        // data-zoom is Typora's scale, kept when the file size was not known at build time.
+        const authored = known ? Number(image.dataset.aw) || 0 : Number(image.getAttribute("width")) || 0;
+        const zoom = Number(image.dataset.zoom) || 0;
+        const attrWidth = authored || (zoom > 0 ? Math.round(pixels * zoom) : 0);
         const breakout = clampMargin(figureBreakout({
           viewport,
           articleLeft: articleBox.left,

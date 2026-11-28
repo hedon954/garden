@@ -19,8 +19,9 @@ export function lookupImageSize(sizes, src) {
  * Attributes that give an article image its box before the file loads:
  * width and height (the browser takes the aspect ratio from them; CSS keeps
  * height:auto so it stays responsive) and an inline width matching what the
- * image would show once loaded. An author-written width wins and only gains
- * the matching height. Without a known size nothing is added.
+ * image would show once loaded. An author-written width wins: the missing
+ * side follows the file's ratio, and the inline width is that chosen width.
+ * Without a known size nothing is added.
  */
 export function imageDimensions({ width, height } = {}, size) {
   if (!size) return {};
@@ -30,7 +31,8 @@ export function imageDimensions({ width, height } = {}, size) {
   if (authoredWidth || authoredHeight) {
     const w = authoredWidth || Math.round((authoredHeight * size.width) / size.height);
     const h = authoredHeight || Math.round((authoredWidth * size.height) / size.width);
-    return { width: w, height: h, "data-nw": size.width, "data-aw": w };
+    // Same first paint as an unsized image: the inline width is the box, the attributes hold the ratio.
+    return { width: w, height: h, "data-nw": size.width, "data-aw": w, style: { width: `${w}px` } };
   }
   const { width: shown } = figureLayout({ naturalWidth: size.width });
   return {

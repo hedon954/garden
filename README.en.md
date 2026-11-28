@@ -87,8 +87,10 @@ npx garden editors install --yes                # Install the Intelligent UI plu
 Point a Markdown image at the `.excalidraw` source. `garden build` exports one light flat SVG beside that file, with a transparent background, and embeds that SVG in the article so its text can be selected. No separate export command.
 
 ```markdown
-![A sketch](./assets/flow.excalidraw)
+![A sketch](../assets/notes/flow.excalidraw)
 ```
+
+A post at `content/posts/notes.md` keeps that source in `content/assets/notes/flow.excalidraw`.
 
 The first page that references `.excalidraw` downloads the exporter (Chromium is not required; fonts are embedded in the SVG). See [Local Image](docs/handbook/en/components/image.md).
 

@@ -89,8 +89,10 @@ npx garden editors install --yes               # 把 Intelligent UI 插件装进
 正文用 Markdown 图片指向 `.excalidraw` 源文件。`garden build` 会在同目录导出一张浅色扁平 SVG，画布背景透明，并把这张 SVG 嵌进正文，图里的文字可以选中。不需要单独的导出命令。
 
 ```markdown
-![说明](./assets/flow.excalidraw)
+![说明](../assets/notes/flow.excalidraw)
 ```
+
+`content/posts/notes.md` 的源文件放在 `content/assets/notes/flow.excalidraw`。
 
 页面里第一次出现 `.excalidraw` 时，构建会下载导出程序（不需要 Chromium；字体写进 SVG）。说明见[本地图片](docs/handbook/components/image.md)。
 

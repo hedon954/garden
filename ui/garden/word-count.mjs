@@ -182,7 +182,7 @@ function captionImages(html) {
   return html.replace(/<p>(<img [^>]+>)<\/p>/gu, (_, img) => {
     const alt = (/alt="([^"]*)"/u.exec(img) ?? [])[1] ?? "";
     const title = (/title="([^"]*)"/u.exec(img) ?? [])[1] ?? "";
-    const caption = title || (alt && !/^image|^截图|^img/iu.test(alt) ? alt : "");
+    const caption = title || (alt && !/^image|^截图|^截屏|^img/iu.test(alt) ? alt : "");
     return `<figure class="fig"><div class="fig-card">${img}</div>${caption ? `<figcaption>${caption}</figcaption>` : ""}</figure>`;
   });
 }

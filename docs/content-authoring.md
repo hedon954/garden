@@ -76,14 +76,14 @@ cover: writing/first-post.jpg
 
 ### 插入图片、音频和视频
 
-相对路径在本地编辑器和网页中都可用：
+相对路径从这篇 Markdown 写起，文件放在它的附件目录里。`content/posts/notes.md` 用下面这样：
 
 ```md
-![雨后的街道](./assets/rain.jpg)
+![雨后的街道](../assets/notes/rain.jpg)
 
-<audio controls src="./assets/rain.mp3"></audio>
+<audio controls src="../assets/notes/rain.mp3"></audio>
 
-<video controls src="./assets/walk.webm"></video>
+<video controls src="../assets/notes/walk.webm"></video>
 ```
 
 网页中的图片可以点击放大。构建时，本地附件会复制到公开目录；不要把大型音视频放进 Git，后台上传的多媒体应使用阿里云 OSS。
@@ -91,7 +91,7 @@ cover: writing/first-post.jpg
 Excalidraw 也用这张图片语法，地址写源文件而不是 SVG：
 
 ```md
-![说明](./assets/flow.excalidraw)
+![说明](../assets/notes/flow.excalidraw)
 ```
 
 `garden build` 或 `make dev` 会在旁边生成一张浅色 `flow.svg`（扁平 SVG，画布背景透明，字体在文件内），并把 SVG 嵌进正文，图里的文字可以选中。改完 `.excalidraw` 再构建一次即可。源文件缺失或导出失败时构建会停止。详见手册「本地图片」。

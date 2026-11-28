@@ -124,15 +124,43 @@ test("image attributes: width, height and the box width before the file loads", 
   });
   // A 2x screenshot that widens shows at half its pixels.
   assert.equal(imageDimensions({}, { width: 2400, height: 1200 }).style.width, "1200px");
-  // An author's width wins and only gains the matching height.
-  assert.deepEqual(imageDimensions({ width: "300" }, { width: 1200, height: 600 }), { width: 300, height: 150, "data-nw": 1200, "data-aw": 300 });
+  // An author's width wins, gains the matching height, and reserves that box.
+  assert.deepEqual(imageDimensions({ width: "300" }, { width: 1200, height: 600 }), { width: 300, height: 150, "data-nw": 1200, "data-aw": 300, style: { width: "300px" } });
   // Both written by the author: kept exactly, even if the ratio differs from the file.
-  assert.deepEqual(imageDimensions({ width: "300", height: "100" }, { width: 1200, height: 600 }), { width: 300, height: 100, "data-nw": 1200, "data-aw": 300 });
+  assert.deepEqual(imageDimensions({ width: "300", height: "100" }, { width: 1200, height: 600 }), { width: 300, height: 100, "data-nw": 1200, "data-aw": 300, style: { width: "300px" } });
   // Only a height written: kept, the width follows the ratio.
-  assert.deepEqual(imageDimensions({ height: "200" }, { width: 1200, height: 600 }), { width: 400, height: 200, "data-nw": 1200, "data-aw": 400 });
+  assert.deepEqual(imageDimensions({ height: "200" }, { width: 1200, height: 600 }), { width: 400, height: 200, "data-nw": 1200, "data-aw": 400, style: { width: "400px" } });
   const sizes = { "https://cdn.example.com/图 1.png": { width: 10, height: 5 } };
   assert.deepEqual(lookupImageSize(sizes, "https://cdn.example.com/%E5%9B%BE%201.png"), { width: 10, height: 5 });
   assert.equal(lookupImageSize(sizes, "https://cdn.example.com/other.png"), null);
+});
+
+function figureTree(markdown, sizes) {
+  return unified().use(remarkParse).use(remarkA2, { imageSize: (src) => sizes[src] ?? null })
+    .runSync(unified().use(remarkParse).parse(markdown));
+}
+
+test("a typora zoomed img uses the same figure layout as a markdown image of that display width", () => {
+  const sizes = { "https://cdn.example.com/shot.png": { width: 2400, height: 1200 } };
+  const markdown = '<img src="https://cdn.example.com/shot.png" alt="截屏 2026-11-28 15.33.12" style="zoom:50%;" />';
+  const plain = figureTree("![](https://cdn.example.com/shot.png)", sizes);
+  const zoomed = figureTree(markdown, sizes);
+  const attrWidth = 1200;
+  const layout = figureLayout({ naturalWidth: 2400, attrWidth });
+  const expected = layout.side > 0
+    ? { className: ["fig", "fig-wide"], style: `--wl:${layout.side}px;--wr:${layout.side}px` }
+    : { className: ["fig"] };
+  assert.deepEqual(zoomed.children[0].data.hProperties, expected);
+  assert.deepEqual(zoomed.children[0].data.hProperties, plain.children[0].data.hProperties, "50% of 2400px is the same box as the 2x markdown image");
+  const image = zoomed.children[0].children[0].children[0];
+  assert.equal(image.type, "image");
+  assert.equal(image.alt, "截屏 2026-11-28 15.33.12");
+  assert.deepEqual(image.data.hProperties, { width: attrWidth, height: 600 });
+  assert.equal(zoomed.children[0].children.length, 1, "a 截屏 alt is not a caption");
+  const unknown = figureTree('<img src="https://cdn.example.com/later.png" alt="说明" style="zoom:33%;" />', sizes);
+  assert.deepEqual(unknown.children[0].data.hProperties, { className: ["fig"] });
+  assert.equal(unknown.children[0].children[0].children[0].data.hProperties["data-zoom"], "0.33");
+  assert.equal(unknown.children[0].children.length, 2, "a real alt is still the caption");
 });
 
 test("figures with a known wide image get the breakout at build time", () => {
