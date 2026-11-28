@@ -18,37 +18,42 @@ async function ask(question) {
   }
 }
 
-/** Ask only for fields the command left empty. A non-terminal caller keeps the old defaults. */
-async function fields(lang) {
+function fallbackTitle(lang) {
+  return lang === "en" ? "New Post" : "新文章";
+}
+
+function fallbackSlug(title, date) {
+  const fromTitle = title.toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "");
+  return fromTitle || `post-${date.slice(0, 10)}-${randomUUID().slice(0, 8)}`;
+}
+
+/** Ask only for fields the command left empty. Enter accepts the default shown in parentheses. */
+async function fields(lang, date) {
   const en = lang === "en";
   let title = option("TITLE");
   let slug = option("SLUG");
   let directory = option("DIR");
   if (!process.stdin.isTTY) return { title, slug, directory };
   if (!title) {
-    title = await ask(en ? "Title: " : "文章标题：");
-    if (!title) throw new Error(en ? "No title entered." : "没有输入标题。");
+    const fallback = fallbackTitle(lang);
+    title = (await ask(en ? `Title (${fallback}): ` : `文章标题（${fallback}）：`)) || fallback;
   }
   if (!slug) {
-    slug = await ask(en
-      ? "Slug (press Enter to derive it from the title): "
-      : "文件名（直接回车则按标题生成）：");
+    const fallback = fallbackSlug(title, date);
+    slug = (await ask(en ? `Slug (${fallback}): ` : `文件名（${fallback}）：`)) || fallback;
   }
   if (!directory) {
-    directory = await ask(en
-      ? "Directory under content/posts/ (press Enter for none): "
-      : "目录（相对 content/posts/，直接回车表示不分子目录）：");
+    directory = await ask(en ? "Directory (content/posts/): " : "目录（content/posts/）：");
   }
   return { title, slug, directory };
 }
 
 async function main() {
   const lang = siteCliLang(root);
-  const entered = await fields(lang);
-  const title = entered.title || (lang === "en" ? "New Post" : "新文章");
   const date = formatAuthorDate();
-  const titleSlug = title.toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "");
-  const slug = entered.slug || titleSlug || `post-${date.slice(0, 10)}-${randomUUID().slice(0, 8)}`;
+  const entered = await fields(lang, date);
+  const title = entered.title || fallbackTitle(lang);
+  const slug = entered.slug || fallbackSlug(title, date);
   const directory = entered.directory;
 
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(slug)) {

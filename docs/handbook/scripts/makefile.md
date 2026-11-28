@@ -38,7 +38,7 @@ order: 41
 make new
 ```
 
-直接运行会先问标题，回车后再问文件名，再问目录。文件名直接回车则按标题生成；目录直接回车则放在 `content/posts/`。三个都写在命令里就不再提问：
+直接运行会先问标题，回车后再问文件名，再问目录。每一项括号里是缺省值，不输入直接回车就用它。标题缺省是「新文章」，文件名按标题生成，目录缺省是 `content/posts/`。三个都写在命令里就不再提问：
 
 ```bash
 make new DIR=systems SLUG=raft-leader-lease TITLE="深入 Raft丨Leader 租约与线性一致读"
