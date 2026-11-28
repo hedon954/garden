@@ -50,6 +50,46 @@ process.on('SIGTERM',()=>s.close(()=>{if(JSON.parse(fs.readFileSync(p)).pid===pr
   await fifth.finished;
 });
 
+const serverScript = (onTerm) => `import fs from 'node:fs'; import http from 'node:http';
+const p='.vinext/dev/lock.json';fs.mkdirSync('.vinext/dev',{recursive:true});
+const s=http.createServer((q,r)=>r.end('ok'));
+s.listen(0,'127.0.0.1',()=>fs.writeFileSync(p,JSON.stringify({pid:process.pid,cwd:process.cwd(),startedAt:Date.now(),port:s.address().port})));
+${onTerm}`;
+
+test("a leftover startup guard whose process is gone does not block the next dev start", async (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "garden-dev-stale-guard-"));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const executable = path.join(cwd, "vinext.mjs");
+  fs.writeFileSync(executable, serverScript("process.on('SIGTERM',()=>s.close(()=>process.exit(0)));"));
+  const dead = spawn(process.execPath, ["-e", "process.exit(0)"], { stdio: "ignore" });
+  const deadPid = await new Promise((resolve) => dead.once("exit", () => resolve(dead.pid)));
+  const guard = path.join(cwd, ".garden-dev-start");
+  fs.mkdirSync(guard);
+  fs.writeFileSync(path.join(guard, "owner.json"), JSON.stringify({ pid: deadPid }));
+  const started = await startDev({ cwd, executable, stdio: "ignore" });
+  t.after(() => started.child.kill("SIGTERM"));
+  assert.equal(started.child.exitCode, null);
+  assert.equal(fs.existsSync(guard), false);
+  started.child.kill("SIGTERM");
+  await started.finished;
+});
+
+test("a local dev server that ignores SIGTERM is killed and replaced", async (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "garden-dev-force-"));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const executable = path.join(cwd, "vinext.mjs");
+  fs.writeFileSync(executable, serverScript("process.on('SIGTERM',()=>{});"));
+  const first = await startDev({ cwd, executable, stdio: "ignore" });
+  const oldPid = first.child.pid;
+  const second = await startDev({ cwd, executable, stdio: "ignore", timeoutMs: 8000 });
+  t.after(() => second.child.kill("SIGKILL"));
+  await first.finished;
+  assert.notEqual(second.child.pid, oldPid);
+  assert.equal(first.child.signalCode, "SIGKILL");
+  second.child.kill("SIGKILL");
+  await second.finished;
+});
+
 test("unrelated live PID cannot be killed through a fabricated dev lock", async (t) => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "garden-dev-unrelated-"));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));

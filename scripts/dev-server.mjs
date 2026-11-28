@@ -29,16 +29,18 @@ function descendants(pid) {
   return childPids(pid).flatMap((child) => [child, ...descendants(child)]);
 }
 
-function stopProven(pid) {
-  const tree = descendants(pid);
-  process.kill(pid, "SIGTERM");
-  for (const child of tree) {
+function signalTree(pid, signal) {
+  for (const id of [pid, ...descendants(pid)]) {
     try {
-      if (alive(child)) process.kill(child, "SIGTERM");
+      if (alive(id)) process.kill(id, signal);
     } catch (error) {
       if (error.code !== "ESRCH") throw error;
     }
   }
+}
+
+function stopProven(pid) {
+  signalTree(pid, "SIGTERM");
 }
 
 function identity(pid, executable) {
@@ -74,6 +76,19 @@ async function portFree(lock) {
   });
 }
 
+/** A guard left by a start that already exited. A live owner is someone still starting. */
+function staleGuard(guard) {
+  const owner = read(path.join(guard, "owner.json"));
+  if (owner?.pid && alive(owner.pid)) return false;
+  if (owner?.pid) return true;
+  try {
+    return Date.now() - fs.statSync(guard).mtimeMs > 2000;
+  } catch (error) {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  }
+}
+
 /** Serialize same-runtime replacement/startup. Never infer ownership from a port. */
 export async function startDev({ cwd, executable, args = [], env = process.env, prepare = async () => {}, timeoutMs = 15000, stdio = "inherit" }) {
   cwd = fs.realpathSync(cwd);
@@ -88,8 +103,10 @@ export async function startDev({ cwd, executable, args = [], env = process.env, 
       break;
     } catch (error) {
       if (error.code !== "EEXIST") throw error;
-      const owner = read(path.join(guard, "owner.json"));
-      if (owner && !alive(owner.pid)) throw new Error(`Interrupted Garden startup guard at ${guard}; no process was stopped. Remove this guard only after confirming no startup is in progress.`);
+      if (staleGuard(guard)) {
+        fs.rmSync(guard, { recursive: true, force: true });
+        continue;
+      }
       if (Date.now() >= deadline) throw new Error("Another Garden dev start is in progress; ownership could not be safely resolved.");
       await delay(100);
     }
@@ -107,8 +124,18 @@ export async function startDev({ cwd, executable, args = [], env = process.env, 
       const current = identity(lock.pid, executable);
       if (current.start !== previous.start || current.cwd !== cwd || read(lockPath)?.startedAt !== lock.startedAt) throw new Error("Dev owner changed during replacement; nothing was stopped.");
       stopProven(lock.pid);
+      const killAfter = Date.now() + 1500;
+      let forced = false;
       while (alive(lock.pid) || descendants(lock.pid).some(alive) || !(await portFree(lock))) {
-        if (Date.now() >= deadline) throw new Error("Previous dev server did not release its process/port in time; no force-kill attempted.");
+        if (!forced && Date.now() >= killAfter) {
+          if (alive(lock.pid)) {
+            const current = identity(lock.pid, executable);
+            if (current.start !== previous.start || current.cwd !== cwd) throw new Error("Dev owner changed during replacement; nothing was stopped.");
+          }
+          signalTree(lock.pid, "SIGKILL");
+          forced = true;
+        }
+        if (Date.now() >= deadline) throw new Error("Previous dev server did not release its process/port in time.");
         await delay(100);
       }
       const remaining = read(lockPath);
@@ -131,7 +158,9 @@ export async function startDev({ cwd, executable, args = [], env = process.env, 
       if (Date.now() >= startupDeadline) {
         child.kill("SIGTERM");
         await Promise.race([finished, delay(1000)]);
-        throw new Error("Dev server did not establish its runtime lock in time; graceful stop requested (no force kill).");
+        if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+        await Promise.race([finished, delay(1000)]);
+        throw new Error("Dev server did not establish its runtime lock in time; it was stopped.");
       }
       await delay(100);
     }
