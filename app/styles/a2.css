@@ -734,24 +734,30 @@ html[data-theme="dark"] .markdown-body > p > img:not([class]) {
 
 .markdown-body .fig {
   margin: 36px 0;
+  text-align: center;
 }
 
 .markdown-body .fig-card {
+  display: inline-block;
+  max-width: 100%;
   background: transparent;
   border: 1px solid var(--rule);
   border-radius: 16px;
   padding: 12px;
+  text-align: initial;
+  vertical-align: top;
 }
 
 .markdown-body .fig-card .markdown-image-trigger {
   margin: 0;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
 }
 
 .markdown-body .fig-card img {
   width: auto;
   max-width: 100%;
-  margin: 0 auto;
+  margin: 0;
   border-radius: 8px;
 }
 
