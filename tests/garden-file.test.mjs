@@ -172,6 +172,7 @@ test("the drawer fetches the Markdown preview only when opened, with loading, er
   assert.match(drawer, /\{t\.previewFailed\}/u);
   assert.match(drawer, />\{t\.retry\}<\/button>/u);
   assert.match(drawer, />\{t\.downloadFile\}<\/a>/u);
+  assert.match(drawer, /file\.preview === "md"[\s\S]*t\.copyNamed\(file\.name\)/u);
   assert.match(drawer, /request\.current\?\.abort\(\);\n    setOpen\(false\);/u, "closing stops a pending load");
   // Without JavaScript the control is a link to the same preview (or the file) in a new tab.
   assert.match(drawer, /href=\{file\.preview === "md" && file\.src \? file\.src : file\.url\}\n\s+target="_blank"/u);

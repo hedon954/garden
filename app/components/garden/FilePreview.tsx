@@ -30,12 +30,34 @@ export function FilePreview({ file, compact, lang }: { file: PreviewFile; compac
   const t = ui(lang);
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState<Loaded>({ state: "idle" });
+  const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const trigger = useRef<HTMLAnchorElement>(null);
   const request = useRef<AbortController | null>(null);
   const panel = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const titleId = useId();
+
+  useEffect(() => () => {
+    if (copiedTimer.current) clearTimeout(copiedTimer.current);
+  }, []);
+
+  const copySource = useCallback(() => {
+    if (file.preview !== "md") return;
+    fetch(file.url)
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status));
+        return response.text();
+      })
+      .then((text) => navigator.clipboard.writeText(text))
+      .then(() => {
+        setCopied(true);
+        if (copiedTimer.current) clearTimeout(copiedTimer.current);
+        copiedTimer.current = setTimeout(() => setCopied(false), 1600);
+      })
+      .catch(() => setCopied(false));
+  }, [file.preview, file.url]);
 
   const close = useCallback(() => {
     request.current?.abort();
@@ -132,6 +154,11 @@ export function FilePreview({ file, compact, lang }: { file: PreviewFile; compac
                 {file.meta ? <div className="gf-meta">{file.meta}</div> : null}
               </div>
               <div className="gf-act">
+                {file.preview === "md" ? (
+                  <button type="button" className="gf-btn icon" onClick={copySource} aria-label={copied ? t.copied : t.copyNamed(file.name)} title={copied ? t.copied : t.copyFile}>
+                    <ActionGlyph name={copied ? "check" : "copy"} />
+                  </button>
+                ) : null}
                 <a className="gf-btn icon" href={file.url} download={file.name} aria-label={t.downloadNamed(file.name)} title={t.download}>
                   <ActionGlyph name="download" />
                 </a>

@@ -11,6 +11,8 @@ const MARKS: Record<string, string> = {
 };
 const GLYPHS: Record<string, string[]> = {
   download: ["M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"],
+  copy: ["M8 8h11v12H8z", "M5 16V4h11"],
+  check: ["M5 12.5 9.5 17 19 7"],
   eye: ["M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"],
   external: ["M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"],
   close: ["M6 6l12 12M18 6 6 18"],
