@@ -182,14 +182,20 @@ function locateLocalAsset(value, markdownPath, sourcePath, options = {}) {
   const allowedRoot = options.allowedRoot ?? contentRoot;
   const [assetPath, suffix = ""] = value.split(/(?=[?#])/u, 2);
   const decodedPath = decodeURIComponent(assetPath.replace(/^<|>$/g, ""));
-  const absoluteSource = path.resolve(baseDir, decodedPath);
+  let absoluteSource = path.resolve(baseDir, decodedPath);
   if (options.confineTo?.length) {
-    const siteRelative = path.relative(root, absoluteSource);
-    const inside = options.confineTo.some((directory) => {
-      const relative = path.relative(directory, absoluteSource);
+    const inside = (file) => options.confineTo.some((directory) => {
+      const relative = path.relative(directory, file);
       return relative && !relative.startsWith("..") && !path.isAbsolute(relative);
     });
-    if (!siteRelative || siteRelative.startsWith("..") || path.isAbsolute(siteRelative) || !inside) {
+    // `guide.md` is the file in this post's attachment directory. A path that
+    // already lands there, such as `../assets/<post>/guide.md`, is unchanged.
+    if (!inside(absoluteSource)) {
+      const resolved = resolveRepoFile(decodedPath, markdownPath, allowedRoot, options.assetsDir ?? assetsDir);
+      if (resolved.path && inside(resolved.path)) absoluteSource = resolved.path;
+    }
+    const siteRelative = path.relative(root, absoluteSource);
+    if (!siteRelative || siteRelative.startsWith("..") || path.isAbsolute(siteRelative) || !inside(absoluteSource)) {
       const where = options.outsideMessage ?? "本地文件必须放在这篇稿的附件目录里：";
       fail(sourcePath, `${where}${value}`);
     }
