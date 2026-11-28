@@ -64,12 +64,12 @@ export function printSyncReport(report, lang = "zh") {
   const overwritten = report.overwritten ?? [];
   const added = report.added ?? [];
   const conflicts = report.conflicts ?? [];
-  if (!overwritten.length && !added.length && !conflicts.length) return;
   const en = lang === "en";
+  const empty = en ? "none" : "没有";
   const lines = [
-    section(en ? "Overwritten" : "覆盖清单", overwritten.map((item) => item.name), "32", en ? "(none)" : "（无）"),
-    section(en ? "Added" : "新增清单", added.map((item) => item.name), "34", en ? "(none)" : "（无）"),
-    section(en ? "Conflicts" : "冲突清单", conflicts.map((item) => item.name), "1;33", en ? "(none)" : "（无）"),
+    section(en ? "Overwritten" : "覆盖清单", overwritten.map((item) => item.name), "32", empty),
+    section(en ? "Added" : "新增清单", added.map((item) => item.name), "34", empty),
+    section(en ? "Conflicts" : "冲突清单", conflicts.map((item) => item.name), "1;33", empty),
   ];
   if (conflicts.length) {
     const files = conflicts.map((item, index) => en
