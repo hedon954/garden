@@ -108,18 +108,14 @@ function codeMode(config: unknown) {
   }
 }
 
-const PREVIEW_CONTROLS = "input, button, select, textarea, a, [role='button'], [role='slider'], [role='tab'], [role='checkbox'], [tabindex]";
+const LIVE_CONTROLS = "input, select, textarea, [role='slider']";
 
-/** Typora only reveals a diagram's source after the fence is focused. Clicks on a rendered image never do that by themselves. */
+/** Typora hides a diagram's source until the fence is focused, and treats a click inside the drawing as an edit of the preview. */
 function openSourceOnPreviewClick(host: HTMLElement) {
-  host.addEventListener("mousedown", (event) => {
+  host.contentEditable = "false";
+  const reveal = (event: Event) => {
     const target = event.target;
-    if (!(target instanceof Element) || target.closest(PREVIEW_CONTROLS)) return;
-    event.preventDefault();
-  });
-  host.addEventListener("click", (event) => {
-    const target = event.target;
-    if (!(target instanceof Element) || target.closest(PREVIEW_CONTROLS)) return;
+    if (!(target instanceof Element) || target.closest(LIVE_CONTROLS)) return;
     const fence = host.closest(".md-fences");
     if (!(fence instanceof HTMLElement)) return;
     event.preventDefault();
@@ -129,7 +125,9 @@ function openSourceOnPreviewClick(host: HTMLElement) {
     const cm = cmHost?.CodeMirror;
     cm?.refresh();
     cm?.focus();
-  });
+  };
+  host.addEventListener("mousedown", reveal, true);
+  host.addEventListener("click", reveal, true);
 }
 
 function sourceKey(code: string) {
