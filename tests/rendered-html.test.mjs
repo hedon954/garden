@@ -340,7 +340,7 @@ test("the example post keeps a wide local image, and tags create a release", asy
   const response = await render("/blog/windowsill-herbs");
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.match(html, /\/media\/posts\/windowsill-herbs\/sill\.svg/);
+  assert.match(html, /\/media\/assets\/windowsill-herbs\/sill\.svg/);
   // Its size is read at build time: the 1040px breakout and the image box are there before it loads.
   assert.match(html, /<figure class="fig fig-wide" style="--wl:150px;--wr:150px">/);
   assert.match(html, /<img[^>]*width="2560" height="840" data-nw="2560" data-bw="1280" style="width:1280px"/);
@@ -920,7 +920,7 @@ test("Compose file renders cards on the server; the Markdown preview stays out o
   const visible = html.replace(/<script[\s\S]*?<\/script>/gu, "");
   assert.equal(visible.match(/class="gf single"/gu)?.length, 2);
   assert.equal(visible.match(/class="gf group"/gu)?.length, 1);
-  assert.match(visible, /<a class="gf-btn pri" href="\/media\/posts\/windowsill-herbs-kit\/herb-kit\.zip" download="herb-kit\.zip"/u);
+  assert.match(visible, /<a class="gf-btn pri" href="\/media\/assets\/windowsill-herbs-kit\/herb-kit\.zip" download="herb-kit\.zip"/u);
   assert.match(visible, /ZIP · 1\.8 KB/u);
   assert.match(visible, /JPG · 4\.3 MB/u);
   // Every format label is the extension in capitals.
@@ -933,8 +933,8 @@ test("Compose file renders cards on the server; the Markdown preview stays out o
   assert.doesNotMatch(visible, /resolved/u);
   assert.doesNotMatch(html, /窗台香草浇水记录|土面下两指还湿就不浇|第 1 周|怎么记/u);
   // The page only links to the prerendered preview: the 预览 link (what a reader without JavaScript follows).
-  assert.match(visible, /<a href="\/media\/posts\/windowsill-herbs-kit\/watering-log\.md\.preview\.html" target="_blank" rel="noopener noreferrer" class="gf-btn gf-preview"/u);
-  const preview = await readFile(new URL("../public/media/posts/windowsill-herbs-kit/watering-log.md.preview.html", import.meta.url), "utf8");
+  assert.match(visible, /<a href="\/media\/assets\/windowsill-herbs-kit\/watering-log\.md\.preview\.html" target="_blank" rel="noopener noreferrer" class="gf-btn gf-preview"/u);
+  const preview = await readFile(new URL("../public/media/assets/windowsill-herbs-kit/watering-log.md.preview.html", import.meta.url), "utf8");
   assert.match(preview, /<h1 id="gf-窗台香草浇水记录">窗台香草浇水记录<\/h1>/u);
 });
 

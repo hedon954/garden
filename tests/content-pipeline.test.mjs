@@ -22,7 +22,7 @@ test("content pipeline validates metadata, excludes drafts, and publishes Typora
   const fixture = await mkdtemp(path.join(tmpdir(), "hedon-content-"));
   try {
     await mkdir(path.join(fixture, "scripts"), { recursive: true });
-    await mkdir(path.join(fixture, "content", "posts", "assets"), {
+    await mkdir(path.join(fixture, "content", "posts", "published"), {
       recursive: true,
     });
     await mkdir(path.join(fixture, "content", "covers"), { recursive: true });
@@ -51,7 +51,7 @@ test("content pipeline validates metadata, excludes drafts, and publishes Typora
       "fixture-cover",
     );
     await writeFile(
-      path.join(fixture, "content", "posts", "assets", "cover.jpg"),
+      path.join(fixture, "content", "posts", "published", "cover.jpg"),
       "fixture-image",
     );
     await writeFile(
@@ -64,7 +64,7 @@ topic: 旧字段
 cover: cover.jpg
 ---
 
-![本地图片](./assets/cover.jpg)
+![本地图片](./published/cover.jpg)
 `,
     );
     await writeFile(
@@ -144,7 +144,7 @@ date: 2026-07-25
     assert.doesNotMatch(generated, /topic|旧字段/);
     assert.match(generated, /"column": "writing"/);
     assert.match(generated, /\/media\/covers\/cover\.jpg/);
-    assert.match(postBodyFromSite(fixture, "published"), /\/media\/posts\/assets\/cover\.jpg/);
+    assert.match(postBodyFromSite(fixture, "published"), /\/media\/posts\/published\/cover\.jpg/);
     const postsFeed = await readFile(path.join(fixture, "public", "posts.xml"), "utf8");
     assert.match(postsFeed, /<lastBuildDate>Fri, 24 Jul 2026 16:00:00 GMT<\/lastBuildDate>/);
     assert.doesNotMatch(postsFeed, /草稿文章/);
@@ -152,7 +152,7 @@ date: 2026-07-25
     assert.doesNotMatch(postsFeed, /<description>Do not turn this body/u);
     await access(path.join(fixture, "public", "media", "covers", "cover.jpg"));
     await access(
-      path.join(fixture, "public", "media", "posts", "assets", "cover.jpg"),
+      path.join(fixture, "public", "media", "posts", "published", "cover.jpg"),
     );
   } finally {
     await rm(fixture, { recursive: true, force: true });
@@ -235,14 +235,14 @@ test("angle-bracket destinations survive the build: spaces and parentheses, loca
   const fixture = await mkdtemp(path.join(tmpdir(), "hedon-angle-"));
   try {
     await mkdir(path.join(fixture, "scripts"), { recursive: true });
-    await mkdir(path.join(fixture, "content", "posts", "shots"), { recursive: true });
+    await mkdir(path.join(fixture, "content", "posts", "angle"), { recursive: true });
     for (const script of ["build-content.mjs", "site-date.mjs", "generated-cache.mjs", "garden-paths.mjs", "link-assets.mjs", "link-meta-core.mjs", "cover-images.mjs", "brand.mjs", "image-sizes.mjs", "file-sizes.mjs", "file-preview.mjs", "excalidraw.mjs"]) {
       await cp(path.join(projectRoot, "scripts", script), path.join(fixture, "scripts", script));
     }
     await cp(path.join(projectRoot, "site.config.yaml"), path.join(fixture, "site.config.yaml"));
     await symlink(path.join(projectRoot, "node_modules"), path.join(fixture, "node_modules"), "dir");
     await symlink(path.join(projectRoot, "ui"), path.join(fixture, "ui"), "dir");
-    await writeFile(path.join(fixture, "content", "posts", "shots", "my shot (1).svg"), '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2"/>');
+    await writeFile(path.join(fixture, "content", "posts", "angle", "my shot (1).svg"), '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2"/>');
     await writeFile(
       path.join(fixture, "content", "posts", "angle.md"),
       `---
@@ -255,7 +255,7 @@ date: 2026-10-19
 
 ![带标题](<https://oss.example.com/img/output (2).png> "标题")
 
-![本地图片](<./shots/my shot (1).svg>)
+![本地图片](<./angle/my shot (1).svg>)
 
 [维基百科](<https://en.wikipedia.org/wiki/Trie_(data_structure)>) 和 [没有尖括号](https://en.wikipedia.org/wiki/Trie_(data_structure))
 `,
@@ -266,13 +266,13 @@ date: 2026-10-19
     // The brackets stay; the local file is published and its new address is bracketed too.
     assert.match(body, /!\[远程图片\]\(<https:\/\/oss\.example\.com\/img\/image%20\(1\)\.png>\)/u);
     assert.match(body, /!\[带标题\]\(<https:\/\/oss\.example\.com\/img\/output \(2\)\.png> "标题"\)/u);
-    assert.match(body, /!\[本地图片\]\(<\/media\/posts\/shots\/my-shot-1-\.svg>\)/u);
-    await access(path.join(fixture, "public", "media", "posts", "shots", "my-shot-1-.svg"));
+    assert.match(body, /!\[本地图片\]\(<\/media\/posts\/angle\/my-shot-1-\.svg>\)/u);
+    await access(path.join(fixture, "public", "media", "posts", "angle", "my-shot-1-.svg"));
     // Read as the article reads it: every address whole, nothing glued on.
     const { renderFilePreview } = await import("../scripts/file-preview.mjs");
     const html = renderFilePreview(body);
     const srcs = [...html.matchAll(/<img [^>]*src="([^"]*)"/gu)].map((match) => match[1]);
-    assert.deepEqual(srcs, ["https://oss.example.com/img/image%20(1).png", "https://oss.example.com/img/output%20(2).png", "/media/posts/shots/my-shot-1-.svg"]);
+    assert.deepEqual(srcs, ["https://oss.example.com/img/image%20(1).png", "https://oss.example.com/img/output%20(2).png", "/media/posts/angle/my-shot-1-.svg"]);
     assert.doesNotMatch(html, /%3E|&gt;\)/u);
     const hrefs = [...html.matchAll(/<a [^>]*href="([^"]*)"/gu)].map((match) => match[1]);
     assert.deepEqual(hrefs, ["https://en.wikipedia.org/wiki/Trie_(data_structure)", "https://en.wikipedia.org/wiki/Trie_(data_structure)"]);
