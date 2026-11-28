@@ -216,7 +216,9 @@ async function install(specArg, lang) {
   console.log(t.current(from));
   const version = await waitForVersion(spec, lang);
   console.log(t.target(version));
-  run("npm", ["install", `${PACKAGE}@${version}`, "--save", `--registry=${ALLOWED_REGISTRY}`]);
+  // fetch() above bypasses the HTTP cache. npm's own packument cache can still
+  // hold the pre-publish document and report ETARGET for a version that exists.
+  run("npm", ["install", `${PACKAGE}@${version}`, "--save", "--prefer-online", `--registry=${ALLOWED_REGISTRY}`]);
   assertOfficialLockfile(lang);
   const installed = currentVersion(lang);
   if (installed !== version) {
