@@ -41,7 +41,7 @@ function usage() {
     "用法：node scripts/compress-cover.mjs [图片] [博文.md]",
     "      make cover",
     "",
-    "不带参数时，先问图片路径，回车后再问博文。",
+    "不带参数时，先后用文件选择器选择图片和博文。",
     "博文路径可省略 content/posts/，例如 clean-code-10-rules.md 或 go/go-start.md。",
     "把图片压成不足 300KB 的 JPEG，写入 content/covers/<博文文件名>.jpg，",
     "并把这篇博文开头 front matter 的 cover 改成该文件名。",
@@ -53,24 +53,98 @@ function blank(value) {
   return text || null;
 }
 
+function commandExists(name) {
+  const finder = process.platform === "win32" ? "where" : "which";
+  return spawnSync(finder, [name], { stdio: "ignore" }).status === 0;
+}
+
+function appleScriptString(value) {
+  return `"${value.replaceAll("\\", "\\\\").replaceAll("\"", "\\\"")}"`;
+}
+
+/** Native file dialog. Returns the path, null when no dialog is available, or throws on cancel. */
+function chooseFile({ prompt, directory, types }) {
+  if (process.platform === "darwin" && commandExists("osascript")) {
+    const typeClause = types?.length ? ` of type {${types.map(appleScriptString).join(", ")}}` : "";
+    const location = directory && fs.existsSync(directory)
+      ? ` default location POSIX file ${appleScriptString(directory)}`
+      : "";
+    const source = `POSIX path of (choose file with prompt ${appleScriptString(prompt)}${typeClause}${location})`;
+    const result = spawnSync("osascript", ["-e", source], { encoding: "utf8" });
+    if (result.status !== 0) {
+      if (/user canceled|-128/iu.test(`${result.stderr || ""}`)) throw new Error("已取消。");
+      return null;
+    }
+    return blank(result.stdout);
+  }
+  if (process.platform === "linux" && commandExists("zenity")) {
+    const args = ["--file-selection", "--title", prompt];
+    if (directory && fs.existsSync(directory)) args.push("--filename", directory.endsWith(path.sep) ? directory : `${directory}${path.sep}`);
+    const result = spawnSync("zenity", args, { encoding: "utf8" });
+    if (result.status !== 0) {
+      if (result.status === 1) throw new Error("已取消。");
+      return null;
+    }
+    return blank(result.stdout);
+  }
+  if (process.platform === "win32") {
+    const filter = types?.includes("public.image")
+      ? "Images|*.png;*.jpg;*.jpeg;*.gif;*.webp;*.heic;*.tif;*.bmp|All files|*.*"
+      : "Markdown|*.md|All files|*.*";
+    const start = directory && fs.existsSync(directory) ? directory : "";
+    const script = [
+      "Add-Type -AssemblyName System.Windows.Forms",
+      "$dialog = New-Object System.Windows.Forms.OpenFileDialog",
+      `$dialog.Title = ${JSON.stringify(prompt)}`,
+      `$dialog.Filter = ${JSON.stringify(filter)}`,
+      start ? `$dialog.InitialDirectory = ${JSON.stringify(start)}` : "",
+      "if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $dialog.FileName }",
+    ].filter(Boolean).join("; ");
+    const result = spawnSync("powershell", ["-NoProfile", "-STA", "-Command", script], { encoding: "utf8" });
+    if (result.status !== 0) return null;
+    const picked = blank(result.stdout);
+    if (!picked) throw new Error("已取消。");
+    return picked;
+  }
+  return null;
+}
+
+async function askPath(label, picker) {
+  process.stdout.write(`${label}\n`);
+  const picked = chooseFile(picker);
+  if (picked) {
+    process.stdout.write(`${picked}\n`);
+    return picked;
+  }
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    return blank(await rl.question("当前环境没有文件选择器，请输入路径："));
+  } finally {
+    rl.close();
+  }
+}
+
 async function promptMissing(image, post) {
   if (image && post) return { image, post };
   if (!process.stdin.isTTY) {
     console.error(usage());
     process.exit(2);
   }
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  try {
-    if (!image) {
-      image = blank(await rl.question("图片路径："));
-      if (!image) throw new Error("没有输入图片路径。");
-    }
-    if (!post) {
-      post = blank(await rl.question("博文："));
-      if (!post) throw new Error("没有输入博文。");
-    }
-  } finally {
-    rl.close();
+  if (!image) {
+    const pictures = path.join(os.homedir(), "Pictures");
+    image = await askPath("选择封面图片。", {
+      prompt: "选择封面图片",
+      directory: fs.existsSync(pictures) ? pictures : os.homedir(),
+      types: ["public.image"],
+    });
+    if (!image) throw new Error("没有选择图片。");
+  }
+  if (!post) {
+    post = await askPath("选择博文。", {
+      prompt: "选择博文",
+      directory: fs.existsSync(POSTS) ? POSTS : undefined,
+    });
+    if (!post) throw new Error("没有选择博文。");
   }
   return { image, post };
 }

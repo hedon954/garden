@@ -16,7 +16,7 @@ order: 41
 | :--- | :--- | :--- |
 | `make help` | 打印所有支持的常用命令与示例 | 忘记某个参数写法时（直接敲 `make` 默认也是它） |
 | `make new` | 先问标题，回车后再问文件名和目录；带上 `TITLE`、`SLUG`、`DIR` 则不再提问 | 创建一篇带规范 Front Matter 的新博文草稿 |
-| `make cover` | 先问图片路径，回车后再问博文；带上 `IMAGE` 与 `POST` 则不再提问 | 把一张图压成不足 300KB 的 JPEG 封面，并写进这篇博文的 `cover` |
+| `make cover` | 用文件选择器先后选择图片和博文；带上 `IMAGE` 与 `POST` 则不再打开 | 把一张图压成不足 300KB 的 JPEG 封面，并写进这篇博文的 `cover` |
 | `make embed` | 先问链接；带上 `URL` 则不再提问。然后运行 `npx garden embed` | 解开 `b23.tv` 短链或清洗带跟踪参数的视频链接时 |
 | `make skill` | 运行 `npx garden skill` 将引擎自带的最新 AI 技能同步到 `.agents/skills/` | 升级 `hd-garden` 版本后同步更新站点技能时 |
 | `make dev` | 自动检查 `node_modules`，编译首页后再给出本地预览地址（默认包含 `draft: true` 草稿） | 日常边写 Markdown 边在浏览器实时看排版效果 |
@@ -64,7 +64,7 @@ make embed URL="https://www.youtube.com/watch?v=..."
 make cover
 ```
 
-直接运行会先问图片路径，回车后再问博文。博文可省略 `content/posts/`。两个路径都已经确定时可以一次传入，不再提问：
+直接运行会先打开文件选择器选封面图片，再打开一次选博文。博文需要在 `content/posts/` 里。两个路径都已经确定时可以一次传入，不再打开选择器：
 
 ```bash
 make cover IMAGE=~/Pictures/hero.png POST=writing/first-post.md
