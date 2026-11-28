@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { startDev } from "../scripts/dev-server.mjs";
 import { installSiteGuide } from "../scripts/site-guide.mjs";
-import { conflictLine, mergePrompt, syncShippedFile } from "../scripts/shipped-files.mjs";
+import { printSyncReport, syncShippedFile } from "../scripts/shipped-files.mjs";
 import { installManagedSkills } from "../scripts/managed-skills.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -141,25 +141,26 @@ function shippedSiteFiles(destinationRoot, lang) {
 }
 
 /** Missing files are copied. A file that differs from Garden's built-in copy stays, and is reported every time. */
-function syncShippedSiteFiles(destinationRoot, lang) {
+function syncShippedSiteFiles(destinationRoot, lang, report) {
   for (const file of shippedSiteFiles(destinationRoot, lang)) {
     if (!fs.existsSync(file.from)) continue;
     const target = path.join(destinationRoot, file.name);
     const result = syncShippedFile({ target, bytes: fs.readFileSync(file.from) });
-    if (!result.conflict) continue;
-    process.stdout.write(conflictLine({
-      name: file.name,
-      lang,
-      prompt: mergePrompt({ name: file.name, localPath: target, gardenPath: file.from, lang }),
-    }));
+    const item = { name: file.name, localPath: target, gardenPath: file.from };
+    if (result.wrote) report.added.push(item);
+    if (result.conflict) report.conflicts.push(item);
   }
 }
 
 async function ensureSiteKit(destinationRoot = siteRoot) {
   const lang = siteCliLang(destinationRoot);
   if (!samePath(destinationRoot, gardenPackageRoot)) {
-    syncShippedSiteFiles(destinationRoot, lang);
-    installSkill(destinationRoot, { lang });
+    const report = { added: [], overwritten: [], conflicts: [] };
+    syncShippedSiteFiles(destinationRoot, lang, report);
+    const skills = installSkill(destinationRoot, { lang });
+    report.added.push(...skills.added);
+    report.conflicts.push(...skills.conflicts);
+    printSyncReport(report, lang);
     if (process.env.GARDEN_SKIP_HOOKS !== "1") installHook(destinationRoot, { quiet: true, lang });
   }
   await offerEditorsOnce(destinationRoot, lang);
@@ -414,9 +415,7 @@ async function editorsCommand(argv) {
 }
 
 function installSkill(destinationRoot = siteRoot, { lang = siteCliLang(destinationRoot) } = {}) {
-  // Untouched skill files take the new copy. Edited files stay put and print a merge prompt.
-  const installed = installManagedSkills({ engineRoot: gardenPackageRoot, siteRoot: destinationRoot, lang });
-  process.stdout.write(lang === "en" ? `Installed skills: ${installed.join(", ")}\n` : `已安装 skill：${installed.join("、")}\n`);
+  return installManagedSkills({ engineRoot: gardenPackageRoot, siteRoot: destinationRoot, lang });
 }
 
 function help() {
@@ -536,9 +535,11 @@ async function main() {
       break;
     }
     case "skill":
-    case "skills":
-      installSkill();
+    case "skills": {
+      const skills = installSkill();
+      printSyncReport({ added: skills.added, overwritten: [], conflicts: skills.conflicts }, siteCliLang(siteRoot));
       break;
+    }
     case "pages:validate":
       runNode("scripts/prepare-pages-output.mjs", [
         rest[0] ?? path.join(siteRoot, "dist", "client"),

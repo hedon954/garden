@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { conflictLine, mergePrompt } from './shipped-files.mjs';
 function inventory(root, prefix = '') {
   if (!fs.existsSync(root)) return {};
   if (fs.lstatSync(root).isSymbolicLink()) throw new Error(`Managed kit cannot be a symlink: ${root}`);
@@ -11,15 +10,16 @@ function inventory(root, prefix = '') {
   }));
 }
 /** Generic managed tree sync. Missing files are created. A different file stays and is reported every time. */
-export function syncManagedTree({ destination, files, conflicts = [] }) {
-  const current=inventory(destination);
+export function syncManagedTree({ destination, files }) {
+  const current=inventory(destination),added=[],conflicts=[];
   for(const [relative,bytes] of Object.entries(files)) {
     if(path.isAbsolute(relative)||relative.split(/[\\/]/u).includes('..'))throw new Error('Invalid managed path');
     const target=path.join(destination,relative),old=current[relative];
-    if(!old){fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,bytes);continue;}
+    if(!old){fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,bytes);added.push(relative);continue;}
     if(old.equals(bytes))continue;
     conflicts.push(relative);
   }
+  return {added,conflicts};
 }
 /** Read-only language overlay: English entry point inherits shared references/scripts. */
 export function managedSkillBundle({ engineRoot, name, lang = 'zh' }) {
@@ -35,15 +35,13 @@ export function installManagedSkills({ engineRoot, siteRoot, lang = 'zh', log = 
   const names=['garden-compose','garden-post-review'];
   const bundles=Object.fromEntries(names.map(name=>[name,managedSkillBundle({engineRoot,name,lang})]));
   const targetRoot=path.join(siteRoot,'.agents/skills');
+  const added=[],conflicts=[];
   for(const name of names)inventory(path.join(targetRoot,name));
   for(const name of names){
-    const conflicts=[];
-    syncManagedTree({destination:path.join(targetRoot,name),files:bundles[name],conflicts});
+    const result=syncManagedTree({destination:path.join(targetRoot,name),files:bundles[name]});
     const engineDir=path.join(engineRoot,'.agents/skills',name);
-    for(const relative of conflicts){
-      const localPath=path.join(targetRoot,name,relative);
-      log(conflictLine({name:path.join('.agents/skills',name,relative),lang,prompt:mergePrompt({name:path.join('.agents/skills',name,relative),localPath,gardenPath:path.join(engineDir,relative),lang})}));
-    }
+    for(const relative of result.added)added.push({name:path.join('.agents/skills',name,relative),localPath:path.join(targetRoot,name,relative)});
+    for(const relative of result.conflicts)conflicts.push({name:path.join('.agents/skills',name,relative),localPath:path.join(targetRoot,name,relative),gardenPath:path.join(engineDir,relative)});
   }
-  return names;
+  return {names,added,conflicts};
 }

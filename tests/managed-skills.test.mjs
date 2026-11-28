@@ -2,13 +2,14 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 test('managed files are created when missing and reported on every difference',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'managed-tree-'));
  try{
- const conflicts=[];
- syncManagedTree({destination:dir,files:{'references/rules.txt':Buffer.from('v1')},conflicts});
+ const created=syncManagedTree({destination:dir,files:{'references/rules.txt':Buffer.from('v1')}});
+ assert.deepEqual(created.added,['references/rules.txt']);
  assert.equal(fs.readFileSync(path.join(dir,'references/rules.txt'),'utf8'),'v1');
  fs.writeFileSync(path.join(dir,'references/rules.txt'),'local edits');
- syncManagedTree({destination:dir,files:{'references/rules.txt':Buffer.from('v2')},conflicts});
- syncManagedTree({destination:dir,files:{'references/rules.txt':Buffer.from('v2')},conflicts});
- assert.deepEqual(conflicts,['references/rules.txt','references/rules.txt']);
+ const first=syncManagedTree({destination:dir,files:{'references/rules.txt':Buffer.from('v2')}});
+ const second=syncManagedTree({destination:dir,files:{'references/rules.txt':Buffer.from('v2')}});
+ assert.deepEqual(first.conflicts,['references/rules.txt']);
+ assert.deepEqual(second.conflicts,['references/rules.txt']);
  assert.equal(fs.readFileSync(path.join(dir,'references/rules.txt'),'utf8'),'local edits');
  assert.throws(()=>syncManagedTree({destination:dir,files:{'../escape':Buffer.from('bad')},conflicts:[]}),/Invalid managed path/);
  }finally{fs.rmSync(dir,{recursive:true,force:true})}

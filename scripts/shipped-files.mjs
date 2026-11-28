@@ -44,9 +44,34 @@ export function mergePrompt({ name, localPath, gardenPath, lang = "zh" }) {
   ].join("\n");
 }
 
-export function conflictLine({ name, prompt, lang = "zh" }) {
-  const title = lang === "en"
-    ? `${name} was updated in Garden and conflicts with your local ${name}. Send this prompt to an AI and ask it to merge them:`
-    : `${name} 文件 garden 已更新，跟本地的 ${name} 文件存在冲突，请将下面的提示词发给 AI，让 AI 帮助你进行合并：`;
-  return `${color("1;33", title)}\n${color("36", prompt)}\n`;
+function section(title, items, code, empty) {
+  const body = items.length ? items.map((item) => `  ${item}`).join("\n") : `  ${empty}`;
+  return color(code, `${title}\n${body}`);
+}
+
+/** One report for the whole sync: overwritten, added, then conflicts, then a single merge prompt. */
+export function printSyncReport(report, lang = "zh") {
+  const overwritten = report.overwritten ?? [];
+  const added = report.added ?? [];
+  const conflicts = report.conflicts ?? [];
+  if (!overwritten.length && !added.length && !conflicts.length) return;
+  const en = lang === "en";
+  const lines = [
+    section(en ? "Overwritten" : "覆盖清单", overwritten.map((item) => item.name), "32", en ? "(none)" : "（无）"),
+    section(en ? "Added" : "新增清单", added.map((item) => item.name), "34", en ? "(none)" : "（无）"),
+    section(en ? "Conflicts" : "冲突清单", conflicts.map((item) => item.name), "1;33", en ? "(none)" : "（无）"),
+  ];
+  if (conflicts.length) {
+    const files = conflicts.map((item, index) => en
+      ? `${index + 1}. ${item.name}\n   Local file: ${item.localPath}\n   Garden's new version: ${item.gardenPath}`
+      : `${index + 1}. ${item.name}\n   本地文件：${item.localPath}\n   Garden 的新版本：${item.gardenPath}`).join("\n");
+    const prompt = en
+      ? `Merge all of the files below in one pass. The user edited them, so do not replace any whole file. Keep the user's edits and bring in Garden's updates.\n${files}`
+      : `请一次性合并下面这些文件。用户改过，不要整文件覆盖。保留用户改过的部分，并纳入 Garden 的更新。\n${files}`;
+    const lead = en
+      ? "Send this one prompt to an AI and ask it to merge every conflict:"
+      : "请将下面的提示词发给 AI，让 AI 帮助你进行合并：";
+    lines.push(`${color("1;33", lead)}\n${color("36", prompt)}`);
+  }
+  process.stdout.write(`${lines.join("\n\n")}\n`);
 }
