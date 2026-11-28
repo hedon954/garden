@@ -113,7 +113,7 @@ async function askPath(label, picker) {
   process.stdout.write(`${label}\n`);
   const picked = chooseFile(picker);
   if (picked) {
-    process.stdout.write(`${picked}\n`);
+    process.stdout.write(`  ${pathText(picked)}\n`);
     return picked;
   }
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -218,6 +218,32 @@ export function resolvePost(file) {
 function rel(file) {
   const relative = path.relative(ROOT, file);
   return relative.startsWith("..") ? file : relative;
+}
+
+function displayPath(file) {
+  const resolved = path.resolve(file);
+  const home = os.homedir();
+  if (resolved === home || resolved.startsWith(`${home}${path.sep}`)) return `~${resolved.slice(home.length)}`;
+  return rel(resolved);
+}
+
+const paint = (code, text) => process.stdout.isTTY && !process.env.NO_COLOR ? `\x1b[${code}m${text}\x1b[0m` : text;
+
+function displayWidth(text) {
+  let width = 0;
+  for (const char of text) {
+    width += /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe10-\ufe6f\uff00-\uff60\uffe0-\uffe6]/u.test(char) ? 2 : 1;
+  }
+  return width;
+}
+
+function pathText(file) {
+  return paint("36", displayPath(file));
+}
+
+function row(label, value) {
+  const gap = " ".repeat(Math.max(1, 8 - displayWidth(label)));
+  process.stdout.write(`${paint("2", label)}${gap}${value}\n`);
 }
 
 function formatKB(bytes) {
@@ -516,21 +542,24 @@ async function main() {
   if (updated.markdown !== original) fs.writeFileSync(post, updated.markdown);
 
   const sampling = result.sample === "444" ? "4:4:4" : "4:2:0";
-  console.log(
-    `已写入 ${rel(dest)}（${result.width}×${result.height}，质量 ${result.q}，${sampling}，${formatKB(result.bytes)}）`,
-  );
-  if (updated.previous === fileName) {
-    console.log(`${rel(post)} 的 cover 已是 ${fileName}`);
-  } else if (updated.previous) {
-    console.log(`${rel(post)} 的 cover 已从 ${updated.previous} 改为 ${fileName}`);
-  } else {
-    console.log(`${rel(post)} 的 cover 已设为 ${fileName}`);
-  }
+  const coverLine = updated.previous === fileName
+    ? `已是 ${fileName}`
+    : updated.previous
+      ? `${updated.previous} → ${fileName}`
+      : `设为 ${fileName}`;
+  process.stdout.write("\n");
+  row("文件", pathText(dest));
+  row("尺寸", `${result.width}×${result.height}`);
+  row("质量", String(result.q));
+  row("采样", sampling);
+  row("大小", formatKB(result.bytes));
+  row("博文", pathText(post));
+  row("cover", coverLine);
 
   const shared = otherPostsUsing(fileName, post);
   if (shared.length) {
-    console.error(`这张封面也被其他博文使用，本次会一并换成新图：`);
-    for (const file of shared) console.error(`  ${rel(file)}`);
+    console.error("这张封面也被其他博文使用，本次会一并换成新图：");
+    for (const file of shared) console.error(`  ${pathText(file)}`);
   }
 }
 
