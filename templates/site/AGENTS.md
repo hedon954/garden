@@ -41,7 +41,7 @@
 
 ## 源文件与生成物
 
-- 文章同名附件目录、`content/covers/` 和用户维护的 `public/images/` 是源材料。
+- 文章附件默认在 `content/assets/`，目录与 `content/posts/` 对齐（`posts/redis/note.md` → `assets/redis/note/`）。根目录由 `site.config.yaml` 的 `assets` 配置，省略时为 `content/assets`。`content/covers/` 和用户维护的 `public/images/` 也是源材料。
   不要整体忽略、删除或用生成物覆盖它们。
 - `.garden/` 存放运行时数据与生成缓存，包括图片尺寸、链接元数据。
 - `public/media/` 与 `public/link-assets/` 是面向浏览器的生成资源；需要随构建发布，

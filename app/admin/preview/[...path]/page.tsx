@@ -9,6 +9,8 @@ import { readMarkdown, readText } from "../../../lib/ui-content";
 import { ui } from "../../../lib/i18n";
 import { rewriteArticleMedia } from "../../../../ui/garden/article-assets.mjs";
 import { resolveSidecarPath } from "../../../../ui/core/fence.mjs";
+import { assetsDirFromConfig, DEFAULT_ASSETS_DIR } from "../../../../ui/garden/asset-dir.mjs";
+import { siteConfig } from "../../../site.config";
 import { STATIC_PLACEHOLDER, staticParams } from "../../../../ui/garden/static-params.mjs";
 
 export const dynamic = process.env.STATIC_EXPORT === "1" ? "force-static" : "force-dynamic";
@@ -21,6 +23,7 @@ export function generateStaticParams() {
 }
 
 const isRelative = (value: string) => !/^(?:[a-z][a-z0-9+.-]*:|\/|#)/iu.test(value);
+const assetsDir = assetsDirFromConfig(siteConfig).dir ?? DEFAULT_ASSETS_DIR;
 
 /** Same-name-directory files go through the authenticated, sandboxed proxy. */
 function proxyAssets(content: string, post: string) {
@@ -55,12 +58,13 @@ export default async function DraftPreviewPage({ params }: { params: Promise<{ p
   const data = parsed.data as Record<string, unknown>;
   const dataFiles: Record<string, string | undefined> = {};
   for (const src of collectDataSources(parsed.content)) {
-    const target = resolveSidecarPath(post, src);
+    const target = resolveSidecarPath(post, src, assetsDir);
     dataFiles[src] = target.path ? await readText(target.path).catch(() => undefined) : undefined;
   }
   const { content } = transformUiContent(parsed.content.trim(), {
     mode: "preview",
     markdownPath: post,
+    assetsDir,
     readData: (src: string) => dataFiles[src],
     resolveAsset: (_sidecarPath: string, written: string) =>
       `/api/admin/preview/asset?post=${encodeURIComponent(post)}&path=${encodeURIComponent(written)}`,

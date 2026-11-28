@@ -5,7 +5,7 @@
 - **复制编译提示词**：把「编译这篇：路径」放进剪贴板，发给装了 `garden-compose` skill 的 AI。
 - **查看组件清单**：命令「Garden Intelligent UI：查看组件清单」，点「用它开始」把配方插进当前笔记。
 
-`Data` 引用的文件从笔记的同名目录读取。`Diagram` 用 Obsidian 自带的 Mermaid。插件不调用模型，也不保存密钥。
+`Data` 引用的文件从笔记的附件目录读取。`Diagram` 用 Obsidian 自带的 Mermaid。插件不调用模型，也不保存密钥。
 
 ## 构建与安装
 

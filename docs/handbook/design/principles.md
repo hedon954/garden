@@ -63,7 +63,7 @@ Garden 的设计原则严格区分**读者在浏览器里看见什么**与**作�
 ### ① 沉浸式写作（Typora 优先的纯 Markdown 体验）
 
 作者日常面对的始终是干净的标准 `.md` 文件，没有任何私有 JSX 导入语句或顶部样板代码：
-- 在 Typora 中打开 `content/posts/` 即可享受所见即所得的沉浸式写作：相对路径图片 `./post-slug/pic.png` 在 Typora 与最终网站中指向同一份文件。
+- 在 Typora 中打开 `content/posts/` 即可享受所见即所得的沉浸式写作：配图放在 `content/assets/` 下与文章路径相同的目录里，正文写从这篇 Markdown 出发的相对路径（例如 `content/posts/post-slug.md` 引用 `../assets/post-slug/pic.png`）。Typora 与最终网站指向同一份文件。
 - 原生打磨中文写作痛点：`remark-cjk-friendly` 让紧贴全角括号、引号的加粗无需额外加空格；`<u>...</u>` 荧光笔划线支持任意长度多行折行。
 
 ### ② 低心智负担：自然语言 + AI + 插件即可表达复杂智能 UI

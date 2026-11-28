@@ -19,6 +19,8 @@ name: Hedon Garden
 tagline: 记录 · 工程 · 保持好奇
 description: 关于后端架构、系统工程、AI 实践与思考的个人博客。
 locale: zh_CN
+# 文章附件目录。省略时为 content/assets，并与 posts 的相对路径对齐。
+assets: content/assets
 url: https://blog.example.com
 
 brand:
@@ -77,6 +79,7 @@ redirects:
 | `tagline` | 是 | `string` | 站点副标语，用于社交分享卡片（OpenGraph / Twitter）描述 |
 | `description` | 是 | `string` | 站点整体简介，用于首页 SEO 描述与 RSS 频道说明 |
 | `locale` | 是 | `string` | 站点界面语言：`zh_CN` 为中文界面，`en_US`（或 `en` 开头）切换全站界面、日期格式与构建提示为英文 |
+| `assets` | 否 | `string` | 文章附件根目录，相对站点根目录。省略时为 `content/assets`。`content/posts/redis/redis-datatype.md` 的配图和下载文件放在 `content/assets/redis/redis-datatype/` |
 | `url` | 否 | `string` | 站点公开根地址（如 `https://hedon.top`）。正文中指向该域名的完整链接会自动按站内链接渲染，不新开标签页 |
 | `brand.logo` | 否 | `string \| false` | 顶栏左侧品牌图标路径（相对仓库根目录的 `.svg` 文件，构建期做安全清洗并内联）；设为 `false` 隐藏图标，省略时使用内置图标 |
 | `brand.favicon` | 否 | `string` | 浏览器标签页图标路径（相对 `public/`，默认 `/favicon.svg`，构建期同步生成 `/favicon.ico`） |
@@ -209,6 +212,6 @@ references:
 
 - **中文标点旁加粗与荧光笔划线**：紧挨中文引号或括号写 `**像「这样」的加粗**` 无需加空格；用 `<u>关键结论</u>` 或 `<mark>关键结论</mark>` 即可画出跨行自然折行的<u>暖黄色荧光笔重点划线，句末标点也会自动与最后一个字保持同行</u>。
 - **自定义标题提示框**：支持 `NOTE`、`TIP`、`IMPORTANT`、`WARNING`、`CAUTION`，同行末尾可直接自定义标题：
-  > [!TIP] 写作小贴士：同名附件目录约定
-  > 若文章路径是 `content/posts/db/wal.md`，把它的专属配图、PDF、HTML 或 `.excalidraw` 都放进 `content/posts/db/wal/` 目录。构建脚本会自动识别该目录为附件目录而非子文章目录。
+  > [!TIP] 写作小贴士：附件目录
+  > 文章 `content/posts/redis/redis-datatype.md` 的配图、PDF、HTML 和 `.excalidraw` 放在 `content/assets/redis/redis-datatype/`。正文用从这篇 Markdown 出发的相对路径引用，例如 `../../assets/redis/redis-datatype/diagram.png`。根目录由 `site.config.yaml` 的 `assets` 决定，省略时就是 `content/assets`。
 - **数学公式与 Mermaid**：行内写 `$Attention(Q,K,V) = \operatorname{softmax}(\frac{QK^\top}{\sqrt{d_k}})V$`，多字母带下划线变量如 `$max_batch_size$` 会自动保护为正体标识符；````` ```mermaid ````` 代码块自动按站点中性纸墨主题渲染流程图与时序图。

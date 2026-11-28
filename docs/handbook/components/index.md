@@ -22,7 +22,7 @@ Garden 坚持「普通 Markdown 能说清的绝不造新语法，普通 Markdown
 
 ## 2. 图片与音视频播放器（本地媒体 / Bilibili / YouTube）
 
-支持同名附件目录宽幅配图（自动测量宽高防抖动、点击灯箱放大）、原生本地音视频，以及单独一行自动转为站内播放器的 **Bilibili** 与 **YouTube** 视频链接（详见 **[图片视频](/garden/components/media/)**）：
+支持附件目录宽幅配图（自动测量宽高防抖动、点击灯箱放大）、原生本地音视频，以及单独一行自动转为站内播放器的 **Bilibili** 与 **YouTube** 视频链接（详见 **[图片视频](/garden/components/media/)**）：
 
 https://www.bilibili.com/video/BV1GJ411x7h7
 

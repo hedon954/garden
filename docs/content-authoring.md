@@ -151,22 +151,22 @@ flowchart LR
 
 Mermaid 图表同时提供“图表”和“代码”查看方式。
 
-本地 HTML 页面或 PDF 不要摊进 Markdown。一篇稿对应一个同名目录，目录里每一份 `.html` / `.pdf` 是一份可单独打开的文件；本地 HTML / PDF 请用 `garden compose` 的 `<file>` 提供下载或预览，不要摊进 Markdown。外部网页用上面的链接卡片，不要放进任意 iframe。
+本地 HTML 页面或 PDF 不要摊进 Markdown。一篇稿的文件放在附件目录里，目录与 `content/posts/` 对齐：`content/posts/windowsill-herbs.md` 的文件在 `content/assets/windowsill-herbs/`。根目录由 `site.config.yaml` 的 `assets` 决定，省略时为 `content/assets`。目录里每一份 `.html` / `.pdf` 是一份可单独打开的文件；本地 HTML / PDF 请用 `garden compose` 的 `<file>` 提供下载或预览，不要摊进 Markdown。外部网页用上面的链接卡片，不要放进任意 iframe。
 
 ```text
 content/posts/windowsill-herbs.md
-content/posts/windowsill-herbs/layers.html
+content/assets/windowsill-herbs/layers.html
 ```
 
 ````md
 ```garden compose
-<html>src: ./windowsill-herbs/layers.html
+<html>src: ../assets/windowsill-herbs/layers.html
 title: 水从土面渗到排水孔，大约要一分钟。
 </html>
 ```
 ````
 
-`src` 必须指向该同名目录里的本地 `.html` 或 `.pdf`，`caption` 必须是一句判断（搜索、RSS、关脚本的读者都靠它）。构建会复制文件、改写路径，并区分两种打开方式：带 `garden-chart` 高度回报的 HTML 是可交互图表，直接铺在正文里；普通 HTML 页面和 PDF 默认收成示意入口，读者点「展开」后再加载。Typora 只显示这段短 YAML；要看效果，直接打开文件，或运行 `make dev`。
+`src` 必须指向该文附件目录里的本地 `.html` 或 `.pdf`，`caption` 必须是一句判断（搜索、RSS、关脚本的读者都靠它）。构建会复制文件、改写路径，并区分两种打开方式：带 `garden-chart` 高度回报的 HTML 是可交互图表，直接铺在正文里；普通 HTML 页面和 PDF 默认收成示意入口，读者点「展开」后再加载。Typora 只显示这段短 YAML；要看效果，直接打开文件，或运行 `make dev`。
 
 第一次 `npx garden sync` 或 `npx garden dev` 会把引擎自带的 skill 装进 `.agents/skills/`。审查一篇稿时，对 AI 说审查这篇，并给出文件路径；硬性结构用 `npx garden check content/posts/文章.md`。五种原语、视觉规范和 AI 写法见 [可交互组件](interactive-blog-components.md) 与 [.agents/skills/garden-compose](../.agents/skills/garden-compose/SKILL.md)。拓扑仍用 Mermaid；只有读者需要自己走一步或拧旋钮时才加图表。
 
@@ -174,21 +174,21 @@ title: 水从土面渗到排水孔，大约要一分钟。
 
 ### 提供文件下载
 
-想让读者下载一份文件（规格包、PDF、示例代码），在 `garden compose` 里用 `<file>` 或 `<files>`。文件放在这篇稿的同名目录里，`src` 相对这篇 Markdown 写：
+想让读者下载一份文件（规格包、PDF、示例代码），在 `garden compose` 里用 `<file>` 或 `<files>`。文件放在这篇稿的附件目录里，`src` 相对这篇 Markdown 写：
 
 ```text
 content/posts/go/go-lock.md
-content/posts/go/go-lock/mutex-notes.pdf
-content/posts/go/go-lock/demo.zip
+content/assets/go/go-lock/mutex-notes.pdf
+content/assets/go/go-lock/demo.zip
 ```
 
-同名目录里的 `.md` 是给读者的文件，不会作为文章发布。目录里有没被文章引用的 `.md` 时，`npx garden check` 会逐个点名提醒：要单独发布，就把它移出这个目录。
+附件目录里的 `.md` 是给读者的文件，不会作为文章发布。目录里有没被文章引用的 `.md` 时，`npx garden check` 会逐个点名提醒：要单独发布，就把它移出这个目录。
 
 一个文件：
 
 ````md
 ```garden compose
-<file src="./go-lock/demo.zip" title="示例代码" note="三个可以直接运行的加锁例子"/>
+<file src="../../assets/go/go-lock/demo.zip" title="示例代码" note="三个可以直接运行的加锁例子"/>
 ```
 ````
 
@@ -196,7 +196,7 @@ content/posts/go/go-lock/demo.zip
 
 ````md
 ```garden compose
-<files title="参考资料"><file src="./go-lock/mutex-notes.pdf" note="互斥锁的状态机，一页纸"/><file src="./go-lock/readme.md"/><file src="https://oss.example.com/go-lock/trace.zip" title="完整 trace"/></files>
+<files title="参考资料"><file src="../../assets/go/go-lock/mutex-notes.pdf" note="互斥锁的状态机，一页纸"/><file src="../../assets/go/go-lock/readme.md"/><file src="https://oss.example.com/go-lock/trace.zip" title="完整 trace"/></files>
 ```
 ````
 

@@ -43,6 +43,7 @@ import {
   maskHtmlComments,
   readFileProps,
 } from "../ui/garden/file-block.mjs";
+import { assetsDirFromConfig, postAssetDirectory, postLegacyDirectory } from "../ui/garden/asset-dir.mjs";
 import { resolveRepoFile } from "../ui/garden/file-paths.mjs";
 import { trailingSlashEnabled, withTrailingSlash } from "../ui/garden/site-href.mjs";
 
@@ -68,6 +69,12 @@ const contentRoot = path.join(root, "content");
 const siteConfigPath = path.join(root, "site.config.yaml");
 const columnsConfigPath = path.join(contentRoot, "columns.yaml");
 const siteConfig = parseYaml(fs.readFileSync(siteConfigPath, "utf8"));
+const assetsConfig = assetsDirFromConfig(siteConfig);
+if (assetsConfig.error) {
+  console.error(`site.config.yaml: ${assetsConfig.error}`);
+  process.exit(1);
+}
+const assetsDir = assetsConfig.dir;
 const generatedMediaRoot = path.join(root, "public", "media");
 const gardenDir = path.join(root, ".garden");
 const output = path.join(gardenDir, "generated-content.ts");
@@ -176,11 +183,36 @@ function locateLocalAsset(value, markdownPath, sourcePath, options = {}) {
   const [assetPath, suffix = ""] = value.split(/(?=[?#])/u, 2);
   const decodedPath = decodeURIComponent(assetPath.replace(/^<|>$/g, ""));
   const absoluteSource = path.resolve(baseDir, decodedPath);
-  const relativeSource = path.relative(allowedRoot, absoluteSource);
+  if (options.confineTo?.length) {
+    const siteRelative = path.relative(root, absoluteSource);
+    const inside = options.confineTo.some((directory) => {
+      const relative = path.relative(directory, absoluteSource);
+      return relative && !relative.startsWith("..") && !path.isAbsolute(relative);
+    });
+    if (!siteRelative || siteRelative.startsWith("..") || path.isAbsolute(siteRelative) || !inside) {
+      const where = options.outsideMessage ?? "本地文件必须放在这篇稿的附件目录里：";
+      fail(sourcePath, `${where}${value}`);
+    }
+  } else {
+    const relativeToRoot = path.relative(allowedRoot, absoluteSource);
+    if (relativeToRoot.startsWith("..") || path.isAbsolute(relativeToRoot)) {
+      fail(sourcePath, options.missingMessage ?? `找不到本地媒体文件 ${value}`);
+    }
+  }
+  let relativeSource = path.relative(contentRoot, absoluteSource);
   if (relativeSource.startsWith("..") || path.isAbsolute(relativeSource)) {
-    fail(sourcePath, options.missingMessage ?? `找不到本地媒体文件 ${value}`);
+    relativeSource = path.relative(root, absoluteSource);
   }
   return { absoluteSource, relativeSource, decodedPath, suffix, mediaPrefix: options.mediaPrefix ?? "" };
+}
+
+/** Absolute directories a post may read local files from. */
+function postAttachmentDirs(markdownPath) {
+  const siteRel = path.relative(root, markdownPath).split(path.sep).join("/");
+  const asset = postAssetDirectory(siteRel, assetsDir);
+  const legacy = postLegacyDirectory(siteRel);
+  if (!asset) return null;
+  return [path.resolve(root, asset), legacy ? path.resolve(root, legacy) : ""].filter(Boolean);
 }
 
 /** Export the sibling flat SVG and return its text. The page inlines this; it is not an image URL. */
@@ -264,9 +296,9 @@ function resolveFileEntry(file, markdownPath, sourcePath, options = {}) {
     const size = fs.existsSync(file) && fs.statSync(file).isFile() ? fs.statSync(file).size : 0;
     return { ...entry, url: `${basePath}${src}`, remote: false, preview: "", ...(size > 0 ? { size } : {}) };
   }
-  const resolved = resolveRepoFile(src, markdownPath, allowedRoot);
+  const resolved = resolveRepoFile(src, markdownPath, allowedRoot, options.assetsDir ?? assetsDir);
   if (resolved.error) fail(sourcePath, `Compose file：${resolved.error}`);
-  const missingMessage = `Compose file 找不到 ${src}；src 相对这篇 Markdown 所在的目录`;
+  const missingMessage = `Compose file 找不到 ${src}；src 相对这篇 Markdown，文件要在这篇稿的附件目录里`;
   if (!fs.existsSync(resolved.path) || !fs.statSync(resolved.path).isFile()) fail(sourcePath, missingMessage);
   const url = copyLocalAsset(src, markdownPath, sourcePath, { ...assetOptions, missingMessage });
   const preview = previewKind(src, { remote: false });
@@ -329,6 +361,7 @@ function rewriteUiFences(content, markdownPath, sourcePath, lineOffset, assetOpt
       const absolute = path.resolve(path.dirname(markdownPath), src);
       return fs.existsSync(absolute) && fs.statSync(absolute).isFile() ? fs.readFileSync(absolute, "utf8") : undefined;
     },
+    assetsDir: assetOptions.assetsDir ?? assetsDir,
     resolveAsset: (_sidecarPath, written) => copyLocalAsset(written, markdownPath, sourcePath, assetOptions),
   });
   if (errors.length) {
@@ -405,16 +438,27 @@ function validateAndNormalize(data, content, markdownPath, kind, sourcePath, lin
     columnCover: data.columnCover
       ? copyLocalAsset(data.columnCover, markdownPath, sourcePath)
       : undefined,
-    content: rewriteFileFences(
-      rewriteMarkdownAssets(
-        rewriteUiFences(content.trim(), markdownPath, sourcePath, lineOffset + leadingLines(content)),
+    content: (() => {
+      const confineTo = postAttachmentDirs(markdownPath);
+      const attachment = confineTo
+        ? {
+            assetsDir,
+            confineTo,
+            outsideMessage: `本地文件必须放在 ${path.relative(root, confineTo[0]).split(path.sep).join("/")}/：`,
+          }
+        : {};
+      return rewriteFileFences(
+        rewriteMarkdownAssets(
+          rewriteUiFences(content.trim(), markdownPath, sourcePath, lineOffset + leadingLines(content), attachment),
+          markdownPath,
+          sourcePath,
+          attachment,
+        ),
         markdownPath,
         sourcePath,
-      ),
-      markdownPath,
-      sourcePath,
-      { lang: siteLang },
-    ),
+        { lang: siteLang, assetOptions: attachment },
+      );
+    })(),
   };
 }
 

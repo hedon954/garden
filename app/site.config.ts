@@ -27,6 +27,8 @@ export type SiteConfig = {
     garden?: PageCopy;
   };
   footer: string;
+  /** 文章附件目录，相对站点根目录。省略时为 content/assets。 */
+  assets?: string;
 };
 
 /** 站点身份来自根目录 site.config.yaml，由 garden sync 生成。 */

@@ -48,7 +48,7 @@ const host = createHost({
 
 宿主可以 import `ui/`。模块不能 import 宿主。
 
-同名目录里的图片和 CSV 由宿主在编译时通过 `compileUiBlock` 的 `resolveAsset` 换成公开地址。模块不读文件系统上的文章。
+附件目录里的图片和 CSV 由宿主在编译时通过 `compileUiBlock` 的 `resolveAsset` 换成公开地址。模块不读文件系统上的文章。
 
 ## Sandbox
 

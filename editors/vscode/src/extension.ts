@@ -8,6 +8,7 @@ import {
   resolveSidecarPath,
   scanMarkdown,
 } from "../../../ui/core/index.mjs";
+import { assetsDirFromText, DEFAULT_ASSETS_DIR } from "../../../ui/garden/asset-dir.mjs";
 import { checkGardenMarkdown } from "../../../ui/garden/check.mjs";
 import { gardenFoldRanges, runGardenFold } from "./folding.mjs";
 import { composeFenceOpen, pickerItems } from "../../../ui/garden/snippets.mjs";
@@ -31,8 +32,22 @@ function markdownPathOf(uri: vscode.Uri | undefined) {
   return uri && uri.scheme === "file" && uri.fsPath.endsWith(".md") ? uri.fsPath : null;
 }
 
+function assetsDirOf(start: string) {
+  let dir = path.dirname(start);
+  for (let i = 0; i < 8; i += 1) {
+    try {
+      return assetsDirFromText(fs.readFileSync(path.join(dir, "site.config.yaml"), "utf8"));
+    } catch {
+      const parent = path.dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+  }
+  return DEFAULT_ASSETS_DIR;
+}
+
 function readSidecar(markdownPath: string, src: string) {
-  const resolved = resolveSidecarPath(markdownPath, src);
+  const resolved = resolveSidecarPath(markdownPath, src, assetsDirOf(markdownPath));
   if (!("path" in resolved) || !resolved.path) return undefined;
   try {
     if (fs.statSync(resolved.path).size > MAX_DATA_BYTES) return undefined;
@@ -121,6 +136,7 @@ class BlockIndex implements vscode.CodeLensProvider {
     const markdownPath = markdownPathOf(document.uri);
     const blocks = scanMarkdown(document.getText(), {
       markdownPath,
+      assetsDir: markdownPath ? assetsDirOf(markdownPath) : undefined,
       readData: markdownPath ? (src: string) => readSidecar(markdownPath, src) : null,
       skipData: !markdownPath,
     });

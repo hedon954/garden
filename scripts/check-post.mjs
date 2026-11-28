@@ -6,10 +6,32 @@ import { canonicalSiteDate } from "./site-date.mjs";
 import { gardenSiteRoot } from "./garden-paths.mjs";
 import {checkComposeFence} from "../ui/core/scan.mjs";
 import { checkGardenMarkdown } from "../ui/garden/check.mjs";
+import { assetsDirFromConfig, postAssetDirectory, postLegacyDirectory } from "../ui/garden/asset-dir.mjs";
 import { checkFileSources } from "../ui/garden/file-paths.mjs";
 import { inlineLinkParts, inlineLinkPattern } from "../ui/garden/markdown-destination.mjs";
 
 const siteRoot = gardenSiteRoot();
+function loadAssetsDir() {
+  const file = path.join(siteRoot, "site.config.yaml");
+  if (!fs.existsSync(file)) return "content/assets";
+  const parsed = assetsDirFromConfig(parseYaml(fs.readFileSync(file, "utf8")) ?? {});
+  if (parsed.error) {
+    process.stderr.write(`site.config.yaml: ${parsed.error}\n`);
+    process.exit(1);
+  }
+  return parsed.dir;
+}
+const assetsDir = loadAssetsDir();
+const insideDirectory = (file, directory) => {
+  const relative = path.relative(directory, file);
+  return Boolean(relative) && !relative.startsWith("..") && !path.isAbsolute(relative);
+};
+function attachmentDirectories(markdownAbsolute) {
+  const siteRel = path.relative(siteRoot, markdownAbsolute).split(path.sep).join("/");
+  return [postAssetDirectory(siteRel, assetsDir), postLegacyDirectory(siteRel)]
+    .filter(Boolean)
+    .map((directory) => path.join(siteRoot, directory));
+}
 const calloutTypes = new Set([
   "NOTE",
   "INFO",
@@ -54,11 +76,17 @@ const normalizeUrl = (value) => {
   }
 };
 
-const assertLocalFile = (errors, value, baseDir, sourcePath, line, label) => {
+const assertLocalFile = (errors, value, baseDir, sourcePath, line, label, markdownAbsolute) => {
   if (!value || isExternalAsset(value)) return;
   const [assetPath] = value.split(/(?=[?#])/u, 2);
   const decoded = decodeURIComponent(assetPath.replace(/^<|>$/gu, ""));
   const absolute = path.resolve(baseDir, decoded);
+  const allowed = attachmentDirectories(markdownAbsolute);
+  if (allowed.length && !allowed.some((directory) => insideDirectory(absolute, directory))) {
+    const asset = postAssetDirectory(path.relative(siteRoot, markdownAbsolute).split(path.sep).join("/"), assetsDir);
+    error(errors, "asset-outside", line, `${sourcePath}: ${label} ${value} 必须放在附件目录 ${asset}/ 里`);
+    return;
+  }
   if (!fs.existsSync(absolute)) {
     error(errors, "missing-asset", line, `${sourcePath}: 找不到${label} ${value}`);
   }
@@ -120,7 +148,7 @@ const scanBody = (errors, content, markdownPath, sourcePath, { warnings = [], dr
       if (opener && opener[1][0] === fence.marker && opener[1].length >= fence.marker.length && !opener[2].trim()) {
         if(fence.lang==="garden"&&/^compose(?:\s|$)/u.test(fence.info)) {
           const relative=path.relative(path.join(siteRoot,"content"),markdownPath).split(path.sep).join("/");
-          const check=checkComposeFence({body:fence.body.join("\n"),info:fence.info,startLine:fence.line},{markdownPath:relative,readData:src=>{const file=path.resolve(path.dirname(markdownPath),src);return fs.existsSync(file)?fs.readFileSync(file,"utf8"):undefined;}});
+          const check=checkComposeFence({body:fence.body.join("\n"),info:fence.info,startLine:fence.line},{markdownPath:relative,assetsDir,readData:src=>{const file=path.resolve(path.dirname(markdownPath),src);return fs.existsSync(file)?fs.readFileSync(file,"utf8"):undefined;}});
           for(const d of check.diagnostics??[])(d.severity==="warning"?warnings:errors).push({...d,message:`${sourcePath}: ${d.message}`});
         }
         fence = null;
@@ -155,7 +183,7 @@ const scanBody = (errors, content, markdownPath, sourcePath, { warnings = [], dr
 
     for (const match of line.matchAll(inlineLinkPattern())) {
       const image = inlineLinkParts(match);
-      if (image.image) assertLocalFile(errors, image.url, path.dirname(markdownPath), sourcePath, lineNumber, "图片");
+      if (image.image) assertLocalFile(errors, image.url, path.dirname(markdownPath), sourcePath, lineNumber, "图片", markdownPath);
     }
   });
 
@@ -190,6 +218,20 @@ const checkFolderMarkdown = (warnings, absolute, raw) => {
   const folder = absolute.replace(/\.md$/u, "");
   if (fs.existsSync(folder) && fs.statSync(folder).isDirectory()) {
     for (const file of markdownBelow(folder).sort()) if (!postUses(raw, absolute, file)) warn(file, absolute);
+  }
+  const assetRel = postAssetDirectory(path.relative(siteRoot, absolute).split(path.sep).join("/"), assetsDir);
+  if (assetRel) {
+    const assetFolder = path.join(siteRoot, assetRel);
+    if (fs.existsSync(assetFolder) && fs.statSync(assetFolder).isDirectory()) {
+      for (const file of markdownBelow(assetFolder).sort()) {
+        if (postUses(raw, absolute, file)) continue;
+        warnings.push({
+          code: "folder-markdown",
+          line: 1,
+          message: `${path.relative(siteRoot, file)}: 在 ${path.relative(siteRoot, absolute)} 的附件目录里，不会作为文章发布。建议：它是给读者下载或预览的文件，就在文章的 garden compose 里用 <file> 引用；要单独发布，把它移出 ${assetRel}/。`,
+        });
+      }
+    }
   }
   // Checked directly: the file itself sits in some post's folder.
   for (let dir = path.dirname(absolute); dir.startsWith(contentRoot + path.sep); dir = path.dirname(dir)) {
@@ -246,7 +288,7 @@ const checkFile = (filePath) => {
     const target = item.severity === "warning" ? warnings : errors;
     target.push({ code: item.code, line: item.line, message: `${sourcePath}: ${item.message} 建议：${item.suggestion}` });
   }
-  for (const item of checkFileSources(raw, absolute, path.join(siteRoot, "content"))) {
+  for (const item of checkFileSources(raw, absolute, path.join(siteRoot, "content"), assetsDir)) {
     const target = item.severity === "warning" ? warnings : errors;
     target.push({ code: item.code, line: item.line, message: `${sourcePath}: ${item.message} 建议：${item.suggestion}` });
   }

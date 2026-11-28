@@ -21,7 +21,7 @@ order: 32
 
 ### 怎么写
 
-将文章 `content/posts/my-post.md` 的配图放入同名目录 `content/posts/my-post/`，在正文单独成段写标准 Markdown 图片语法：
+将文章 `content/posts/my-post.md` 的配图放入附件目录 `content/assets/my-post/`（子目录文章则与 `posts/` 下的路径对齐，根目录由 `site.config.yaml` 的 `assets` 配置），在正文单独成段写从这篇 Markdown 出发的相对路径：
 
 ```markdown
 ![740px 正文阅读列、1040px 宽图区与 1340px 宽表区示意](../assets/reading-layout.svg)

@@ -142,7 +142,7 @@ make new DIR=engineering SLUG=first-post TITLE="用 Markdown 搭建博客丨从�
 
 - 本地执行 `make dev` 时会默认渲染草稿，方便边写边看。
 - 准备公开发布时，把 Front Matter 中的 `draft: true` 改为 `draft: false`（或删除 `draft` 行），并填写一句清晰的 `description`。
-- 文章如果有本地配图、PDF 或 HTML 附件，放在同名目录 `content/posts/engineering/first-post/` 下，正文通过 `./first-post/diagram.png` 相对路径引用。
+- 文章如果有本地配图、PDF 或 HTML 附件，放在 `content/assets/engineering/first-post/`（与 `content/posts/` 下的路径对齐；`site.config.yaml` 的 `assets` 可改这个根目录，省略时为 `content/assets`）。正文写相对路径 `../../assets/engineering/first-post/diagram.png`。
 
 ---
 

@@ -75,7 +75,7 @@ test("client JS has no Markdown parser and no previewed file text", () => {
   assert.ok(scripts.length, "run the build first");
   for (const file of scripts) {
     const source = fs.readFileSync(file, "utf8");
-    // A sentence from content/posts/windowsill-herbs-kit/watering-log.md.
+    // A sentence from content/assets/windowsill-herbs-kit/watering-log.md.
     assert.ok(!source.includes("土面下两指还湿就不浇"), `${path.basename(file)} carries the previewed Markdown`);
   }
   const drawer = read("app/components/garden/FilePreview.tsx");

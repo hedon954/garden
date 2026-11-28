@@ -2,6 +2,8 @@ import { requireAdminApi } from "../../../../lib/admin-auth";
 import { previewAssetType, repositoryContentPath } from "../../../../lib/repository-path.mjs";
 import { readRaw } from "../../../../lib/ui-content";
 import { resolveSidecarPath } from "../../../../../ui/core/fence.mjs";
+import { assetsDirFromConfig, DEFAULT_ASSETS_DIR } from "../../../../../ui/garden/asset-dir.mjs";
+import { siteConfig } from "../../../../site.config";
 
 /** Same-name-directory files for the draft preview, behind login and sandboxed. */
 export async function GET(request: Request) {
@@ -14,7 +16,8 @@ export async function GET(request: Request) {
   } catch {
     return new Response("稿件路径不合法。", { status: 400 });
   }
-  const resolved = resolveSidecarPath(post, params.get("path") ?? "");
+  const assetsDir = assetsDirFromConfig(siteConfig).dir ?? DEFAULT_ASSETS_DIR;
+  const resolved = resolveSidecarPath(post, params.get("path") ?? "", assetsDir);
   if (!resolved.path) return new Response(resolved.error ?? "路径不合法。", { status: 400 });
   const type = previewAssetType(resolved.path);
   if (!type) return new Response("不支持这种文件。", { status: 415 });

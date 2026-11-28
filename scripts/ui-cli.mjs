@@ -11,9 +11,18 @@ import { cliText, siteCliLang } from "../ui/core/cli-locale.mjs";
 import { scanMarkdown } from "../ui/core/scan.mjs";
 import { buildPrompt, RECIPE_FILES } from "../ui/prompt/build.mjs";
 import { canonicalSiteDate } from "./site-date.mjs";
+import { assetsDirFromConfig } from "../ui/garden/asset-dir.mjs";
 import { gardenPackageRoot, gardenSiteRoot } from "./garden-paths.mjs";
 
 const siteRoot = gardenSiteRoot();
+function loadAssetsDir() {
+  const file = path.join(siteRoot, "site.config.yaml");
+  if (!fs.existsSync(file)) return "content/assets";
+  const parsed = assetsDirFromConfig(parseYaml(fs.readFileSync(file, "utf8")) ?? {});
+  if (parsed.error) fail(`site.config.yaml: ${parsed.error}`);
+  return parsed.dir;
+}
+const assetsDir = loadAssetsDir();
 const cliLang = siteCliLang(siteRoot);
 const t = cliText(cliLang);
 const [command, ...rest] = process.argv.slice(2);
@@ -123,7 +132,7 @@ function targets() {
 
 function scanTarget(target) {
   const markdown = target.read();
-  const blocks = scanMarkdown(markdown, { markdownPath: target.file, readData: target.readSibling });
+  const blocks = scanMarkdown(markdown, { markdownPath: target.file, readData: target.readSibling, assetsDir });
   return { markdown, blocks, draft: isDraft(markdown) };
 }
 

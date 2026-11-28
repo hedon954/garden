@@ -167,9 +167,9 @@ test("the handbook intelligent-ui page documents static, Play, sandbox, and all 
 
 test("the compare post keeps the acceptance diagrams beside the originals", () => {
   const markdown = fs.readFileSync(path.join(root, "content/posts/compose-compare.md"), "utf8");
-  assert.equal((markdown.match(/!\[[^\]]*\]\(\.\/compose-compare\/[^)]+\)/gu) || []).length, 8);
+  assert.equal((markdown.match(/!\[[^\]]*\]\(\.\.\/assets\/compose-compare\/[^)]+\)/gu) || []).length, 8);
   for (const name of ["rbac", "sso", "auth-stack", "api-six", "agent-pep", "oauth-pkce"]) {
-    assert.equal(fs.existsSync(path.join(root, "content/posts/compose-compare", `${name}.png`)), true);
+    assert.equal(fs.existsSync(path.join(root, "content/assets/compose-compare", `${name}.png`)), true);
   }
   const fences = scanFences(markdown).map((fence) => classifyFence(fence)).filter((item) => item.kind === "garden");
   assert.equal(fences.length, 10);

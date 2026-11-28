@@ -462,14 +462,14 @@ export const COMPONENTS = {
     group: "数据",
     phase: 2,
     kind: "data",
-    summary: "引用同名目录里已有的 CSV / JSON 文件",
+    summary: "引用附件目录里已有的 CSV / JSON 文件",
     phrases: ["数据在 xxx.csv 里"],
     props: {
       name: { type: "name", literal: true, required: true, desc: "引用时的名字" },
-      src: { type: "string", literal: true, required: true, desc: "同名目录里的 .csv 或 .json" },
+      src: { type: "string", literal: true, required: true, desc: "附件目录里的 .csv 或 .json，例如 ../assets/redis-bench/bench.csv" },
     },
     children: "none",
-    example: "<Data name=\"bench\" src=\"./redis-bench/bench.csv\" />",
+    example: "<Data name=\"bench\" src=\"../assets/redis-bench/bench.csv\" />",
   },
   Image: {
     group: "媒体与代码",
@@ -477,13 +477,13 @@ export const COMPONENTS = {
     summary: "带热点的插图",
     phrases: ["在图上标出各部分", "点图上的部位看说明"],
     props: {
-      src: { type: "string", literal: true, required: true, desc: "同名目录里的图片" },
+      src: { type: "string", literal: true, required: true, desc: "附件目录里的图片" },
       alt: { type: "string", required: true, desc: "图片说明" },
       ratio: { type: "string", desc: "宽高比，如 4:3" },
     },
     children: ["Hotspot"],
     maxChildren: 12,
-    example: "<Image src=\"./bike/bike.png\" alt=\"自行车\">\n  <Hotspot x={0.3} y={0.6} title=\"车架\">两个三角形。</Hotspot>\n</Image>",
+    example: "<Image src=\"../assets/bike/bike.png\" alt=\"自行车\">\n  <Hotspot x={0.3} y={0.6} title=\"车架\">两个三角形。</Hotspot>\n</Image>",
   },
   Hotspot: {
     group: "媒体与代码",

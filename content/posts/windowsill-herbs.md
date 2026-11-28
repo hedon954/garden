@@ -48,7 +48,7 @@ cover: windowsill-herbs.svg
 
 靠左的那格上午有光，罗勒放那里。薄荷在中间。右边的空盆先不浇。
 
-![朝北的窗台，从左到右是罗勒、薄荷和一只空盆。](./windowsill-herbs/sill.svg)
+![朝北的窗台，从左到右是罗勒、薄荷和一只空盆。](../assets/windowsill-herbs/sill.svg)
 
 ## 今天浇不浇
 

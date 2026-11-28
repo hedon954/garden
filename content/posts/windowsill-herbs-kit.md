@@ -11,7 +11,7 @@ pinned: false
 种了一季，用到的表格和小工具都放在这里。想照着种，先下载整包。
 
 ```garden compose
-<figure frame="none"><file src="./windowsill-herbs-kit/herb-kit.zip" title="窗台香草资料包" note="浇水记录表（CSV 和 Markdown）和排盆小工具，解压就能用"/></figure>
+<figure frame="none"><file src="../assets/windowsill-herbs-kit/herb-kit.zip" title="窗台香草资料包" note="浇水记录表（CSV 和 Markdown）和排盆小工具，解压就能用"/></figure>
 ```
 
 ## 单独的文件
@@ -19,7 +19,7 @@ pinned: false
 每份文件也可以单独看。Markdown、HTML 和 PDF 点「预览」，在页面右侧打开，不用离开这篇。
 
 ```garden compose
-<figure frame="none"><files title="种植资料"><file src="./windowsill-herbs-kit/watering-log.md" note="前四周的浇水量和土况"/><file src="./windowsill-herbs-kit/sill-planner.html" title="窗台排盆" note="拖动滑块，看一条窗台放几只盆合适"/><file src="./windowsill-herbs-kit/seed-guide.pdf" title="播种指南" note="从准备盆土到第一次采摘，一页纸"/></files></figure>
+<figure frame="none"><files title="种植资料"><file src="../assets/windowsill-herbs-kit/watering-log.md" note="前四周的浇水量和土况"/><file src="../assets/windowsill-herbs-kit/sill-planner.html" title="窗台排盆" note="拖动滑块，看一条窗台放几只盆合适"/><file src="../assets/windowsill-herbs-kit/seed-guide.pdf" title="播种指南" note="从准备盆土到第一次采摘，一页纸"/></files></figure>
 ```
 
 ## 放在对象存储里的大文件

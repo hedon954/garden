@@ -106,7 +106,7 @@ function headerLine(headerText, key, lineOffset) {
  * Lines in diagnostics are file lines when `lineOffset` is the fence's first line.
  */
 export function checkUiBlock(body, options = {}) {
-  const { lineOffset = 0, markdownPath = null, readData = null, skipData = false } = options;
+  const { lineOffset = 0, markdownPath = null, readData = null, skipData = false, assetsDir = undefined } = options;
   const diagnostics = [];
   const seen = new Set();
   const add = (code, line, message, severity = "error") => {
@@ -323,7 +323,7 @@ export function checkUiBlock(body, options = {}) {
       }
       case "Image":
         if (node.p.src?.k === "lit" && markdownPath) {
-          const resolved = resolveSidecarPath(markdownPath, String(node.p.src.v));
+          const resolved = resolveSidecarPath(markdownPath, String(node.p.src.v), assetsDir);
           if (resolved.error) add("ui-prop", bodyLine(node.l), `<Image> 的 src ${resolved.error}`);
         }
         break;
@@ -361,7 +361,7 @@ export function checkUiBlock(body, options = {}) {
       continue;
     }
     if (markdownPath) {
-      const resolved = resolveSidecarPath(markdownPath, item.src);
+      const resolved = resolveSidecarPath(markdownPath, item.src, assetsDir);
       if (resolved.error) {
         add("ui-data", bodyLine(item.line), `Data ${item.name}：${resolved.error}`);
         dataValues[item.name] = [];

@@ -24,12 +24,12 @@ order: 34
 
 ### 怎么写
 
-把独立 `.html` 文件放在文章同名资源目录中，在 `garden compose` 围栏内使用 `<file>` 标签（不想要外层画框时包一层 `<figure frame="none">`）：
+把独立 `.html` 文件放在文章附件目录中。`content/posts/my-post.md` 对应默认目录 `content/assets/my-post/`（`site.config.yaml` 的 `assets` 可改这个根目录）。在 `garden compose` 围栏内使用 `<file>` 标签，`src` 写从这篇 Markdown 出发的相对路径（不想要外层画框时包一层 `<figure frame="none">`）：
 
 ````markdown
 ```garden compose
 <figure frame="none">
-  <file src="./my-post/sill-planner.html" title="窗台排盆间距小工具" note="点击右侧「预览」可在隔离沙箱抽屉中直接拖动滑块试算" />
+  <file src="../assets/my-post/sill-planner.html" title="窗台排盆间距小工具" note="点击右侧「预览」可在隔离沙箱抽屉中直接拖动滑块试算" />
 </figure>
 ```
 ````
@@ -55,13 +55,13 @@ order: 34
 
 ### 怎么写
 
-- **单个 PDF 文件**：使用 `<file src="./my-post/seed-guide.pdf" title="..." note="..." />`，引擎在构建期自动读取文件大小并格式化为 `PDF · 15.9 KB`，点击「预览」直接调用浏览器原生 PDF 阅读器在抽屉内打开。
+- **单个 PDF 文件**：使用 `<file src="../assets/my-post/seed-guide.pdf" title="..." note="..." />`，引擎在构建期自动读取文件大小并格式化为 `PDF · 15.9 KB`，点击「预览」直接调用浏览器原生 PDF 阅读器在抽屉内打开。
 - **一组关联资料（`<files>`）**：当一篇文章同时附带 PDF 指南、Markdown 核对表、HTML 工具与 ZIP 压缩包（或远程 OSS 大文件 `https://...`）时，用 `<files title="...">` 归为一张紧凑分组卡片：
 
 ````markdown
 ```garden compose
 <figure frame="none">
-  <file src="./my-post/seed-guide.pdf" title="一页式播种与养护速查表" note="单文件形态：突出主下载按钮并保留页内 PDF 预览" />
+  <file src="../assets/my-post/seed-guide.pdf" title="一页式播种与养护速查表" note="单文件形态：突出主下载按钮并保留页内 PDF 预览" />
 </figure>
 
 ```
@@ -69,9 +69,9 @@ order: 34
 ```garden compose
 <figure frame="none">
   <files title="配套工程资料包（分组形态）">
-    <file src="./my-post/seed-guide.pdf" title="播种状态机速查 (PDF)" note="支持页内抽屉直接翻阅" />
-    <file src="./my-post/checklist.md" title="前四周巡检记录表 (Markdown)" note="构建期预渲染为按需加载的预览页" />
-    <file src="./my-post/starter-kit.zip" title="完整离线资料包 (ZIP)" note="压缩归档文件仅提供一键下载" />
+    <file src="../assets/my-post/seed-guide.pdf" title="播种状态机速查 (PDF)" note="支持页内抽屉直接翻阅" />
+    <file src="../assets/my-post/checklist.md" title="前四周巡检记录表 (Markdown)" note="构建期预渲染为按需加载的预览页" />
+    <file src="../assets/my-post/starter-kit.zip" title="完整离线资料包 (ZIP)" note="压缩归档文件仅提供一键下载" />
   </files>
 </figure>
 ```
@@ -107,7 +107,7 @@ order: 34
 
 ### 怎么写
 
-把 `.excalidraw` 源文件直接放在文章同名资源目录里，使用**最普通的 Markdown 图片语法**引用（不要包进代码块围栏）：
+把 `.excalidraw` 源文件直接放在文章附件目录里，使用**最普通的 Markdown 图片语法**引用（不要包进代码块围栏）：
 
 ```markdown
 ![Garden 从 Markdown 源稿、garden sync 编译到 GitHub Pages 静态发布的三阶段手绘架构图](../assets/samples/architecture.excalidraw)

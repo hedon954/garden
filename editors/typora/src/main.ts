@@ -1,4 +1,5 @@
 import { resolveSidecarPath } from "../../../ui/core/fence.mjs";
+import { assetsDirFromText, DEFAULT_ASSETS_DIR } from "../../../ui/garden/asset-dir.mjs";
 import { pickerItems } from "../../../ui/garden/snippets.mjs";
 import { render } from "../../../ui/preview/index";
 import { GardenSlashSuggest } from "./slash-suggest";
@@ -36,6 +37,7 @@ type TyporaGlobals = {
 };
 
 const core = (window as unknown as Record<symbol, Core>)[Symbol.for("typora-plugin-core@v2")];
+let assetsDir = DEFAULT_ASSETS_DIR;
 const typora = window as unknown as TyporaGlobals;
 const isMac = /mac/iu.test(navigator.platform);
 const STALE_MS = 2000;
@@ -60,6 +62,19 @@ function parentDir(file: string) {
   const trimmed = file.replace(/[/\\]+$/u, "");
   const index = Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\"));
   return index <= 0 ? "" : trimmed.slice(0, index);
+}
+
+async function rememberAssetsDir(file: string) {
+  let dir = parentDir(file);
+  for (let i = 0; i < 8 && dir; i += 1) {
+    const sep = dir.includes("\\") && !dir.includes("/") ? "\\" : "/";
+    try {
+      assetsDir = assetsDirFromText(await core.fs.readText(`${dir}${sep}site.config.yaml`));
+      return;
+    } catch {
+      dir = parentDir(dir);
+    }
+  }
 }
 
 /** English sites (`locale: en_US`) use the English garden-ui skill trigger. */
@@ -121,6 +136,8 @@ export default class GardenTyporaPlugin extends core.Plugin {
 
   private mount(code:string) {
     this.sweep();
+    const file = currentFile();
+    if (file) void rememberAssetsDir(file);
     const host=document.createElement("div");host.className="garden-ui-typora";
     const handle=render(host,code,{theme:theme(),isolateEvents:true,readFile:src=>this.readSidecar(src),resolveAsset:src=>this.assetUrl(src),onCopyPrompt:()=>void this.copyPrompt()});
     this.mounted.add({host,handle,created:Date.now()});return host;
@@ -129,7 +146,7 @@ export default class GardenTyporaPlugin extends core.Plugin {
   private sidecarPath(src: string) {
     const file = currentFile();
     if (!file) return null;
-    const resolved = resolveSidecarPath(file, src);
+    const resolved = resolveSidecarPath(file, src, assetsDir);
     return "path" in resolved && resolved.path ? resolved.path : null;
   }
 

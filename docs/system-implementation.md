@@ -25,7 +25,7 @@ content/posts/**/<slug>/*.html     与 <slug>.md 同名的图表目录
 1. 递归读取博文目录，并用 `gray-matter` 分离 front matter 与正文；博文以相对 `content/posts/` 的路径生成公开 URL，`columns.yaml` 使用同一相对路径引用文章。
 2. 校验文件名、日期、专栏引用顺序、媒体类型、重复路径与必填字段。
 3. 排除 `draft: true` 和未到 `publishAt` 的内容；`CONTENT_INCLUDE_DRAFTS=1` 仅用于本地预览。
-4. 扫描 Markdown 图片和原生 `img/audio/video/source` 标签，以及 `cover`、`poster`、`media[].src`。正文里的相对路径相对 Markdown 文件解析；`cover` 相对 `content/covers/` 解析。完整 URL 和以 `/` 开头的地址原样保留。本地文件复制到 `public/media/`，并保持相对 `content/` 的目录结构。`widget` 围栏的 `src` 必须指向与稿件同名目录里的 `.html` 或 `.pdf`；构建同样复制并改写路径，缺 `caption` 或文件越界会直接失败。
+4. 扫描 Markdown 图片和原生 `img/audio/video/source` 标签，以及 `cover`、`poster`、`media[].src`。正文里的相对路径相对 Markdown 文件解析，本地附件必须落在该文的附件目录里（默认 `content/assets/`，与 `content/posts/` 的相对路径对齐，可由 `site.config.yaml` 的 `assets` 修改）；`cover` 相对 `content/covers/` 解析。完整 URL 和以 `/` 开头的地址原样保留。本地文件复制到 `public/media/`。文件越出附件目录或找不到文件时，构建直接失败。
 5. 将归一化结果写入站点 `.garden/generated-content.ts` 与 `.garden/site-config.ts`。运行时通过 Vite 别名读这些生成文件，不再读取文件系统。
 6. 由同一份数组生成 `public/rss.xml`、只含长文博文的 `public/posts.xml`、`public/sitemap.xml`、`public/robots.txt`。
 

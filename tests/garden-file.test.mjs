@@ -179,13 +179,19 @@ test("the drawer fetches the Markdown preview only when opened, with loading, er
   assert.doesNotMatch(css, /\.gf-preview \{ display: none; \}/u, "the 预览 link stays without scripts");
 });
 
-test("src resolves next to the Markdown file and must stay inside content/", () => {
+test("src resolves into the post attachment directory and must stay there", () => {
   const content = path.join(path.sep, "site", "content");
   const post = path.join(content, "posts", "go", "go-lock.md");
+  assert.deepEqual(resolveRepoFile("../../assets/go/go-lock/mutex.pdf", post, content), { path: path.join(content, "assets", "go", "go-lock", "mutex.pdf") });
   assert.deepEqual(resolveRepoFile("./go-lock/mutex.pdf", post, content), { path: path.join(content, "posts", "go", "go-lock", "mutex.pdf") });
   assert.deepEqual(resolveRepoFile("go-lock/a%20b.md?raw#top", post, content), { path: path.join(content, "posts", "go", "go-lock", "a b.md") });
-  assert.deepEqual(resolveRepoFile("../shared/kit.zip", post, content), { path: path.join(content, "posts", "shared", "kit.zip") });
-  assert.match(resolveRepoFile("../../../etc/passwd", post, content).error, /content 目录/u);
+  assert.match(resolveRepoFile("../shared/kit.zip", post, content).error, /附件目录/u);
+  assert.match(resolveRepoFile("../../../etc/passwd", post, content).error, /附件目录/u);
+  assert.match(resolveRepoFile("../../../../etc/passwd", post, content).error, /站点目录/u);
+  assert.deepEqual(
+    resolveRepoFile("../../../files/go/go-lock/mutex.pdf", post, content, "files"),
+    { path: path.join(path.sep, "site", "files", "go", "go-lock", "mutex.pdf") },
+  );
 });
 
 test("garden check warns above 5 MB and errors on a missing file", async () => {
@@ -401,7 +407,7 @@ test("the build copies repo files, writes the Markdown preview to its own file, 
 test("the build fails on a missing file or a file outside content/", async () => {
   for (const [body, message] of [
     [fence("src: ./kit/missing.pdf"), /Compose file 找不到 \.\/kit\/missing\.pdf/u],
-    [fence("src: ../../../../site.config.yaml"), /文件必须放在 content 目录里/u],
+    [fence("src: ../../../../site.config.yaml"), /文件必须放在站点目录里/u],
     [fence("note: 没有 src"), /缺少 src/u],
   ]) {
     const site = await fileSite();

@@ -5,7 +5,7 @@
 图标直接复用 Garden 自带的 `public/apple-touch-icon.png`（与默认 favicon 同一标志）。构建时复制为 `dist/icon.png`，不另维护一套扩展图标。
 
 - **插入想法**：`Cmd+Alt+I`（Windows / Linux 是 `Ctrl+Alt+I`），或右键菜单、命令面板里的「插入 Garden 块」。插入的是一段给 `garden-compose` skill 编译的 `garden` 想法（写成资源卡时，正文说明要写链接、标题和一句说明），不是 YAML 示例。
-- **预览**：打开 Markdown 预览，`ui` 块画成和博客一样的交互组件，`intent` 块显示成想法卡片。`Data` 引用的同名目录文件由扩展读取。
+- **预览**：打开 Markdown 预览，`ui` 块画成和博客一样的交互组件，`intent` 块显示成想法卡片。`Data` 引用的附件目录文件由扩展读取。
 - **检查**：`ui` 块里的错误进「问题」面板，在源码里画波浪线。
 - **CodeLens**：每个块上方显示状态（正常 / 有错 / 过期 / 未编译）、「复制编译提示词」和「组件清单」。
 - **行号旁的折叠箭头**：`garden compose` 开始围栏这一行左侧显示原生折叠箭头，点击收起整块，再点展开。扩展为 Markdown 提供 `editor.folding: true`、`editor.foldingStrategy: auto`、`editor.showFoldingControls: always` 的默认值，不写入全局或工作区设置。显式的 `[markdown]` 用户/工作区设置仍可覆盖这些默认值。

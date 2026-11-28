@@ -168,7 +168,7 @@ KV cache 是 MHA 的 **1/{32 / heads}**。`,
 </chart>`,
   },
   Data: {
-    caption: "Data 引用同名目录里已有的 CSV / JSON；这里用 Let 代替演示。",
+    caption: "Data 引用附件目录里已有的 CSV / JSON；这里用 Let 代替演示。",
     body: `{@body const bench = [{ threads: 1, qps: 98000 }, { threads: 2, qps: 181000 }, { threads: 4, qps: 312000 }]}
 
 <chart data={bench} x={threads} xLabel="I/O 线程" yFormat="si">

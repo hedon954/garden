@@ -2,6 +2,9 @@ name: Garden
 tagline: 写作 · 记录 · 保持好奇
 description: 文章和专栏。
 locale: zh_CN
+# 文章附件目录，相对站点根目录。省略时为 content/assets。
+# content/posts/redis/note.md 的文件放在 content/assets/redis/note/。
+# assets: content/assets
 # 站点的公开地址。文章里指向这个地址的完整网址会按站内链接显示。
 # url: https://blog.example.com
 # 站点图标，不写时使用 Garden 自带的图标。

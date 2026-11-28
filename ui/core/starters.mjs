@@ -9,7 +9,7 @@ export const STARTERS = [
   { id: "grid", label: "让读者点格子看解释", text: "画一张「」的格子图，读者点每一格，显示「」。" },
   { id: "flow", label: "沿着流程走", text: "沿着「」的流程走一遍，每一步说明「」。" },
   { id: "checklist", label: "给一张可勾选的清单", text: "列一张「」的清单，读者可以勾选，显示完成了几项。" },
-  { id: "data", label: "用这份数据画图", text: "用同名目录里的「.csv」画图，横轴是「」，纵轴是「」。" },
+  { id: "data", label: "用这份数据画图", text: "用附件目录里的「.csv」画图，横轴是「」，纵轴是「」。" },
 ];
 
 /** The fence an editor inserts; `text` may be empty for a blank block. */

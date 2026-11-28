@@ -4,6 +4,8 @@ import { looksLikePlayCompose, parsePlayCompose } from "../compose/dil.mjs";
 import { sha256Hex } from "./sha256.mjs";
 import { gardenInfoId, gardenKind } from "./garden-fence.mjs";
 
+export { resolveSidecarPath } from "../garden/asset-dir.mjs";
+
 export const normalizeNewlines = (text) => text.replace(/\r\n?/gu, "\n");
 
 export const shortHash = (text) => sha256Hex(normalizeNewlines(text)).slice(0, 8);
@@ -137,36 +139,3 @@ export function idOf(fence) {
 }
 
 export const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
-
-const isExternal = (value) => /^(?:[a-z][a-z0-9+.-]*:)?\/\//iu.test(value) || /^[a-z][a-z0-9+.-]*:/iu.test(value);
-
-/**
- * Resolves a path written inside a post against the post's same-name
- * directory. `markdownPath` is POSIX and relative to content/ or the repo,
- * e.g. `posts/llm/kv.md`. Returns `{ path }` or `{ error }`.
- */
-export function resolveSidecarPath(markdownPath, relative) {
-  if (typeof relative !== "string" || !relative.trim()) return { error: "路径不能为空" };
-  const value = relative.trim().replaceAll("\\", "/");
-  if (isExternal(value) || value.startsWith("/")) return { error: "只能使用本文同名目录里的相对路径" };
-  const markdown = markdownPath.replaceAll("\\", "/");
-  if (!markdown.endsWith(".md")) return { error: "稿件路径必须是 .md" };
-  const directory = markdown.includes("/") ? markdown.slice(0, markdown.lastIndexOf("/")) : "";
-  const stem = markdown.slice(markdown.lastIndexOf("/") + 1, -3);
-  const sidecar = directory ? `${directory}/${stem}` : stem;
-  const segments = directory ? directory.split("/") : [];
-  for (const segment of value.split("/")) {
-    if (!segment || segment === ".") continue;
-    if (segment === "..") {
-      if (!segments.length) return { error: "路径越出了内容目录" };
-      segments.pop();
-    } else {
-      segments.push(segment);
-    }
-  }
-  const resolved = segments.join("/");
-  if (!resolved.startsWith(`${sidecar}/`) || resolved.length <= sidecar.length + 1) {
-    return { error: `只能使用同名目录 ${stem}/ 里的文件` };
-  }
-  return { path: resolved };
-}

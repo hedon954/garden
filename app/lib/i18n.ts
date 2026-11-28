@@ -85,7 +85,7 @@ const zh = {
   correct: "✓ 答对了",
   wrong: "✗ 再想想",
   bytes: "字节",
-  htmlAt: (src: string) => `HTML 在 ${src}。发布时由同名目录读入。`,
+  htmlAt: (src: string) => `HTML 在 ${src}。发布时从附件目录读入。`,
   interactive: "交互",
   ideaLabel: "想法 · 发布前编译",
   unknownBlock: (name: string) => `未知 Garden 块：${name}`,

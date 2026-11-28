@@ -43,7 +43,7 @@ export function classifyReplacement(text) {
  * byte-identical; the result is verified before it is returned.
  */
 export function applyBlock(markdown, target, replacementText, options = {}) {
-  const { base = null, markdownPath = null, readData = null } = options;
+  const { base = null, markdownPath = null, readData = null, assetsDir = undefined } = options;
   const block = locate(markdown, target);
   if (base && fenceHash(block.raw) !== base) {
     throw new ApplyError("apply-base", "本地这一块已经改过，和打开时的版本不一致，没有覆盖");
@@ -51,7 +51,7 @@ export function applyBlock(markdown, target, replacementText, options = {}) {
   const replacement = classifyReplacement(replacementText);
   let text = replacement.text;
   if (replacement.kind === "garden") {
-    const check=checkComposeFence({...replacement.fence,startLine:block.startLine},{markdownPath,readData});
+    const check=checkComposeFence({...replacement.fence,startLine:block.startLine},{markdownPath,readData,assetsDir});
     if(!check.ok)throw new ApplyError("apply-invalid","新的 Compose 没有通过检查",check.diagnostics.filter(item=>item.severity==="error"));
   }
   const newline = markdown.includes("\r\n") ? "\r\n" : "\n";

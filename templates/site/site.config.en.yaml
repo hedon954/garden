@@ -2,6 +2,9 @@ name: Garden
 tagline: Writing · Notes · Staying curious
 description: Posts, short notes, and columns.
 locale: en_US
+# Post files, relative to the site root. Defaults to content/assets.
+# content/posts/redis/note.md keeps its files in content/assets/redis/note/.
+# assets: content/assets
 # Public address of the site. Full URLs pointing here inside posts render as internal links.
 # url: https://blog.example.com
 # Site icons; falls back to Garden's built-in icons when omitted.

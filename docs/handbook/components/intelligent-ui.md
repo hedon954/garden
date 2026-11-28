@@ -243,7 +243,7 @@ caption: 隔离离线 Sandbox 画布示例：点击按钮切换采样点密度�
     {
       "id": "static-arch",
       "label": "静态架构关联图",
-      "code": "```garden compose\n<row align=\"center\">\n  <stack align=\"center\">\n    <title>写入端</title>\n    <text>Markdown 稿件</text>\n    <text>同名目录资源</text>\n  </stack>\n  <band tone=\"accent\" align=\"center\">\n    <title>garden sync</title>\n    <text>语法预检与资源内联</text>\n  </band>\n  <stack align=\"center\">\n    <title>静态产物</title>\n    <text>HTML + 双层搜索索引</text>\n    <text>RSS + Sitemap</text>\n  </stack>\n</row>\n<join>构建期一次性静态编译，线上零数据库依赖</join>\n```"
+      "code": "```garden compose\n<row align=\"center\">\n  <stack align=\"center\">\n    <title>写入端</title>\n    <text>Markdown 稿件</text>\n    <text>附件目录资源</text>\n  </stack>\n  <band tone=\"accent\" align=\"center\">\n    <title>garden sync</title>\n    <text>语法预检与资源内联</text>\n  </band>\n  <stack align=\"center\">\n    <title>静态产物</title>\n    <text>HTML + 双层搜索索引</text>\n    <text>RSS + Sitemap</text>\n  </stack>\n</row>\n<join>构建期一次性静态编译，线上零数据库依赖</join>\n```"
     },
     {
       "id": "step-grid",

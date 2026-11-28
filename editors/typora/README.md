@@ -6,7 +6,7 @@ Typora 没有官方插件接口。这个插件跑在 [typora-community-plugin](h
 - **插入想法**：输入 `/` 就能看到 `/garden`。选中后再出现带小预览图的常用图示列表（含「其他」）。命令「插入 Garden 块」打开同一份列表（Windows / Linux 默认 `Ctrl+Alt+I`；macOS 的 Option 会改写按键，请在「设置 → 快捷键」里自己录）。选中一项会把 `/garden` 换成统一的 `garden compose` 围栏，里面是该图示的推荐提示词和填材料的位置，交给 `garden-compose` skill 编译；不会把提示词复制到剪贴板。「其他」同样插入可自由组合 Markdown / HTML 与基础块的 Compose 围栏。
 - **复制编译提示词**：把「编译这篇：路径」放进剪贴板，发给装了 `garden-compose` skill 的 AI。
 
-`Data` 引用的文件从稿件的同名目录读取。插件不执行 `widget` 的 HTML，不调用模型，也不保存密钥。
+`Data` 引用的文件从稿件的附件目录读取。插件不执行 `widget` 的 HTML，不调用模型，也不保存密钥。
 
 ## 安装顺序
 

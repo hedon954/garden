@@ -313,12 +313,12 @@ test("hides empty home sections and gives every content index an intentional emp
 test("the example post keeps a wide local image, and tags create a release", async () => {
   const [post, image, measure, publish, a2] = await Promise.all([
     readFile(new URL("../content/posts/windowsill-herbs.md", import.meta.url), "utf8"),
-    readFile(new URL("../content/posts/windowsill-herbs/sill.svg", import.meta.url), "utf8"),
+    readFile(new URL("../content/assets/windowsill-herbs/sill.svg", import.meta.url), "utf8"),
     readFile(new URL("../app/components/ArticleMeasure.tsx", import.meta.url), "utf8"),
     readFile(new URL("../.github/workflows/publish.yml", import.meta.url), "utf8"),
     readFile(new URL("../app/styles/a2.css", import.meta.url), "utf8"),
   ]);
-  assert.match(post, /!\[朝北的窗台，从左到右是罗勒、薄荷和一只空盆。\]\(\.\/windowsill-herbs\/sill\.svg\)/);
+  assert.match(post, /!\[朝北的窗台，从左到右是罗勒、薄荷和一只空盆。\]\(\.\.\/assets\/windowsill-herbs\/sill\.svg\)/);
   assert.doesNotMatch(post, /oss-|aliyuncs|myqcloud/i);
   // a 2x asset: 2560 pixels wide, displayed at 1280, so it widens to the 1040px cap
   assert.match(image, /width="2560" height="840" viewBox="0 0 1280 420"/);

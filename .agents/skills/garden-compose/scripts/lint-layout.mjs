@@ -72,14 +72,23 @@ async function main() {
   // These exported functions in the installed package are authoritative. No parser copy/fallback/download.
   const {scanMarkdown,checkComposeFence}=await import(pathToFileURL(path.join(root,'ui/core/scan.mjs')).href);
   const {scanFences}=await import(pathToFileURL(path.join(root,'ui/core/fence.mjs')).href);
+  const {assetsDirFromText}=await import(pathToFileURL(path.join(root,'ui/garden/asset-dir.mjs')).href);
   const file=path.resolve(args[0]), source=fs.readFileSync(file,'utf8');
-  const blocks=scanMarkdown(source,{markdownPath:file});
+  let assetsDir;
+  for (let dir=path.dirname(file), i=0; i<8; i+=1) {
+    const yaml=path.join(dir,'site.config.yaml');
+    if (fs.existsSync(yaml)) { assetsDir=assetsDirFromText(fs.readFileSync(yaml,'utf8')); break; }
+    const parent=path.dirname(dir);
+    if (parent===dir) break;
+    dir=parent;
+  }
+  const blocks=scanMarkdown(source,{markdownPath:file,assetsDir});
   const matches=blocks.filter(b=>card.id?b.id===card.id:b.startLine===card.at);
   if (matches.length!==1) throw new Error('Constraint locator must match exactly one block');
   const block=matches[0];
   if (block.hash!==card.base) throw new Error('Stale constraint base; rescan before checking');
   const fence=scanFences(source).find(f=>f.startLine===block.startLine);
-  const parsed=checkComposeFence(fence,{markdownPath:file});
+  const parsed=checkComposeFence(fence,{markdownPath:file,assetsDir});
   if (!parsed.ok) { console.log(JSON.stringify({ok:false,diagnostics:parsed.diagnostics,browserRequired:true},null,2)); process.exitCode=1; return; }
   const result=inspectLayout(parsed.doc,card);
   console.log(JSON.stringify(result,null,2)); process.exitCode=result.ok?0:1;

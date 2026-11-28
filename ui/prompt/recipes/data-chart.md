@@ -8,7 +8,7 @@
 
 **作者可能这样说：** "把这组压测数据画出来""柱状图对比""数据在 xxx.csv 里"。
 
-**骨架：** 原话里直接给了数字时，用 `Let` 数组照抄；原话提到同名目录里的文件时，用 `Data`。`Chart data` 画图，`Table data` 列出精确值。
+**骨架：** 原话里直接给了数字时，用 `Let` 数组照抄；原话提到附件目录里的文件时，用 `Data`。`Chart data` 画图，`Table data` 列出精确值。
 
 下面的数字只是示例；真实的块里，每个数字都必须来自原话或数据文件。
 
@@ -41,7 +41,7 @@ intent: |
 数据在文件里时，把 `Let` 换成：
 
 ```text
-<Data name="bench" src="./redis-bench/bench.csv" />
+<Data name="bench" src="../assets/redis-bench/bench.csv" />
 ```
 
 **要点：**

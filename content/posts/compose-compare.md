@@ -12,7 +12,7 @@ tags:
 
 ## RBAC
 
-![ChatGPT 原图](./compose-compare/rbac.png)
+![ChatGPT 原图](../assets/compose-compare/rbac.png)
 
 ```garden compose
 <intent>
@@ -41,7 +41,7 @@ tags:
 
 ## SSO
 
-![ChatGPT 原图](./compose-compare/sso.png)
+![ChatGPT 原图](../assets/compose-compare/sso.png)
 
 ```garden compose
 <intent>
@@ -66,7 +66,7 @@ tags:
 
 ## 认证分层
 
-![ChatGPT 原图](./compose-compare/auth-stack.png)
+![ChatGPT 原图](../assets/compose-compare/auth-stack.png)
 
 ```garden compose
 <intent>
@@ -108,7 +108,7 @@ tags:
 
 ## API 的六个维度
 
-![ChatGPT 原图](./compose-compare/api-six.png)
+![ChatGPT 原图](../assets/compose-compare/api-six.png)
 
 ```garden compose
 <intent>
@@ -160,7 +160,7 @@ tags:
 
 ## Agent、策略点与工具
 
-![ChatGPT 原图](./compose-compare/agent-pep.png)
+![ChatGPT 原图](../assets/compose-compare/agent-pep.png)
 
 ```garden compose
 <intent>
@@ -199,7 +199,7 @@ tags:
 
 ## OAuth 授权码 + PKCE
 
-![ChatGPT 原图](./compose-compare/oauth-pkce.png)
+![ChatGPT 原图](../assets/compose-compare/oauth-pkce.png)
 
 ```garden compose
 <intent>
@@ -250,7 +250,7 @@ tags:
 
 左边是 ChatGPT 原图，右边用通用 `row` + `box` + `icon` 拼（没有专用日历组件）。格子要矮、等宽、轻描边。
 
-![ChatGPT 原图](./compose-compare/freq-4day-gpt.png)
+![ChatGPT 原图](../assets/compose-compare/freq-4day-gpt.png)
 
 ```garden compose
 <intent>
@@ -288,7 +288,7 @@ tags:
 
 滑动窗口：已发送用蓝底勾，空日只有短横，窗口外沿用绿底开锁。仍只用 `row` / `box` / `icon` / `text`。
 
-![ChatGPT 原图](./compose-compare/freq-7day-gpt.png)
+![ChatGPT 原图](../assets/compose-compare/freq-7day-gpt.png)
 
 ```garden compose
 <intent>

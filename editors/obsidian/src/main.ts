@@ -11,6 +11,7 @@ import {
   type 
 } from "obsidian";
 import { resolveSidecarPath } from "../../../ui/core/fence.mjs";
+import { assetsDirFromText, DEFAULT_ASSETS_DIR } from "../../../ui/garden/asset-dir.mjs";
 import { composeFence, render, renderCatalog, starters } from "../../../ui/preview/index";
 
 declare const __GARDEN_RECIPES__: { file: string; markdown: string }[];
@@ -122,6 +123,11 @@ export default class GardenUiPlugin extends Plugin {
   private readonly children = new Set<BlockChild>();
 
   async onload() {
+    try {
+      this.assetsDir = assetsDirFromText(await this.app.vault.adapter.read("site.config.yaml"));
+    } catch {
+      this.assetsDir = DEFAULT_ASSETS_DIR;
+    }
     this.registerMarkdownCodeBlockProcessor("garden", (source, el, ctx) => {
       const fenceLine = (ctx.getSectionInfo(el)?.lineStart ?? 0) + 1;
       ctx.addChild(
@@ -183,8 +189,10 @@ export default class GardenUiPlugin extends Plugin {
     this.children.clear();
   }
 
+  private assetsDir = DEFAULT_ASSETS_DIR;
+
   private async readSidecar(sourcePath: string, src: string) {
-    const resolved = resolveSidecarPath(sourcePath, src);
+    const resolved = resolveSidecarPath(sourcePath, src, this.assetsDir);
     if (!("path" in resolved) || !resolved.path) return undefined;
     try {
       return await this.app.vault.adapter.read(normalizePath(resolved.path));
@@ -194,7 +202,7 @@ export default class GardenUiPlugin extends Plugin {
   }
 
   private assetUrl(sourcePath: string, src: string) {
-    const resolved = resolveSidecarPath(sourcePath, src);
+    const resolved = resolveSidecarPath(sourcePath, src, this.assetsDir);
     if (!("path" in resolved) || !resolved.path) return src;
     return this.app.vault.adapter.getResourcePath(normalizePath(resolved.path));
   }

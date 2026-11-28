@@ -59,11 +59,11 @@ function sectionTitle(lines, startLine) {
  * know about the blocks of one Markdown file.
  */
 export function scanMarkdown(markdown, options = {}) {
-  const { markdownPath = null, readData = null, skipData = false } = options;
+  const { markdownPath = null, readData = null, skipData = false, assetsDir = undefined } = options;
   const lines = markdown.split(/\r?\n/u);
   return findBlocks(markdown).map((block) => {
     const intent = intentOf(block);
-    const check=checkComposeFence(block,{markdownPath,readData,skipData});
+    const check=checkComposeFence(block,{markdownPath,readData,skipData,assetsDir});
     const header=check.doc;
     return {
       lang: block.lang,

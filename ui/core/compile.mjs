@@ -28,7 +28,7 @@ export function compileUiBlock(body, options = {}) {
   if (!check.ok) return { payload: null, check };
   const resolveImage = resolveAsset && markdownPath
     ? (written) => {
-        const resolved = resolveSidecarPath(markdownPath, written);
+        const resolved = resolveSidecarPath(markdownPath, written, options.assetsDir);
         return resolved.path ? resolveAsset(resolved.path, written) : written;
       }
     : null;
