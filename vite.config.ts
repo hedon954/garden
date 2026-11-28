@@ -50,6 +50,33 @@ const localBindingConfig = {
     : [],
 };
 
+/** Compile the homepage before Vite prints the URL, so the first open is not a blank wait. */
+async function warmFirstPage(server: { httpServer: { address(): string | { port: number } | null } | null }) {
+  const address = server.httpServer?.address();
+  if (!address || typeof address === "string") return;
+  const page = `http://127.0.0.1:${address.port}/`;
+  process.stdout.write("正在编译首页，完成后再打开。\n");
+  try {
+    const response = await fetch(page, { headers: { accept: "text/html" }, signal: AbortSignal.timeout(120_000) });
+    const html = await response.text();
+    const origin = new URL(page).origin;
+    const sources = new Set<string>();
+    for (const match of html.matchAll(/<(?:script|link)\b[^>]*>/giu)) {
+      const tag = match[0];
+      const src = /\bsrc=["']([^"']+)["']/iu.exec(tag)?.[1]
+        ?? (/\brel=["'](?:modulepreload|stylesheet)["']/iu.test(tag) ? /\bhref=["']([^"']+)["']/iu.exec(tag)?.[1] : undefined);
+      if (!src || src.startsWith("data:")) continue;
+      const target = new URL(src, page);
+      if (target.origin === origin) sources.add(target.href);
+    }
+    await Promise.all([...sources].map((href) => fetch(href, { signal: AbortSignal.timeout(120_000) }).then((item) => item.arrayBuffer()).catch(() => undefined)));
+    process.stdout.write("首页已编译。\n");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`首页预编译没有完成，第一次打开仍会等待编译：${message}\n`);
+  }
+}
+
 function gardenContent() {
   const sync = (mode?: "preview", { refreshLinks = false, files = [] as string[] } = {}) => {
     if (refreshLinks && process.env.GARDEN_OFFLINE !== "1") {
@@ -95,6 +122,12 @@ function gardenContent() {
       if (generatedFiles().some((file) => !fs.existsSync(file))) sync();
     },
     configureServer(server) {
+      const listen = server.listen.bind(server);
+      server.listen = (async (...args: Parameters<typeof listen>) => {
+        const running = await listen(...args);
+        await warmFirstPage(server);
+        return running;
+      }) as typeof server.listen;
       const contentDir = process.env.GARDEN_MODE === "docs"
         ? path.join(gardenPackageRoot, "docs", "handbook")
         : path.join(siteRoot, "content");

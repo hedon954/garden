@@ -18,7 +18,7 @@ order: 41
 | `make new` | 确保依赖已装后运行 `npx garden new`（可带 `TITLE`、`SLUG`、`DIR`） | 创建一篇带规范 Front Matter 的新博文草稿 |
 | `make embed URL="..."` | 运行 `npx garden embed`，输出规范化可粘贴的视频或网页地址 | 解开 `b23.tv` 短链或清洗带跟踪参数的视频链接时 |
 | `make skill` | 运行 `npx garden skill` 将引擎自带的最新 AI 技能同步到 `.agents/skills/` | 升级 `hd-garden` 版本后同步更新站点技能时 |
-| `make dev` | 自动检查 `node_modules`，启动本地热更新预览服务（默认包含 `draft: true` 草稿） | 日常边写 Markdown 边在浏览器实时看排版效果 |
+| `make dev` | 自动检查 `node_modules`，编译首页后再给出本地预览地址（默认包含 `draft: true` 草稿） | 日常边写 Markdown 边在浏览器实时看排版效果 |
 | `make check diff` | 运行 `npx --no-install garden verify --diff`，**只预检当前 Git 改动或新建的文稿** | 写稿途中或 AI 刚改完组件，想在 1 秒内快速验证语法 |
 | `make check` | 全量严格预检全部文稿（含草稿），通过后再执行 `garden sync && garden build` | 发布前做一次全站级结构与构建验证（支持 `FILE=路径` 仅限制预检范围） |
 | `make build` | 执行 `npx garden build` 生成生产站点产物 | 本地需要单独产出构建目录时 |
