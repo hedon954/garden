@@ -109,6 +109,12 @@ const scrollToHeading = (id: string) => {
 // The server-rendered header owns the slot; this component owns one drawer/control.
 // Observe slot replacement during client navigation, never poll or duplicate the TOC.
 const readControlHost = () => document.getElementById(TOC_CONTROL_ID);
+
+/** Post pages drop the side rail below 1200px. Other pages keep the 900px drawer. */
+function drawerMedia(panel: HTMLElement | null) {
+  const query = panel?.closest(".post-reading-page") ? "(max-width: 1199px)" : "(max-width: 900px)";
+  return window.matchMedia(query);
+}
 const serverControlHost = () => null;
 function subscribeControlHost(changed: () => void) {
   let host = readControlHost();
@@ -276,7 +282,7 @@ function ContentsSession({
 
   useEffect(() => {
     if (!mobileOpen) return;
-    const mobileQuery = window.matchMedia("(max-width: 900px)");
+    const mobileQuery = drawerMedia(panelRef.current);
     if (!mobileQuery.matches) return;
 
     const previousOverflow = document.body.style.overflow;
@@ -319,7 +325,7 @@ function ContentsSession({
 
   useEffect(() => {
     if (!activeId) return;
-    if (!mobileOpen && window.matchMedia("(max-width: 900px)").matches) return;
+    if (!mobileOpen && drawerMedia(listRef.current).matches) return;
     const list = listRef.current;
     const activeItem = list?.querySelector<HTMLElement>(
       '[aria-current="location"]',
