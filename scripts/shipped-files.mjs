@@ -66,8 +66,22 @@ export function printSyncReport(report, lang = "zh") {
       ? `${index + 1}. ${item.name}\n   Local file: ${item.localPath}\n   Garden's new version: ${item.gardenPath}`
       : `${index + 1}. ${item.name}\n   本地文件：${item.localPath}\n   Garden 的新版本：${item.gardenPath}`).join("\n");
     const prompt = en
-      ? `Merge all of the files below in one pass. The user edited them, so do not replace any whole file. Keep the user's edits and bring in Garden's updates.\n${files}`
-      : `请一次性合并下面这些文件。用户改过，不要整文件覆盖。保留用户改过的部分，并纳入 Garden 的更新。\n${files}`;
+      ? [
+          "Background: Garden sync compares site files that ship with the framework (Makefile, AGENTS.md, and files under .agents/skills/) with the copies in this repository.",
+          "A file is listed here only when the local copy differs from Garden's built-in file. The local file was left unchanged.",
+          "Merge every file below in one pass.",
+          "If Garden's new version already contains the user's customizations, take Garden's version so later syncs can update the file directly.",
+          "Otherwise keep the user's real edits and bring in Garden's updates. Do not drop either side by replacing the whole file blindly.",
+          files,
+        ].join("\n")
+      : [
+          "背景：garden sync 会把站点里随框架提供的文件（Makefile、AGENTS.md，以及 .agents/skills/ 下的技能）和本仓库里的同名文件对比。",
+          "下面这些文件是因为本地内容和 Garden 自带内容不一样才列出来的，同步时没有改本地文件。",
+          "请一次性合并全部文件。",
+          "如果 Garden 的新版本已经包含了用户自己加的内容，就直接采用 Garden 的版本，方便以后同步时直接更新。",
+          "否则保留用户真正改过的部分，并纳入 Garden 的更新。不要无脑整文件覆盖。",
+          files,
+        ].join("\n");
     const lead = en
       ? "Send this one prompt to an AI and ask it to merge every conflict:"
       : "请将下面的提示词发给 AI，让 AI 帮助你进行合并：";
