@@ -139,6 +139,7 @@ function shippedSiteFiles(destinationRoot, lang) {
     { name: "AGENTS.md", from: template(lang === "en" ? "AGENTS.en.md" : "AGENTS.md") },
     { name: "scripts/check-lockfile-registry.mjs", from: path.join(gardenPackageRoot, "scripts", "check-lockfile-registry.mjs") },
     { name: "scripts/update-engine.mjs", from: path.join(gardenPackageRoot, "scripts", "update-engine.mjs") },
+    { name: "scripts/compress-cover.mjs", from: path.join(gardenPackageRoot, "scripts", "compress-cover.mjs") },
   ];
 }
 

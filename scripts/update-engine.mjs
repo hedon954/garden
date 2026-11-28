@@ -18,6 +18,7 @@ const WAIT_ATTEMPTS = 24;
 const ENGINE_FILES = new Set(["package.json", "package-lock.json"]);
 const ENGINE_SCRIPTS = new Set([
   "scripts/check-lockfile-registry.mjs",
+  "scripts/compress-cover.mjs",
   "scripts/update-engine.mjs",
 ]);
 

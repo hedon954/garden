@@ -2,7 +2,7 @@ MESSAGE ?= 更新博客
 
 .DEFAULT_GOAL := help
 
-.PHONY: help new embed skill prepare dev check diff build engine update
+.PHONY: help new cover embed skill prepare dev check diff build engine update
 
 unexport TITLE SLUG DIR URL FILE
 export GARDEN_NEW_TITLE := $(value TITLE)
@@ -12,10 +12,13 @@ export GARDEN_EMBED_URL := $(value URL)
 export GARDEN_CHECK_FILE := $(value FILE)
 
 help:
-	@printf "%s\n" "Garden 常用命令：" "  make new                 用引擎创建文章草稿" '  make new TITLE="文章标题" SLUG=my-post DIR=writing' '  make embed URL="https://www.youtube.com/watch?v=..."  打印可粘贴的规范化视频链接或网页地址' "  make skill               安装可交互图表 skill" "  make dev                 安装依赖并本地预览" "  make check               全量严格预检后 sync/build；FILE=路径 只限制预检" "  make check diff          只检查 Git 改动的 Markdown，不构建/跑全套测试" "  make build               构建公开站点" "  make engine              将 hd-garden 升到 npm 最新版；纯升级时提交并推送" '  make engine VERSION=0.15.2  升到指定已发布版本（有其它 diff 则只升级不发布）' "  make update              检查、提交并触发自动发布"
+	@printf "%s\n" "Garden 常用命令：" "  make new                 用引擎创建文章草稿" '  make new TITLE="文章标题" SLUG=my-post DIR=writing' "  make cover IMAGE=图片 POST=文章.md  压成不足 300KB 的 JPEG 封面并写入 cover" '  make embed URL="https://www.youtube.com/watch?v=..."  打印可粘贴的规范化视频链接或网页地址' "  make skill               安装可交互图表 skill" "  make dev                 安装依赖并本地预览" "  make check               全量严格预检后 sync/build；FILE=路径 只限制预检" "  make check diff          只检查 Git 改动的 Markdown，不构建/跑全套测试" "  make build               构建公开站点" "  make engine              将 hd-garden 升到 npm 最新版；纯升级时提交并推送" '  make engine VERSION=0.15.2  升到指定已发布版本（有其它 diff 则只升级不发布）' "  make update              检查、提交并触发自动发布"
 
 new: prepare
 	npx garden new
+
+cover:
+	node scripts/compress-cover.mjs "$(IMAGE)" "$(POST)"
 
 embed:
 	@npx garden embed

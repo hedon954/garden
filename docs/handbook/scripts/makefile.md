@@ -16,13 +16,14 @@ order: 41
 | :--- | :--- | :--- |
 | `make help` | 打印所有支持的常用命令与示例 | 忘记某个参数写法时（直接敲 `make` 默认也是它） |
 | `make new` | 确保依赖已装后运行 `npx garden new`（可带 `TITLE`、`SLUG`、`DIR`） | 创建一篇带规范 Front Matter 的新博文草稿 |
+| `make cover` | 运行 `node scripts/compress-cover.mjs`，传入 `IMAGE` 与 `POST` | 把一张图压成不足 300KB 的 JPEG 封面，并写进这篇博文的 `cover` |
 | `make embed URL="..."` | 运行 `npx garden embed`，输出规范化可粘贴的视频或网页地址 | 解开 `b23.tv` 短链或清洗带跟踪参数的视频链接时 |
 | `make skill` | 运行 `npx garden skill` 将引擎自带的最新 AI 技能同步到 `.agents/skills/` | 升级 `hd-garden` 版本后同步更新站点技能时 |
 | `make dev` | 自动检查 `node_modules`，编译首页后再给出本地预览地址（默认包含 `draft: true` 草稿） | 日常边写 Markdown 边在浏览器实时看排版效果 |
 | `make check diff` | 运行 `npx --no-install garden verify --diff`，**只预检当前 Git 改动或新建的文稿** | 写稿途中或 AI 刚改完组件，想在 1 秒内快速验证语法 |
 | `make check` | 全量严格预检全部文稿（含草稿），通过后再执行 `garden sync && garden build` | 发布前做一次全站级结构与构建验证（支持 `FILE=路径` 仅限制预检范围） |
 | `make build` | 执行 `npx garden build` 生成生产站点产物 | 本地需要单独产出构建目录时 |
-| `make engine` | 从官方 npm 安装 `hd-garden`（可带 `VERSION`），再同步技能并跑完整 `make check`。工作区只剩 `package.json`、`package-lock.json` 与 `.agents/skills/` 时才提交并推送 | 把站点依赖升到已发布的引擎版本 |
+| `make engine` | 从官方 npm 安装 `hd-garden`（可带 `VERSION`），再同步技能并跑完整 `make check`。工作区只剩 `package.json`、`package-lock.json`、`.agents/skills/` 和随框架同步的 `scripts/` 时才提交并推送 | 把站点依赖升到已发布的引擎版本 |
 | `make update` | 若有改动则先跑完整 `make check`，全绿后执行 `git add -A`、`git commit` 与 `git push origin HEAD` | 确认定稿，一键提交并触发 GitHub Actions 自动上线 |
 
 ---
@@ -38,6 +39,14 @@ make new DIR=systems SLUG=raft-leader-lease TITLE="深入 Raft丨Leader 租约�
 ```
 
 该命令会在 `content/posts/systems/raft-leader-lease.md` 生成新草稿。若不传参数直接执行 `make new`，则会进入交互式终端提示。
+
+### 把图片压成封面
+
+```bash
+make cover IMAGE=~/Pictures/hero.png POST=writing/first-post.md
+```
+
+`POST` 可省略 `content/posts/`。命令需要本机的 `ffmpeg` 与 `cjpeg`（macOS 可先 `brew install ffmpeg jpeg-turbo`）。图片写成 `content/covers/<博文文件名>.jpg`，长边不超过 2400 像素，体积小于 300KB，并把这篇开头的 `cover` 改成该文件名。
 
 ### 区分 `make check diff` 与 `make check`
 

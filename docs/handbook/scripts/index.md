@@ -13,7 +13,7 @@ Garden 的自动化工具链分为职责清晰的三层：作者日常只需敲�
   <box padding="3" radius="lg" border="subtle">
     <badge>日常作者层</badge>
     <title>Makefile</title>
-    <text>封装 new、dev、check diff、check、build、engine、update，一条短命令串联安装检查、升级与构建。</text>
+    <text>封装 new、cover、dev、check diff、check、build、engine、update，一条短命令串联安装检查、封面、升级与构建。</text>
   </box>
   <box padding="3" radius="lg" border="subtle">
     <badge tone="accent">权威引擎层</badge>
@@ -34,7 +34,7 @@ Garden 的自动化工具链分为职责清晰的三层：作者日常只需敲�
 <figure frame="none">
   <timeline title="常用脚本阅读顺序">
     <event title="[Makefile](/garden/scripts/makefile/)">
-      <text>拆解全部目标、TITLE / SLUG / DIR / URL / FILE / VERSION / MESSAGE，以及 make engine 与 make update 的安全门禁。</text>
+      <text>拆解全部目标、TITLE / SLUG / DIR / URL / FILE / IMAGE / POST / VERSION / MESSAGE，以及 make engine 与 make update 的安全门禁。</text>
     </event>
     <event title="[scripts](/garden/scripts/cli/)">
       <text>npx garden 子命令、garden ui 工具链，以及引擎底层资源与构建校验脚本。</text>
