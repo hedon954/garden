@@ -7,7 +7,7 @@
 - **插入想法**：`Cmd+Alt+I`（Windows / Linux 是 `Ctrl+Alt+I`），或右键菜单、命令面板里的「插入 Garden 块」。插入的是一段给 `garden-compose` skill 编译的 `garden` 想法（写成资源卡时，正文说明要写链接、标题和一句说明），不是 YAML 示例。
 - **预览**：打开 Markdown 预览，`ui` 块画成和博客一样的交互组件，`intent` 块显示成想法卡片。`Data` 引用的附件目录文件由扩展读取。
 - **检查**：`ui` 块里的错误进「问题」面板，在源码里画波浪线。
-- **CodeLens**：每个块上方显示状态（正常 / 有错 / 过期 / 未编译）、「复制编译提示词」和「组件清单」。
+- **CodeLens**：每个块上方最前面是「预览」，后面是状态（正常 / 有错 / 过期 / 未编译）、「复制编译提示词」和「组件清单」。鼠标停在围栏第一行，或点「预览」，会在旁边打开这块的渲染，不抢走光标。同一份围栏和附件不会重新渲染。
 - **行号旁的折叠箭头**：`garden compose` 开始围栏这一行左侧显示原生折叠箭头，点击收起整块，再点展开。扩展为 Markdown 提供 `editor.folding: true`、`editor.foldingStrategy: auto`、`editor.showFoldingControls: always` 的默认值，不写入全局或工作区设置。显式的 `[markdown]` 用户/工作区设置仍可覆盖这些默认值。
 - **其他折叠入口**：点击已闭合 Garden 块首行上方的「收起 Garden 块」，整块收成围栏首行；点击编辑器左侧原生折叠箭头可展开。也可在块内右键或命令面板选择「Garden: 收起当前 Garden 块 / 展开当前 Garden 块 / 收起全部 Garden 块 / 展开全部 Garden 块」。没有新增默认快捷键，可自行绑定这些命令。
 - 支持未编译和已编译的 `garden compose`、其他 Garden 围栏及旧版 `ui` / `intent` / `widget`。未闭合块不处理；不修改正文、光标或选区。依赖编辑器原生 Markdown 折叠，需启用 `editor.folding` 且使用自动折叠策略；标题、列表和普通代码块的折叠不被接管。

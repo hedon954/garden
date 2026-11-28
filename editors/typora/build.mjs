@@ -28,6 +28,7 @@ await build({
 const css = [
   editorPreviewCss(root),
   ".garden-ui-typora { margin: 0.25em 0; text-align: left; white-space: normal; }",
+  ".md-fences[lang^=\"garden\"] .md-diagram-panel-preview { white-space: normal; text-align: left; }",
   ".garden-suggest { display: flex; align-items: center; gap: 8px; }",
   ".garden-suggest-thumb { width: 72px; height: 48px; object-fit: cover; border-radius: 4px; background: #f6f3ec; flex: none; }",
   ".garden-suggest-label { font-size: 13px; line-height: 1.3; }",

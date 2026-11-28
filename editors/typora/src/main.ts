@@ -30,11 +30,18 @@ type Core = {
   openQuickPick<I extends QuickPickItem>(items: I[], options?: { placeholder?: string }): Promise<I | undefined>;
   fs: { readText(path: string): Promise<string> };
 };
+type DiagramType = ((lang: string) => boolean) & { garden?: boolean };
 type TyporaGlobals = {
-  File?: { bundle?: { filePath?: string }; filePath?: string };
+  File?: {
+    bundle?: { filePath?: string };
+    filePath?: string;
+    editor?: { diagrams?: { constructor?: { isDiagramType?: DiagramType } } };
+  };
   editor?: { UserOp?: { pasteHandler(editor: unknown, content: string, isMarkdown?: boolean): void } };
   CodeMirror?: { getMode(config: unknown, spec: unknown): unknown };
 };
+type Mounted = { host: HTMLElement; handle: { update(source: string, options: object): void; destroy(): void }; created: number };
+type PreviewEntry = { handle: Mounted["handle"]; source: string; theme: "light" | "dark" };
 
 const core = (window as unknown as Record<symbol, Core>)[Symbol.for("typora-plugin-core@v2")];
 let assetsDir = DEFAULT_ASSETS_DIR;
@@ -101,12 +108,43 @@ function codeMode(config: unknown) {
   }
 }
 
+function sourceKey(code: string) {
+  let hash = 2166136261;
+  for (let index = 0; index < code.length; index += 1) {
+    hash ^= code.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16);
+}
+
+/** Typora matches a diagram language exactly, while the fence lang is the whole info string. */
+function enableComposeDiagrams() {
+  const ctor = typora.File?.editor?.diagrams?.constructor;
+  const current = ctor?.isDiagramType;
+  if (!ctor || typeof current !== "function" || current.garden) return;
+  const previous = current;
+  const next: DiagramType = function gardenDiagram(this: unknown, lang: string) {
+    const name = String(lang ?? "").toLowerCase().trim();
+    if (name === "garden" || name.startsWith("garden compose")) return true;
+    return previous.call(this, lang);
+  };
+  next.garden = true;
+  try {
+    ctor.isDiagramType = next;
+  } catch {
+    // An exact registered language still previews when the host method cannot be wrapped.
+  }
+}
+
 export default class GardenTyporaPlugin extends core.Plugin {
-  private readonly mounted = new Set<{ host: HTMLElement; handle: { destroy(): void }; created: number }>();
+  private readonly mounted = new Set<Mounted>();
+  private readonly previews = new WeakMap<HTMLElement, PreviewEntry>();
 
   onload() {
     const { codeblock } = this.app.features.markdownEditor;
-    this.register(codeblock.registerMode({ lang: "garden", mode: codeMode, render: (code) => this.mount(code) }));
+    const render = (code: string) => this.mount(code);
+    for (const lang of ["garden compose", "garden"]) this.register(codeblock.registerMode({ lang, mode: codeMode, render }));
+    enableComposeDiagrams();
     this.registerCommand({
       id: "insert-intent",
       title: "插入 Garden 块",
@@ -134,13 +172,54 @@ export default class GardenTyporaPlugin extends core.Plugin {
     }
   }
 
-  private mount(code:string) {
+  private fenceValue(fence: Element) {
+    const host = fence.querySelector(".CodeMirror") as (HTMLElement & { CodeMirror?: { getValue(): string } }) | null;
+    const value = host?.CodeMirror?.getValue();
+    return typeof value === "string" ? value : null;
+  }
+
+  /** Same source and theme keep the existing root. Typora asks again on focus, scroll, and blur. */
+  private reuse(code: string, currentTheme: "light" | "dark") {
+    const fences = [...document.querySelectorAll(".md-fences")].filter((fence) => this.fenceValue(fence) === code);
+    const hosts = (fences.length === 1
+      ? [...fences[0].querySelectorAll(".garden-ui-typora")]
+      : [...document.querySelectorAll(".garden-ui-typora")].filter((node) => node instanceof HTMLElement && node.dataset.gardenSource === sourceKey(code))
+    ).filter((node): node is HTMLElement => node instanceof HTMLElement);
+    if (hosts.length !== 1) return null;
+    const entry = this.previews.get(hosts[0]);
+    if (!entry) return null;
+    if (entry.source === code && entry.theme === currentTheme) return hosts[0];
+    entry.source = code;
+    entry.theme = currentTheme;
+    hosts[0].dataset.gardenSource = sourceKey(code);
+    entry.handle.update(code, this.previewOptions());
+    return hosts[0];
+  }
+
+  private previewOptions() {
+    return {
+      theme: theme(),
+      isolateEvents: true,
+      readFile: (src: string) => this.readSidecar(src),
+      resolveAsset: (src: string) => this.assetUrl(src),
+      onCopyPrompt: () => void this.copyPrompt(),
+    };
+  }
+
+  private mount(code: string) {
     this.sweep();
     const file = currentFile();
     if (file) void rememberAssetsDir(file);
-    const host=document.createElement("div");host.className="garden-ui-typora";
-    const handle=render(host,code,{theme:theme(),isolateEvents:true,readFile:src=>this.readSidecar(src),resolveAsset:src=>this.assetUrl(src),onCopyPrompt:()=>void this.copyPrompt()});
-    this.mounted.add({host,handle,created:Date.now()});return host;
+    const currentTheme = theme();
+    const existing = this.reuse(code, currentTheme);
+    if (existing) return existing;
+    const host = document.createElement("div");
+    host.className = "garden-ui-typora";
+    host.dataset.gardenSource = sourceKey(code);
+    const handle = render(host, code, this.previewOptions());
+    this.mounted.add({ host, handle, created: Date.now() });
+    this.previews.set(host, { handle, source: code, theme: currentTheme });
+    return host;
   }
 
   private sidecarPath(src: string) {

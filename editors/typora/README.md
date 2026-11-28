@@ -2,7 +2,7 @@
 
 Typora 没有官方插件接口。这个插件跑在 [typora-community-plugin](https://github.com/typora-community-plugin/typora-community-plugin) 上，它在 macOS、Windows、Linux 上都能用。
 
-- **预览**：`ui` 围栏画成和博客一样的交互组件，`intent` 围栏显示成想法卡片。和 Mermaid 一样，光标离开围栏时显示组件，点进去编辑源码。点滑杆、按钮等控件不会跳进源码。
+- **预览**：`garden compose` 围栏和图片一样，默认显示渲染结果。点进围栏后，源码出现在预览上方，可以改；光标离开后回到预览。点滑杆、按钮等控件不会跳进源码。围栏正文没变时沿用已经挂上的预览，不重新渲染。
 - **插入想法**：输入 `/` 就能看到 `/garden`。选中后再出现带小预览图的常用图示列表（含「其他」）。命令「插入 Garden 块」打开同一份列表（Windows / Linux 默认 `Ctrl+Alt+I`；macOS 的 Option 会改写按键，请在「设置 → 快捷键」里自己录）。选中一项会把 `/garden` 换成统一的 `garden compose` 围栏，里面是该图示的推荐提示词和填材料的位置，交给 `garden-compose` skill 编译；不会把提示词复制到剪贴板。「其他」同样插入可自由组合 Markdown / HTML 与基础块的 Compose 围栏。
 - **复制编译提示词**：把「编译这篇：路径」放进剪贴板，发给装了 `garden-compose` skill 的 AI。
 

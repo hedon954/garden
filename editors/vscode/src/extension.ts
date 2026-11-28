@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {previewCompose} from "../../../ui/compose/preview.mjs";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -55,6 +56,34 @@ function readSidecar(markdownPath: string, src: string) {
   } catch {
     return undefined;
   }
+}
+
+const IMAGE_MIME: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  svg: "image/svg+xml",
+};
+
+/** Hover pictures cannot load files, so local <img> sources become data URIs. */
+function embedLocalImages(html: string, markdownPath: string | null) {
+  if (!markdownPath) return html;
+  return html.replace(/src="([^"]+)"/gu, (whole, src: string) => {
+    if (/^(https?:|data:|file:)/iu.test(src)) return whole;
+    const resolved = resolveSidecarPath(markdownPath, src, assetsDirOf(markdownPath));
+    if (!("path" in resolved) || !resolved.path) return whole;
+    try {
+      const bytes = fs.readFileSync(resolved.path);
+      if (bytes.length > 400_000) return whole;
+      const mime = IMAGE_MIME[path.extname(resolved.path).slice(1).toLowerCase()];
+      if (!mime) return whole;
+      return `src="data:${mime};base64,${bytes.toString("base64")}"`;
+    } catch {
+      return whole;
+    }
+  });
 }
 
 /** English sites (`locale: en_US`) use the English garden-compose skill trigger. */
@@ -184,7 +213,15 @@ class BlockIndex implements vscode.CodeLensProvider {
         title: "收起 Garden 块", command: "garden.foldBlock", arguments: [document.uri, start],
       }),
     );
-    return [...foldingLenses, ...blocks.flatMap((block) => {
+    const previewLenses = blocks.map((block) => {
+      const line = block.startLine - 1;
+      return new vscode.CodeLens(new vscode.Range(line, 0, line, 0), {
+        title: "预览",
+        command: "garden.showPreview",
+        arguments: [document.uri, line],
+      });
+    });
+    return [...previewLenses, ...foldingLenses, ...blocks.flatMap((block) => {
       const range = new vscode.Range(block.startLine - 1, 0, block.startLine - 1, 0);
       const errors = block.diagnostics.filter((item: { severity: string }) => item.severity === "error").length;
       const name = block.id ? ` · ${block.id}` : "";
@@ -203,6 +240,154 @@ class BlockIndex implements vscode.CodeLensProvider {
     })];
   }
 
+}
+
+const PREVIEW_CACHE_LIMIT = 16;
+
+function previewTheme(): "light" | "dark" {
+  const kind = vscode.window.activeColorTheme.kind;
+  return kind === vscode.ColorThemeKind.Dark || kind === vscode.ColorThemeKind.HighContrast ? "dark" : "light";
+}
+
+function escapePreview(value: string) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+function ideaHtml(message: string, body: string) {
+  const text = body.trim();
+  const title = message.trim() || "想法";
+  const code = text ? `<pre class="g-compose-code"><code>${escapePreview(text)}</code></pre>` : "";
+  return `<figure class="g-compose"><div class="g-compose-body"><p class="g-compose-title">${escapePreview(title)}</p>${code}</div></figure>`;
+}
+
+function fenceParts(raw: string) {
+  const lines = raw.split(/\r?\n/u);
+  const closer = lines.length > 1 && /^ {0,3}(`{3,}|~{3,})\s*$/u.test(lines[lines.length - 1] ?? "");
+  const info = (lines[0] ?? "").replace(/^ {0,3}(`{3,}|~{3,})/u, "").trim() || "garden compose";
+  return { info, body: lines.slice(1, closer ? -1 : undefined).join("\n") };
+}
+
+function asUri(value: unknown) {
+  if (value instanceof vscode.Uri) return value;
+  if (value && typeof value === "object" && "scheme" in value && "path" in value) {
+    try {
+      return vscode.Uri.from(value as vscode.Uri);
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+type PreviewPage = { key: string; html: string; theme: "light" | "dark" };
+
+/**
+ * One side panel for the block under the pointer. The picture is the real
+ * Compose CSS, and an unchanged fence does not get written into the panel again.
+ */
+class LivePreview implements vscode.HoverProvider {
+  private panel: vscode.WebviewPanel | undefined;
+  private shownKey = "";
+  private readonly pages = new Map<string, PreviewPage>();
+
+  constructor(private readonly extensionUri: vscode.Uri) {}
+
+  provideHover(document: vscode.TextDocument, position: vscode.Position, token: vscode.CancellationToken) {
+    if (!/^\s{0,3}(`{3,}|~{3,})\s*garden\b/iu.test(document.lineAt(position.line).text)) return undefined;
+    const page = this.page(document, position.line);
+    if (!page || token.isCancellationRequested) return undefined;
+    this.reveal(page);
+    const line = document.lineAt(position.line);
+    return new vscode.Hover(new vscode.MarkdownString("Garden 预览"), new vscode.Range(position.line, 0, position.line, line.text.length));
+  }
+
+  showAt(value: unknown, line?: number) {
+    const uri = asUri(value);
+    const editor = uri
+      ? vscode.window.visibleTextEditors.find((item) => item.document.uri.toString() === uri.toString())
+      : vscode.window.activeTextEditor;
+    if (!editor || editor.document.languageId !== "markdown") return;
+    const row = typeof line === "number" ? line : editor.selection.active.line;
+    const page = this.page(editor.document, Math.min(row, editor.document.lineCount - 1));
+    if (!page) {
+      void vscode.window.showInformationMessage("这一行不是 Garden 块。");
+      return;
+    }
+    this.reveal(page);
+  }
+
+  dispose() {
+    this.panel?.dispose();
+  }
+
+  private page(document: vscode.TextDocument, line: number) {
+    const block = findBlocks(document.getText()).find((item) => item.startLine - 1 === line && item.closed);
+    if (!block) return undefined;
+    const markdownPath = markdownPathOf(document.uri);
+    const { info, body } = fenceParts(block.raw);
+    const files: Record<string, string> = {};
+    if (markdownPath) {
+      for (const src of collectDataSources(block.raw)) {
+        const text = readSidecar(markdownPath, src);
+        if (typeof text === "string") files[src] = text;
+      }
+    }
+    const theme = previewTheme();
+    const key = createHash("sha256").update(JSON.stringify({ info, body, files, theme })).digest("hex");
+    const id = `${document.uri.toString()}:${block.startLine}`;
+    const hit = this.pages.get(id);
+    if (hit?.key === key) return hit;
+    let html = "";
+    let message = "";
+    try {
+      const preview = previewCompose(body, { info, readData: (src: string) => files[src], skipData: !markdownPath });
+      html = embedLocalImages(preview.html || "", markdownPath);
+      message = preview.diagnostics.map((item: { message: string }) => item.message).join("\n");
+    } catch (error) {
+      message = error instanceof Error ? error.message : "预览失败";
+    }
+    const page = { key, theme, html: html.trim() ? html : ideaHtml(message, body) };
+    this.pages.set(id, page);
+    if (this.pages.size > PREVIEW_CACHE_LIMIT) {
+      const oldest = this.pages.keys().next().value;
+      if (oldest) this.pages.delete(oldest);
+    }
+    return page;
+  }
+
+  private reveal(page: PreviewPage) {
+    const column = vscode.ViewColumn.Beside;
+    if (!this.panel) {
+      this.panel = vscode.window.createWebviewPanel("garden.preview", "Garden 预览", { viewColumn: column, preserveFocus: true }, {
+        enableScripts: false,
+        localResourceRoots: [vscode.Uri.joinPath(this.extensionUri, "dist")],
+      });
+      this.panel.onDidDispose(() => {
+        this.panel = undefined;
+        this.shownKey = "";
+      });
+    } else if (!this.panel.visible) {
+      this.panel.reveal(column, true);
+    }
+    if (this.shownKey === page.key) return;
+    this.shownKey = page.key;
+    const webview = this.panel.webview;
+    const css = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, "dist", "garden-ui.css"));
+    const bg = page.theme === "dark" ? "#1b1a18" : "#faf9f5";
+    const fg = page.theme === "dark" ? "#f3f1ea" : "#1b1a18";
+    webview.html = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webview.cspSource} data: https:; style-src ${webview.cspSource} 'unsafe-inline';">
+<link rel="stylesheet" href="${css}">
+<style>body { margin: 0; padding: 16px 20px 32px; background: ${bg}; color: ${fg}; } .garden-ui-preview { background: transparent; }</style>
+</head>
+<body>
+<div class="garden-ui-preview" data-theme="${page.theme}">${page.html || "<p>没有可预览的内容</p>"}</div>
+</body>
+</html>`;
+  }
 }
 
 async function foldBodies(editor: vscode.TextEditor, folded: Set<string>) {
@@ -341,6 +526,7 @@ GardenUI.renderCatalog(document.getElementById("catalog"), {
 
 export function activate(context: vscode.ExtensionContext) {
   const index = new BlockIndex();
+  const preview = new LivePreview(context.extensionUri);
   const folded = new Set<string>();
   let lastMarkdown: vscode.TextEditor | undefined;
   const track = (editor: vscode.TextEditor | undefined) => {
@@ -352,8 +538,10 @@ export function activate(context: vscode.ExtensionContext) {
 
   const selector: vscode.DocumentSelector = { language: "markdown" };
   context.subscriptions.push(
+    preview,
     index.diagnostics,
     vscode.languages.registerCodeLensProvider(selector, index),
+    vscode.languages.registerHoverProvider(selector, preview),
     gardenCompletions(),
     vscode.workspace.onDidOpenTextDocument((document) => index.schedule(document, 0)),
     vscode.workspace.onDidChangeTextDocument((event) => index.schedule(event.document)),
@@ -363,6 +551,7 @@ export function activate(context: vscode.ExtensionContext) {
       folded.delete(document.uri.toString());
     }),
     vscode.window.onDidChangeActiveTextEditor(track),
+    vscode.commands.registerCommand("garden.showPreview", (uri?: unknown, line?: number) => preview.showAt(uri, line)),
     vscode.commands.registerCommand("garden.foldBlock", (uri?: vscode.Uri, line?: number) => foldGarden("fold", false, uri, line)),
     vscode.commands.registerCommand("garden.unfoldBlock", () => foldGarden("unfold", false)),
     vscode.commands.registerCommand("garden.foldAllBlocks", () => foldGarden("fold", true)),

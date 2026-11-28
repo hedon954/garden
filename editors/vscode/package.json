@@ -53,6 +53,11 @@
         "category": "Garden"
       },
       {
+        "command": "garden.showPreview",
+        "title": "预览当前 Garden 块",
+        "category": "Garden"
+      },
+      {
         "command": "garden.foldBlock",
         "title": "收起当前 Garden 块",
         "category": "Garden"
@@ -121,6 +126,10 @@
         },
         {
           "command": "garden.copyCompilePrompt",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "garden.showPreview",
           "when": "editorLangId == markdown"
         },
         {
