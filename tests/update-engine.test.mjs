@@ -15,8 +15,9 @@ test("engine publish commits only package files and managed skills", () => {
     enginePublishPlan(["package.json", "package-lock.json", ".agents/skills/garden-compose/SKILL.md"]).action,
     "publish",
   );
-  const mixed = enginePublishPlan(["package.json", "content/posts/note.md"]);
+  assert.equal(enginePublishPlan(["package.json", "scripts/update-engine.mjs"]).action, "publish");
+  const mixed = enginePublishPlan(["package.json", "content/posts/note.md", "scripts/compress-cover.mjs"]);
   assert.equal(mixed.action, "skip");
-  assert.deepEqual(mixed.extra, ["content/posts/note.md"]);
+  assert.deepEqual(mixed.extra, ["content/posts/note.md", "scripts/compress-cover.mjs"]);
   assert.deepEqual(mixed.engine, ["package.json"]);
 });

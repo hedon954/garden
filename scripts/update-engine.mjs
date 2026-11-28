@@ -8,17 +8,30 @@
 //   garden engine --publish
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { siteCliLang } from "../ui/core/cli-locale.mjs";
 import { ALLOWED_REGISTRY, foreignResolved } from "./check-lockfile-registry.mjs";
 
 const PACKAGE = "hd-garden";
 const WAIT_MS = 5_000;
 const WAIT_ATTEMPTS = 24;
 const ENGINE_FILES = new Set(["package.json", "package-lock.json"]);
+const ENGINE_SCRIPTS = new Set([
+  "scripts/check-lockfile-registry.mjs",
+  "scripts/update-engine.mjs",
+]);
 
 export function isEnginePath(file) {
-  return ENGINE_FILES.has(file) || file.startsWith(".agents/skills/");
+  return ENGINE_FILES.has(file) || file.startsWith(".agents/skills/") || ENGINE_SCRIPTS.has(file);
+}
+
+function siteLang(root = process.cwd()) {
+  try {
+    const raw = fs.readFileSync(path.join(root, "site.config.yaml"), "utf8");
+    return /^locale:\s*en/imu.test(raw) ? "en" : "zh";
+  } catch {
+    return "zh";
+  }
 }
 
 /** Which working-tree paths may be committed as an engine upgrade. */
@@ -213,7 +226,7 @@ async function install(specArg, lang) {
 }
 
 async function main() {
-  const lang = siteCliLang(process.cwd());
+  const lang = siteLang();
   if (process.argv[2] === "--publish") {
     publishIfPure(lang);
     return;

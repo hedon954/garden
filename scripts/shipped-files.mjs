@@ -67,7 +67,7 @@ export function printSyncReport(report, lang = "zh") {
       : `${index + 1}. ${item.name}\n   本地文件：${item.localPath}\n   Garden 的新版本：${item.gardenPath}`).join("\n");
     const prompt = en
       ? [
-          "Background: Garden sync compares site files that ship with the framework (Makefile, AGENTS.md, and files under .agents/skills/) with the copies in this repository.",
+          "Background: Garden sync compares site files that ship with the framework (Makefile, AGENTS.md, scripts/check-lockfile-registry.mjs, scripts/update-engine.mjs, and files under .agents/skills/) with the copies in this repository.",
           "A file is listed here only when the local copy differs from Garden's built-in file. The local file was left unchanged.",
           "Merge every file below in one pass.",
           "If Garden's new version already contains the user's customizations, take Garden's version so later syncs can update the file directly.",
@@ -75,7 +75,7 @@ export function printSyncReport(report, lang = "zh") {
           files,
         ].join("\n")
       : [
-          "背景：garden sync 会把站点里随框架提供的文件（Makefile、AGENTS.md，以及 .agents/skills/ 下的技能）和本仓库里的同名文件对比。",
+          "背景：garden sync 会把站点里随框架提供的文件（Makefile、AGENTS.md、scripts/check-lockfile-registry.mjs、scripts/update-engine.mjs，以及 .agents/skills/ 下的技能）和本仓库里的同名文件对比。",
           "下面这些文件是因为本地内容和 Garden 自带内容不一样才列出来的，同步时没有改本地文件。",
           "请一次性合并全部文件。",
           "如果 Garden 的新版本已经包含了用户自己加的内容，就直接采用 Garden 的版本，方便以后同步时直接更新。",

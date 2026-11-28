@@ -137,6 +137,8 @@ function shippedSiteFiles(destinationRoot, lang) {
   return [
     { name: "Makefile", from: template(lang === "en" ? "Makefile.en" : "Makefile") },
     { name: "AGENTS.md", from: template(lang === "en" ? "AGENTS.en.md" : "AGENTS.md") },
+    { name: "scripts/check-lockfile-registry.mjs", from: path.join(gardenPackageRoot, "scripts", "check-lockfile-registry.mjs") },
+    { name: "scripts/update-engine.mjs", from: path.join(gardenPackageRoot, "scripts", "update-engine.mjs") },
   ];
 }
 
@@ -362,6 +364,7 @@ async function initSite() {
     }
   }
   installSiteGuide({ engineRoot: gardenPackageRoot, siteRoot: destination, lang });
+  syncShippedSiteFiles(destination, lang, { added: [], overwritten: [], conflicts: [] });
   writeEngineDependency(destination);
   process.stdout.write(lang === "en" ? `Created site: ${destination}\n` : `已创建站点：${destination}\n`);
   installSkill(destination, { lang });

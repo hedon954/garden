@@ -75,6 +75,8 @@ test("garden init writes a site whose package.json parses and pins the current e
     "content/columns.yaml",
     "content/posts/.gitkeep",
     "package.json",
+    "scripts/check-lockfile-registry.mjs",
+    "scripts/update-engine.mjs",
     "site.config.yaml",
     ...editorFiles,
   ].sort());

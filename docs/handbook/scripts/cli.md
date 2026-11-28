@@ -18,7 +18,7 @@ order: 42
 | `npx garden dev` | `[--worker]` | 同步内容并启动本地预览（默认使用 Node RSC 热更新；加 `--worker` 在本地 Cloudflare `workerd` 运行时中调试） |
 | `npx garden build` | 无（读取环境变量） | 刷新外链图标/卡片、远程图片尺寸与远程文件体积，同步内容并构建站点（`STATIC_EXPORT=1` 时导出纯静态站点并执行完整性门禁） |
 | `npx garden start` | `[--host] [--port]` | 启动已完成构建的服务端实例（常用于本地或容器运行独立管理后台） |
-| `npx garden sync` | 无 | 扫描 `content/` 与 `site.config.yaml`，重新生成 `.garden/` 静态模块、搜索索引、RSS 与 Sitemap。缺的 `Makefile`、`AGENTS.md` 和技能直接补上；和 Garden 自带文件内容不同的留在原地，并且每次同步都打印一段交给 AI 合并的提示 |
+| `npx garden sync` | 无 | 扫描 `content/` 与 `site.config.yaml`，重新生成 `.garden/` 静态模块、搜索索引、RSS 与 Sitemap。缺的 `Makefile`、`AGENTS.md`、`scripts/check-lockfile-registry.mjs`、`scripts/update-engine.mjs` 和技能直接补上；和 Garden 自带文件内容不同的留在原地，并且每次同步都打印一段交给 AI 合并的提示 |
 | `npx garden new` | 环境变量或交互输入 | 创建新文章草稿 |
 | `npx garden embed <网址>` | 视频链接或短链 | 解析并打印可直接粘贴进文章的规范化 YouTube / Bilibili 链接 |
 | `npx garden verify` | `[文章.md \| --diff \| --rendered]` | **核心预检门禁**：默认检查全站所有文稿（含草稿与未跟踪新文件）的结构与智能 UI；`--diff` 仅检 Git 改动文稿；`--rendered` 单独复检 `dist/client` 静态导出完整性 |
@@ -60,4 +60,4 @@ $ npx --no-install garden ui apply content/posts/my-post.md --intent-hash cb3a35
 
 ## 3. 站点仓自检脚本约定
 
-在你的博客仓库（例如使用国内 npm 镜像开发时），还可以配合 `scripts/check-lockfile-registry.mjs` 在 CI 与提交前检查 `package-lock.json` 中的下载地址是否全部保持为官方 `https://registry.npmjs.org/`，避免私有或镜像源地址意外进入锁文件导致 GitHub Actions 安装失败。个人镜像加速建议配置在本机 `~/.npmrc` 中。
+`garden sync` 会把 `scripts/check-lockfile-registry.mjs` 补进站点。CI 和提交前用它检查 `package-lock.json` 的下载地址是否全部保持为官方 `https://registry.npmjs.org/`，避免镜像地址进锁文件后 GitHub Actions 安装失败。个人镜像加速写在本机 `~/.npmrc`。站点自己的脚本不在这份清单里，同步不会改它们。
