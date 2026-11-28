@@ -30,6 +30,7 @@ order: 42
 | `npx garden editors install` | `[--vscode] [--typora] [--yes]` | 将随包发行的编辑器扩展安装到本机 VS Code / Cursor 与 Typora |
 | `npx garden agents` | 无 | 仅在站点缺失 `AGENTS.md` 时补齐站点指南，绝不覆盖用户已自定义的 `AGENTS.md` |
 | `npx garden skill` | 无 | 将引擎内置的管理技能安装或更新到站点 `.agents/skills/` |
+| `npx garden engine` | `[latest \| x.y.z]`，或单独的 `--publish` | 从官方 npm 升级站点依赖的 `hd-garden` 并检查锁文件。`--publish` 只在工作区全是 `package.json`、`package-lock.json` 与 `.agents/skills/` 时提交并推送。日常用 `make engine` |
 | `npx garden pages:validate` | `[静态产物目录]` | 校验静态导出目录不含 `.env`、源码、软链接或 Source Map，且入口完备 |
 | `npx garden pages:prepare dist/client pages-repository` | 静态目录与公开仓库目录 | 双仓发布时将静态产物写入公开仓库目录、补齐 `.nojekyll` 并稳定化 `deploymentVersion` |
 | `npx garden webmentions` | 无 | 扫描已发布 RSS 中的外链并向支持 Webmention 的目标站点发送通知 |

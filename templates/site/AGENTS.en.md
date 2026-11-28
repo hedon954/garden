@@ -63,6 +63,7 @@ project skills before editing. This guide is a map, not a duplicated catalog.
 
 ## Validation and delivery
 
+- Upgrade the engine with `make engine` or `make engine VERSION=x.y.z`. It installs from the official npm registry, checks the lockfile, syncs skills, and runs a full check. If the working tree contains only `package.json`, `package-lock.json`, and `.agents/skills/`, it commits and pushes. Any other diff is left uncommitted.
 - Usually run `make check diff`: changed/new Markdown only, without a full build.
 - `make check` validates all content, then runs the site's existing build stages.
 - Without Make, use `npx --no-install garden verify --diff` or
@@ -74,8 +75,8 @@ project skills before editing. This guide is a map, not a duplicated catalog.
 - Recheck after repair. Do not claim visual/interaction verification without
   browser evidence.
 - Never automatically commit, push, publish or call a model. In particular,
-  `make update` commits and pushes; it is not a validation command. Edit only
-  authorized files and report remaining failures.
+  `make update` and a pure `make engine` upgrade commit and push; they are not
+  validation commands. Edit only authorized files and report remaining failures.
 
 ## Read on demand
 

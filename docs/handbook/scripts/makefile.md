@@ -22,6 +22,7 @@ order: 41
 | `make check diff` | 运行 `npx --no-install garden verify --diff`，**只预检当前 Git 改动或新建的文稿** | 写稿途中或 AI 刚改完组件，想在 1 秒内快速验证语法 |
 | `make check` | 全量严格预检全部文稿（含草稿），通过后再执行 `garden sync && garden build` | 发布前做一次全站级结构与构建验证（支持 `FILE=路径` 仅限制预检范围） |
 | `make build` | 执行 `npx garden build` 生成生产站点产物 | 本地需要单独产出构建目录时 |
+| `make engine` | 从官方 npm 安装 `hd-garden`（可带 `VERSION`），再同步技能并跑完整 `make check`。工作区只剩 `package.json`、`package-lock.json` 与 `.agents/skills/` 时才提交并推送 | 把站点依赖升到已发布的引擎版本 |
 | `make update` | 若有改动则先跑完整 `make check`，全绿后执行 `git add -A`、`git commit` 与 `git push origin HEAD` | 确认定稿，一键提交并触发 GitHub Actions 自动上线 |
 
 ---
@@ -43,6 +44,15 @@ make new DIR=systems SLUG=raft-leader-lease TITLE="深入 Raft丨Leader 租约�
 - **日常高频校验用 `make check diff`**：它利用 Git 工作区与 `HEAD` 的差异，只挑出本次修改或新增的 `.md` 文件执行结构检查与 `garden compose` 检查，不跑耗时的全站打包（即使并行传入 `make -j check diff` 也只会触发一次预检）。
 - **上线前全量构建用 `make check`**：不仅检查仓库内每一篇正式文稿和草稿，还会实际跑完 `garden sync` 与 `garden build`，确保图片路径、专栏引用与前端编译全部打通。
 
+### 升级站点里的 hd-garden
+
+```bash
+make engine
+make engine VERSION=0.15.2
+```
+
+`make engine` 只从 `https://registry.npmjs.org/` 安装，并检查锁文件里的下载地址仍是官方源。装完后同步技能、跑完整 `make check`。通过后，如果工作区里只剩引擎相关文件，就提交并推送；稿件或其它改动还在时，升级停在工作区，不提交。
+
 ### 带自定义提交信息一键发布
 
 不传 `MESSAGE` 时默认提交说明为 `更新博客`；推荐在发布时附带清晰的提交说明：
@@ -52,4 +62,4 @@ make update MESSAGE="新增 Raft 线性一致读长文"
 ```
 
 > [!WARNING] 不要把 `make update` 当成本地检查命令
-> `make update` 在 `make check` 通过后会立即执行 `git add -A`、提交并推送到远端 `origin`，从而触发线上部署。如果只是想在本地检查有没有写错语法，请始终使用 `make check diff` 或 `make check`（这也是 `AGENTS.md` 明确禁止 AI Agent 自动运行 `make update` 的原因）。
+> `make update` 在 `make check` 通过后会立即执行 `git add -A`、提交并推送到远端 `origin`，从而触发线上部署。纯升级时的 `make engine` 也会提交并推送。如果只是想在本地检查有没有写错语法，请始终使用 `make check diff` 或 `make check`（这也是 `AGENTS.md` 明确禁止 AI Agent 自动运行这两条命令的原因）。

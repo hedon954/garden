@@ -51,6 +51,7 @@
 
 ## 校验与交付
 
+- 升级引擎：`make engine` 或 `make engine VERSION=x.y.z`。从官方 npm 安装、检查锁文件、同步 skill 并全量校验。工作区若只有 `package.json`、`package-lock.json` 与 `.agents/skills/` 的改动，会提交并推送；有其它 diff 则只升级。
 - 通常用 `make check diff`：只校验改动/新建的 Markdown，不跑全站构建。
 - `make check`：全量校验；通过后还会执行站点已有构建流程，注意其额外成本。
 - 没有 Make 时：`npx --no-install garden verify --diff` 或 `npx --no-install garden verify`
@@ -58,8 +59,8 @@
 - 组件定位用 `garden ui scan`，单块写回用 `garden ui apply`；确切参数按技能执行。
   `npx --no-install garden check <文章.md>` 是单篇结构检查，不替代 Compose 校验。
 - 修复后重新检查；没有浏览器证据时，不声称视觉或交互已经验证。
-- 不自动提交、推送、发布或调用 AI。特别是 `make update` 会提交并推送，
-  不能把它当普通校验命令；只修改用户授权的文件并汇报剩余错误。
+- 不自动提交、推送、发布或调用 AI。特别是 `make update` 和纯升级时的
+  `make engine` 会提交并推送，不能把它们当普通校验命令；只修改用户授权的文件并汇报剩余错误。
 
 ## 按需查阅
 

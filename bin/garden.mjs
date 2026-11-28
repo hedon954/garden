@@ -436,6 +436,7 @@ function help() {
   garden hooks            安装提交前检查（检查暂存稿件里的 ui 块）
   garden editors install  安装 Intelligent UI 插件到 VS Code / Cursor 与 Typora（--vscode、--typora、--yes）
   garden agents           仅在缺失时安装站点 AGENTS.md，保留已有指南
+  garden engine [版本]    从官方 npm 升级 hd-garden；--publish 只在工作区全是引擎文件时提交并推送
   garden skill            把引擎自带的 skill 装进当前站点
   garden pages:validate   检查 dist/client
   garden pages:prepare    写入公开产物仓库
@@ -532,6 +533,20 @@ async function main() {
       const lang = siteCliLang(siteRoot);
       const created = installSiteGuide({ engineRoot: gardenPackageRoot, siteRoot, lang });
       process.stdout.write(lang === "en" ? (created ? "Created AGENTS.md\n" : "Kept existing AGENTS.md\n") : (created ? "已创建 AGENTS.md\n" : "保留已有 AGENTS.md\n"));
+      break;
+    }
+    case "engine": {
+      if (samePath(siteRoot, gardenPackageRoot)) {
+        fail(siteCliLang(siteRoot) === "en"
+          ? "garden engine upgrades a site dependency. Do not run it in the engine repository."
+          : "garden engine 只在站点仓库里升级依赖，不在引擎仓库里运行。");
+      }
+      if (rest.includes("--publish") && rest.some((arg) => arg !== "--publish")) {
+        fail(siteCliLang(siteRoot) === "en"
+          ? "Usage: garden engine [latest|x.y.z] or garden engine --publish"
+          : "用法：garden engine [latest|x.y.z] 或 garden engine --publish");
+      }
+      runNode("scripts/update-engine.mjs", rest);
       break;
     }
     case "skill":
