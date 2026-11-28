@@ -36,7 +36,7 @@
 
 <h2>窗台怎么摆</h2>
 <p>靠左的那格上午有光，罗勒放那里。薄荷在中间。右边的空盆先不浇。</p>
-<p><img src="/media/posts/windowsill-herbs/sill.svg" alt="朝北的窗台，从左到右是罗勒、薄荷和一只空盆。"></p>
+<p><img src="/media/assets/windowsill-herbs/sill.svg" alt="朝北的窗台，从左到右是罗勒、薄荷和一只空盆。"></p>
 <h2>今天浇不浇</h2>
 <p>土面还湿就先不动。干了再浇，浇到盆底出水，然后把托盘倒掉。</p>
 <pre><code class="language-mermaid">flowchart TD
@@ -160,16 +160,16 @@
       <category>香草</category><category>窗台</category>
       <content:encoded><![CDATA[<p>种了一季，用到的表格和小工具都放在这里。想照着种，先下载整包。</p>
 <figure class="g-compose" data-frame="none"><div class="g-compose-body"><div class="g-compose-figure" data-gap="2" style="--gc-gap:8px"><ul>
-<li><a href="https://example.com/media/posts/windowsill-herbs-kit/herb-kit.zip">窗台香草资料包</a>（ZIP · 1.8 KB）：浇水记录表（CSV 和 Markdown）和排盆小工具，解压就能用</li>
+<li><a href="https://example.com/media/assets/windowsill-herbs-kit/herb-kit.zip">窗台香草资料包</a>（ZIP · 1.8 KB）：浇水记录表（CSV 和 Markdown）和排盆小工具，解压就能用</li>
 </ul></div></div></figure>
 
 <h2>单独的文件</h2>
 <p>每份文件也可以单独看。Markdown、HTML 和 PDF 点「预览」，在页面右侧打开，不用离开这篇。</p>
 <figure class="g-compose" data-frame="none"><div class="g-compose-body"><div class="g-compose-figure" data-gap="2" style="--gc-gap:8px"><p><strong>种植资料</strong></p>
 <ul>
-<li><a href="https://example.com/media/posts/windowsill-herbs-kit/watering-log.md">watering-log.md</a>（MD · 846 B）：前四周的浇水量和土况</li>
-<li><a href="https://example.com/media/posts/windowsill-herbs-kit/sill-planner.html">窗台排盆</a>（HTML · 1.8 KB）：拖动滑块，看一条窗台放几只盆合适</li>
-<li><a href="https://example.com/media/posts/windowsill-herbs-kit/seed-guide.pdf">播种指南</a>（PDF · 204 KB）：从准备盆土到第一次采摘，一页纸</li>
+<li><a href="https://example.com/media/assets/windowsill-herbs-kit/watering-log.md">watering-log.md</a>（MD · 846 B）：前四周的浇水量和土况</li>
+<li><a href="https://example.com/media/assets/windowsill-herbs-kit/sill-planner.html">窗台排盆</a>（HTML · 1.8 KB）：拖动滑块，看一条窗台放几只盆合适</li>
+<li><a href="https://example.com/media/assets/windowsill-herbs-kit/seed-guide.pdf">播种指南</a>（PDF · 204 KB）：从准备盆土到第一次采摘，一页纸</li>
 </ul></div></div></figure>
 
 <h2>放在对象存储里的大文件</h2>

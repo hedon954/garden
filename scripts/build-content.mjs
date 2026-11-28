@@ -205,9 +205,18 @@ function locateLocalAsset(value, markdownPath, sourcePath, options = {}) {
       fail(sourcePath, options.missingMessage ?? `找不到本地媒体文件 ${value}`);
     }
   }
+  // Published copies always land under public/media. A handbook file lives in the
+  // engine tree, outside the docs site root, so a root-relative path would be
+  // `../../docs/handbook/...` and path.join would write it next to media/.
   let relativeSource = path.relative(contentRoot, absoluteSource);
   if (relativeSource.startsWith("..") || path.isAbsolute(relativeSource)) {
-    relativeSource = path.relative(root, absoluteSource);
+    const fromAllowed = path.relative(allowedRoot, absoluteSource);
+    relativeSource = fromAllowed.startsWith("..") || path.isAbsolute(fromAllowed)
+      ? path.relative(root, absoluteSource)
+      : fromAllowed;
+  }
+  if (relativeSource.split(path.sep).includes("..") || path.isAbsolute(relativeSource)) {
+    fail(sourcePath, options.missingMessage ?? `找不到本地媒体文件 ${value}`);
   }
   return { absoluteSource, relativeSource, decodedPath, suffix, mediaPrefix: options.mediaPrefix ?? "" };
 }

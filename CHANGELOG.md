@@ -12,6 +12,7 @@
 - 站点可以用 `make engine` 从官方 npm 升级 `hd-garden`。只有工作区里全是引擎相关文件时才会提交并推送。
 - `make cover` 用文件选择器选择图片和博文，压成不足 300KB 的 JPEG 封面并写上 `cover`。`make new`、`make cover`、`make embed` 可以直接运行，缺的项再问；`make new` 直接回车就用括号里的缺省值。
 - 同步结束时会说明已经根据 `content/` 更新了站点索引、搜索、RSS 和站点地图。
+- 手册里的附件仍复制到 `public/media/` 下。相对路径带 `..` 时不再写到 Pages 产物的源码路径上，手册站可以正常构建。
 
 ## 0.15.2
 
