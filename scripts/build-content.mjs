@@ -415,6 +415,8 @@ function validateAndNormalize(data, content, markdownPath, kind, sourcePath, lin
 
   const publishTime = Date.parse(publishAt ?? date);
   if (!includeDrafts && (data.draft === true || publishTime > now)) return null;
+  const cover = optionalString(data, "cover", sourcePath);
+  delete data.cover;
   delete data.coverAlt;
   // Older posts may still carry `topic:`; it is no longer used.
   delete data.topic;
@@ -435,10 +437,10 @@ function validateAndNormalize(data, content, markdownPath, kind, sourcePath, lin
     kind,
     draft: Boolean(data.draft),
     sourcePath,
-    cover: data.cover
-      ? copyLocalAsset(data.cover, markdownPath, sourcePath, {
+    cover: cover
+      ? copyLocalAsset(cover, markdownPath, sourcePath, {
           baseDir: path.join(contentRoot, "covers"),
-          missingMessage: `找不到封面 ${data.cover}；本地路径相对 content/covers`,
+          missingMessage: `找不到封面 ${cover}；本地路径相对 content/covers`,
         })
       : undefined,
     columnCover: data.columnCover

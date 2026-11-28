@@ -41,6 +41,7 @@ test("the engine creates drafts repeatedly without a site copy of the script", a
     const { data } = matter(source);
     assert.equal(data.title, "新文章");
     assert.equal(data.draft, true);
+    assert.equal(data.cover, "");
     assert.equal("topic" in data, false);
     assert.ok(data.description);
     assert.match(source, /^date: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/m);

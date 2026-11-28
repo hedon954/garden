@@ -138,7 +138,7 @@ Garden 原生支持两种 GitHub Pages 发布拓扑，你可以按是否需要�
 make new DIR=engineering SLUG=first-post TITLE="用 Markdown 搭建博客丨从草稿到静态发布"
 ```
 
-生成的 `content/posts/engineering/first-post.md` 默认带有 `draft: true`。编辑正文后：
+生成的 `content/posts/engineering/first-post.md` 默认带有 `draft: true` 和留空的 `cover`。封面空着时不渲染。编辑正文后：
 
 - 本地执行 `make dev` 时会默认渲染草稿，方便边写边看。
 - 准备公开发布时，把 Front Matter 中的 `draft: true` 改为 `draft: false`（或删除 `draft` 行），并填写一句清晰的 `description`。

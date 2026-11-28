@@ -46,6 +46,7 @@ async function main() {
     `description: ${JSON.stringify(lang === "en" ? "Write a one-sentence summary." : "请填写一句话摘要。")}`,
     "tags: []",
     "draft: true",
+    'cover: ""',
     "---",
     "",
     lang === "en" ? "## Context" : "## 起因",
