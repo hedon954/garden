@@ -108,6 +108,30 @@ function codeMode(config: unknown) {
   }
 }
 
+const PREVIEW_CONTROLS = "input, button, select, textarea, a, [role='button'], [role='slider'], [role='tab'], [role='checkbox'], [tabindex]";
+
+/** Typora only reveals a diagram's source after the fence is focused. Clicks on a rendered image never do that by themselves. */
+function openSourceOnPreviewClick(host: HTMLElement) {
+  host.addEventListener("mousedown", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element) || target.closest(PREVIEW_CONTROLS)) return;
+    event.preventDefault();
+  });
+  host.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element) || target.closest(PREVIEW_CONTROLS)) return;
+    const fence = host.closest(".md-fences");
+    if (!(fence instanceof HTMLElement)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    fence.classList.add("md-focus");
+    const cmHost = fence.querySelector(".CodeMirror") as (HTMLElement & { CodeMirror?: { refresh(): void; focus(): void } }) | null;
+    const cm = cmHost?.CodeMirror;
+    cm?.refresh();
+    cm?.focus();
+  });
+}
+
 function sourceKey(code: string) {
   let hash = 2166136261;
   for (let index = 0; index < code.length; index += 1) {
@@ -217,6 +241,7 @@ export default class GardenTyporaPlugin extends core.Plugin {
     host.className = "garden-ui-typora";
     host.dataset.gardenSource = sourceKey(code);
     const handle = render(host, code, this.previewOptions());
+    openSourceOnPreviewClick(host);
     this.mounted.add({ host, handle, created: Date.now() });
     this.previews.set(host, { handle, source: code, theme: currentTheme });
     return host;
