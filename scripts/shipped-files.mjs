@@ -65,7 +65,7 @@ export function printSyncReport(report, lang = "zh") {
   const added = report.added ?? [];
   const conflicts = report.conflicts ?? [];
   const en = lang === "en";
-  const empty = en ? "none" : "没有";
+  const empty = en ? "(empty)" : "（空）";
   const lines = [
     section(en ? "Overwritten" : "覆盖清单", overwritten.map((item) => item.name), "32", empty),
     section(en ? "Added" : "新增清单", added.map((item) => item.name), "34", empty),
