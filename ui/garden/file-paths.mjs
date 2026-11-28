@@ -12,6 +12,15 @@ const insideDirectory = (file, directory) => {
   return Boolean(relative) && !relative.startsWith("..") && !path.isAbsolute(relative);
 };
 
+/** `guide.md` or `notes/guide.md` inside this post's attachment directory. `..` stays rejected. */
+function attachmentFile(src, siteRoot, assetDir) {
+  const normalized = String(src ?? "").replaceAll("\\", "/");
+  if (!normalized || normalized.split("/").some((segment) => segment === "..")) return null;
+  const directory = path.resolve(siteRoot, assetDir);
+  const absolute = path.resolve(directory, normalized);
+  return insideDirectory(absolute, directory) ? absolute : null;
+}
+
 /**
  * Absolute path of a repo file named by a relative `src`.
  * A post file must land in that post's attachment directory (or the legacy
@@ -37,10 +46,12 @@ export function resolveRepoFile(src, markdownPath, contentRoot, assetsDir = DEFA
   if (assetDir) {
     const allowed = [path.resolve(siteRoot, assetDir)];
     if (legacyDir) allowed.push(path.resolve(siteRoot, legacyDir));
-    if (!allowed.some((directory) => insideDirectory(absolute, directory))) {
-      return { error: `文件必须放在附件目录 ${assetDir}/ 里：${src}` };
-    }
-    return { path: absolute };
+    if (allowed.some((directory) => insideDirectory(absolute, directory))) return { path: absolute };
+    // A bare name, or a path inside the attachment directory, is that file.
+    // Authors write `guide.md`; Typora paths like `../assets/.../guide.md` already matched above.
+    const fromAttachment = attachmentFile(decoded, siteRoot, assetDir);
+    if (fromAttachment) return { path: fromAttachment };
+    return { error: `文件必须放在附件目录 ${assetDir}/ 里：${src}` };
   }
   const relative = path.relative(contentRoot, absolute);
   if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {

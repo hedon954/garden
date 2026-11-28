@@ -183,6 +183,8 @@ test("src resolves into the post attachment directory and must stay there", () =
   const content = path.join(path.sep, "site", "content");
   const post = path.join(content, "posts", "go", "go-lock.md");
   assert.deepEqual(resolveRepoFile("../../assets/go/go-lock/mutex.pdf", post, content), { path: path.join(content, "assets", "go", "go-lock", "mutex.pdf") });
+  assert.deepEqual(resolveRepoFile("mutex.pdf", post, content), { path: path.join(content, "assets", "go", "go-lock", "mutex.pdf") });
+  assert.deepEqual(resolveRepoFile("notes/a.md", post, content), { path: path.join(content, "assets", "go", "go-lock", "notes", "a.md") });
   assert.deepEqual(resolveRepoFile("./go-lock/mutex.pdf", post, content), { path: path.join(content, "posts", "go", "go-lock", "mutex.pdf") });
   assert.deepEqual(resolveRepoFile("go-lock/a%20b.md?raw#top", post, content), { path: path.join(content, "posts", "go", "go-lock", "a b.md") });
   assert.match(resolveRepoFile("../shared/kit.zip", post, content).error, /附件目录/u);
