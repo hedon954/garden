@@ -211,9 +211,8 @@ test("leaves a plain quote unmarked and captions a markdown figure", () => {
 
 test("a standalone typora img is the same figure as a markdown image", () => {
   const html = render('<img src="https://example.com/shot.png" alt="截屏 2026-11-28 15.33.12" style="zoom:33%;" />');
-  assert.match(html, /<figure class="fig"><div class="fig-card"><img src="https:\/\/example.com\/shot.png" alt="截屏 2026-11-28 15.33.12" data-zoom="0.33"\/?><\/div><\/figure>/);
+  assert.match(html, /<figure class="fig"><div class="fig-card"><img src="https:\/\/example.com\/shot.png" alt="截屏 2026-11-28 15.33.12" data-zoom="0.33"\/?><\/div><figcaption>截屏 2026-11-28 15.33.12<\/figcaption><\/figure>/);
   assert.doesNotMatch(html, /zoom\s*:/);
-  assert.doesNotMatch(html, /<figcaption>/);
   const inline = render('见 <img src="https://example.com/shot.png" alt="图标" style="zoom:50%;" /> 这里');
   assert.doesNotMatch(inline, /<figure/);
 });

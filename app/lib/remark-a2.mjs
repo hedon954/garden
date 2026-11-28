@@ -177,8 +177,7 @@ function figureCaption(image) {
   const title = String(image.title ?? "").trim();
   const alt = String(image.alt ?? "").trim();
   if (title) return title;
-  // Typora names a scaled screenshot "截屏 …". That is a filename, not a caption.
-  if (alt && !/^image|^截图|^截屏|^img/iu.test(alt)) return alt;
+  if (alt && !/^image|^截图|^img/iu.test(alt)) return alt;
   return "";
 }
 

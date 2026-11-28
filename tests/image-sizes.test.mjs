@@ -156,7 +156,7 @@ test("a typora zoomed img uses the same figure layout as a markdown image of tha
   assert.equal(image.type, "image");
   assert.equal(image.alt, "截屏 2026-11-28 15.33.12");
   assert.deepEqual(image.data.hProperties, { width: attrWidth, height: 600 });
-  assert.equal(zoomed.children[0].children.length, 1, "a 截屏 alt is not a caption");
+  assert.equal(zoomed.children[0].children[1].children[0].value, "截屏 2026-11-28 15.33.12");
   const unknown = figureTree('<img src="https://cdn.example.com/later.png" alt="说明" style="zoom:33%;" />', sizes);
   assert.deepEqual(unknown.children[0].data.hProperties, { className: ["fig"] });
   assert.equal(unknown.children[0].children[0].children[0].data.hProperties["data-zoom"], "0.33");
