@@ -1,15 +1,21 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+export function contentHash(bytes) {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
 /**
- * One Garden-shipped file, compared with the built-in bytes.
- * Missing files are created. A different file stays, and conflicts every time.
+ * One Garden-shipped file.
+ * Missing files are created. A file that still matches an older shipped
+ * revision is replaced with the current bytes. Anything else stays, and conflicts.
  */
-export function syncShippedFile({ target, bytes }) {
+export function syncShippedFile({ target, bytes, priorHashes = new Set() }) {
   let current;
   try {
     const stat = fs.lstatSync(target);
-    if (stat.isSymbolicLink() || !stat.isFile()) return { conflict: false, wrote: false, skipped: true };
+    if (stat.isSymbolicLink() || !stat.isFile()) return { conflict: false, wrote: false, overwritten: false, skipped: true };
     current = fs.readFileSync(target);
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
@@ -17,10 +23,14 @@ export function syncShippedFile({ target, bytes }) {
   if (!current) {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, bytes);
-    return { conflict: false, wrote: true };
+    return { conflict: false, wrote: true, overwritten: false };
   }
-  if (current.equals(bytes)) return { conflict: false, wrote: false };
-  return { conflict: true, wrote: false };
+  if (current.equals(bytes)) return { conflict: false, wrote: false, overwritten: false };
+  if (priorHashes.has(contentHash(current))) {
+    fs.writeFileSync(target, bytes);
+    return { conflict: false, wrote: true, overwritten: true };
+  }
+  return { conflict: true, wrote: false, overwritten: false };
 }
 
 const color = (code, text) => process.stdout.isTTY && !process.env.NO_COLOR ? `\x1b[${code}m${text}\x1b[0m` : text;

@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { startDev } from "../scripts/dev-server.mjs";
 import { installSiteGuide } from "../scripts/site-guide.mjs";
 import { printSyncReport, syncShippedFile } from "../scripts/shipped-files.mjs";
+import { priorHashesFor } from "../scripts/shipped-history.mjs";
 import { installManagedSkills } from "../scripts/managed-skills.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -143,14 +144,23 @@ function shippedSiteFiles(destinationRoot, lang) {
   ];
 }
 
-/** Missing files are copied. A file that differs from Garden's built-in copy stays, and is reported every time. */
+/** Missing files are copied. An unmodified older copy is replaced. Any other difference stays. */
 function syncShippedSiteFiles(destinationRoot, lang, report) {
   for (const file of shippedSiteFiles(destinationRoot, lang)) {
     if (!fs.existsSync(file.from)) continue;
     const target = path.join(destinationRoot, file.name);
-    const result = syncShippedFile({ target, bytes: fs.readFileSync(file.from) });
+    const bytes = fs.readFileSync(file.from);
+    let result = syncShippedFile({ target, bytes });
+    if (result.conflict) {
+      result = syncShippedFile({
+        target,
+        bytes,
+        priorHashes: priorHashesFor(gardenPackageRoot, path.relative(gardenPackageRoot, file.from)),
+      });
+    }
     const item = { name: file.name, localPath: target, gardenPath: file.from };
-    if (result.wrote) report.added.push(item);
+    if (result.overwritten) report.overwritten.push(item);
+    else if (result.wrote) report.added.push(item);
     if (result.conflict) report.conflicts.push(item);
   }
 }
@@ -162,6 +172,7 @@ async function ensureSiteKit(destinationRoot = siteRoot) {
     syncShippedSiteFiles(destinationRoot, lang, report);
     const skills = installSkill(destinationRoot, { lang });
     report.added.push(...skills.added);
+    report.overwritten.push(...skills.overwritten);
     report.conflicts.push(...skills.conflicts);
     printSyncReport(report, lang);
     if (process.env.GARDEN_SKIP_HOOKS !== "1") installHook(destinationRoot, { quiet: true, lang });
@@ -556,7 +567,7 @@ async function main() {
     case "skill":
     case "skills": {
       const skills = installSkill();
-      printSyncReport({ added: skills.added, overwritten: [], conflicts: skills.conflicts }, siteCliLang(siteRoot));
+      printSyncReport({ added: skills.added, overwritten: skills.overwritten, conflicts: skills.conflicts }, siteCliLang(siteRoot));
       break;
     }
     case "pages:validate":
