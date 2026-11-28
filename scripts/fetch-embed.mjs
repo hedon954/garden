@@ -1,5 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import readline from "node:readline/promises";
+import { siteCliLang } from "../ui/core/cli-locale.mjs";
 import { authorPasteUrl, resolvePlayer } from "../ui/garden/player.mjs";
 
 const timeoutMs = 8000;
@@ -149,9 +151,25 @@ async function fetchPublic(url, redirectsLeft) {
   }
 }
 
+async function readUrl() {
+  const given = option("URL") || process.argv[2] || "";
+  if (given) return given;
+  if (!process.stdin.isTTY) {
+    fail('用法：make embed，或 make embed URL="https://www.youtube.com/watch?v=..."。YouTube / Bilibili 会打印可直接粘贴的一行链接。');
+  }
+  const en = siteCliLang(process.cwd()) === "en";
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const answer = (await rl.question(en ? "Link: " : "链接：")).trim();
+    if (!answer) fail(en ? "No link entered." : "没有输入链接。");
+    return answer;
+  } finally {
+    rl.close();
+  }
+}
+
 async function main() {
-  const raw = option("URL") || process.argv[2] || "";
-  if (!raw) fail('用法：make embed URL="https://www.youtube.com/watch?v=..." 或一篇网页地址。YouTube / Bilibili 会打印可直接粘贴的一行链接。');
+  const raw = await readUrl();
 
   const starting = await assertPublicHttpUrl(raw);
   const alreadyPlayable = resolvePlayer(starting);

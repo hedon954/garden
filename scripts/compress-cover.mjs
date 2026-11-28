@@ -2,6 +2,7 @@
 // Compress one image into a JPEG under 300KB and point a post's cover at it.
 //
 // Usage:
+//   node scripts/compress-cover.mjs
 //   node scripts/compress-cover.mjs <image> <post.md>
 //
 // <post.md> may omit the content/posts/ prefix (clean-code-10-rules.md,
@@ -17,6 +18,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import readline from "node:readline/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -36,12 +38,41 @@ const CHROMA_GAP = 3;
 
 function usage() {
   return [
-    "用法：node scripts/compress-cover.mjs <图片> <博文.md>",
+    "用法：node scripts/compress-cover.mjs [图片] [博文.md]",
+    "      make cover",
     "",
+    "不带参数时，先问图片路径，回车后再问博文。",
     "博文路径可省略 content/posts/，例如 clean-code-10-rules.md 或 go/go-start.md。",
     "把图片压成不足 300KB 的 JPEG，写入 content/covers/<博文文件名>.jpg，",
     "并把这篇博文开头 front matter 的 cover 改成该文件名。",
   ].join("\n");
+}
+
+function blank(value) {
+  const text = (value ?? "").trim();
+  return text || null;
+}
+
+async function promptMissing(image, post) {
+  if (image && post) return { image, post };
+  if (!process.stdin.isTTY) {
+    console.error(usage());
+    process.exit(2);
+  }
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    if (!image) {
+      image = blank(await rl.question("图片路径："));
+      if (!image) throw new Error("没有输入图片路径。");
+    }
+    if (!post) {
+      post = blank(await rl.question("博文："));
+      if (!post) throw new Error("没有输入博文。");
+    }
+  } finally {
+    rl.close();
+  }
+  return { image, post };
 }
 
 function run(command, args) {
@@ -373,20 +404,26 @@ function otherPostsUsing(fileName, postPath) {
   return hits;
 }
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
   if (args.length === 1 && (args[0] === "-h" || args[0] === "--help")) {
     console.log(usage());
     return;
   }
-  if (args.length !== 2) {
+  const given = args.map(blank);
+  if (given.length > 2 || given.some((item) => item === null && given.length > 0 && args.length > 2)) {
+    console.error(usage());
+    process.exit(2);
+  }
+  if (args.length > 2) {
     console.error(usage());
     process.exit(2);
   }
 
+  const picked = await promptMissing(given[0] ?? null, given[1] ?? null);
   assertTools();
-  const image = resolveExisting(args[0], "图片");
-  const post = resolvePost(args[1]);
+  const image = resolveExisting(picked.image, "图片");
+  const post = resolvePost(picked.post);
   const postsRoot = fs.realpathSync(POSTS);
   const postsRel = path.relative(postsRoot, post);
   if (postsRel.startsWith("..") || path.isAbsolute(postsRel)) {
@@ -424,10 +461,8 @@ function main() {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  try {
-    main();
-  } catch (error) {
+  main().catch((error) => {
     console.error(error instanceof Error ? error.message : error);
     process.exit(1);
-  }
+  });
 }

@@ -74,7 +74,7 @@ https://www.bilibili.com/video/BV1GJ411x7h7
 ```
 
 - 多余的分享追踪查询参数会被自动剥离清洗，且强制关闭自动播放；
-- 若手里只有 `b23.tv/...` 短链（构建期出于确定性原则不会在渲染时联网解短链），可在终端运行 `make embed URL="https://b23.tv/..."`（或 `npx garden embed <短链>`），把终端输出的完整 `BV` 链接贴入文章即可。
+- 若手里只有 `b23.tv/...` 短链（构建期出于确定性原则不会在渲染时联网解短链），可在终端运行 `make embed`（或 `make embed URL="https://b23.tv/..."`、`npx garden embed <短链>`），把终端输出的完整 `BV` 链接贴入文章即可。
 
 ### 实际长什么样（Web 端与移动端双形态）
 

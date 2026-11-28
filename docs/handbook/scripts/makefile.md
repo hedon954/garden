@@ -15,9 +15,9 @@ order: 41
 | 命令 | 实际执行的底层动作 | 典型使用时机 |
 | :--- | :--- | :--- |
 | `make help` | 打印所有支持的常用命令与示例 | 忘记某个参数写法时（直接敲 `make` 默认也是它） |
-| `make new` | 确保依赖已装后运行 `npx garden new`（可带 `TITLE`、`SLUG`、`DIR`） | 创建一篇带规范 Front Matter 的新博文草稿 |
-| `make cover` | 运行 `node scripts/compress-cover.mjs`，传入 `IMAGE` 与 `POST` | 把一张图压成不足 300KB 的 JPEG 封面，并写进这篇博文的 `cover` |
-| `make embed URL="..."` | 运行 `npx garden embed`，输出规范化可粘贴的视频或网页地址 | 解开 `b23.tv` 短链或清洗带跟踪参数的视频链接时 |
+| `make new` | 先问标题，回车后再问文件名和目录；带上 `TITLE`、`SLUG`、`DIR` 则不再提问 | 创建一篇带规范 Front Matter 的新博文草稿 |
+| `make cover` | 先问图片路径，回车后再问博文；带上 `IMAGE` 与 `POST` 则不再提问 | 把一张图压成不足 300KB 的 JPEG 封面，并写进这篇博文的 `cover` |
+| `make embed` | 先问链接；带上 `URL` 则不再提问。然后运行 `npx garden embed` | 解开 `b23.tv` 短链或清洗带跟踪参数的视频链接时 |
 | `make skill` | 运行 `npx garden skill` 将引擎自带的最新 AI 技能同步到 `.agents/skills/` | 升级 `hd-garden` 版本后同步更新站点技能时 |
 | `make dev` | 自动检查 `node_modules`，编译首页后再给出本地预览地址（默认包含 `draft: true` 草稿） | 日常边写 Markdown 边在浏览器实时看排版效果 |
 | `make check diff` | 运行 `npx --no-install garden verify --diff`，**只预检当前 Git 改动或新建的文稿** | 写稿途中或 AI 刚改完组件，想在 1 秒内快速验证语法 |
@@ -35,18 +35,42 @@ order: 41
 `Makefile` 会安全转发 `TITLE`、`SLUG`、`DIR` 三个变量（即使标题里包含空格或竖线分隔符也不会被拆散）：
 
 ```bash
+make new
+```
+
+直接运行会先问标题，回车后再问文件名，再问目录。文件名直接回车则按标题生成；目录直接回车则放在 `content/posts/`。三个都写在命令里就不再提问：
+
+```bash
 make new DIR=systems SLUG=raft-leader-lease TITLE="深入 Raft丨Leader 租约与线性一致读"
 ```
 
-该命令会在 `content/posts/systems/raft-leader-lease.md` 生成新草稿。若不传参数直接执行 `make new`，则会进入交互式终端提示。
+该命令会在 `content/posts/systems/raft-leader-lease.md` 生成新草稿。
+
+### 规范化一条视频或网页地址
+
+```bash
+make embed
+```
+
+直接运行会问链接。已经有地址时可以一次传入：
+
+```bash
+make embed URL="https://www.youtube.com/watch?v=..."
+```
 
 ### 把图片压成封面
+
+```bash
+make cover
+```
+
+直接运行会先问图片路径，回车后再问博文。博文可省略 `content/posts/`。两个路径都已经确定时可以一次传入，不再提问：
 
 ```bash
 make cover IMAGE=~/Pictures/hero.png POST=writing/first-post.md
 ```
 
-`POST` 可省略 `content/posts/`。命令需要本机的 `ffmpeg` 与 `cjpeg`（macOS 可先 `brew install ffmpeg jpeg-turbo`）。图片写成 `content/covers/<博文文件名>.jpg`，长边不超过 2400 像素，体积小于 300KB，并把这篇开头的 `cover` 改成该文件名。
+命令需要本机的 `ffmpeg` 与 `cjpeg`（macOS 可先 `brew install ffmpeg jpeg-turbo`）。图片写成 `content/covers/<博文文件名>.jpg`，长边不超过 2400 像素，体积小于 300KB，并把这篇开头的 `cover` 改成该文件名。
 
 ### 区分 `make check diff` 与 `make check`
 

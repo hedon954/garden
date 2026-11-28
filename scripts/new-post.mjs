@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { lstat, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import readline from "node:readline/promises";
 import { formatAuthorDate } from "./site-date.mjs";
 import { cheatSheet } from "../ui/garden/catalog.mjs";
 import { siteCliLang } from "../ui/core/cli-locale.mjs";
@@ -8,13 +9,47 @@ import { siteCliLang } from "../ui/core/cli-locale.mjs";
 const root = path.resolve(process.env.GARDEN_SITE || process.cwd());
 const option = (name) => (process.env[`GARDEN_NEW_${name}`] ?? "").trim();
 
+async function ask(question) {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    return (await rl.question(question)).trim();
+  } finally {
+    rl.close();
+  }
+}
+
+/** Ask only for fields the command left empty. A non-terminal caller keeps the old defaults. */
+async function fields(lang) {
+  const en = lang === "en";
+  let title = option("TITLE");
+  let slug = option("SLUG");
+  let directory = option("DIR");
+  if (!process.stdin.isTTY) return { title, slug, directory };
+  if (!title) {
+    title = await ask(en ? "Title: " : "文章标题：");
+    if (!title) throw new Error(en ? "No title entered." : "没有输入标题。");
+  }
+  if (!slug) {
+    slug = await ask(en
+      ? "Slug (press Enter to derive it from the title): "
+      : "文件名（直接回车则按标题生成）：");
+  }
+  if (!directory) {
+    directory = await ask(en
+      ? "Directory under content/posts/ (press Enter for none): "
+      : "目录（相对 content/posts/，直接回车表示不分子目录）：");
+  }
+  return { title, slug, directory };
+}
+
 async function main() {
   const lang = siteCliLang(root);
-  const title = option("TITLE") || (lang === "en" ? "New Post" : "新文章");
+  const entered = await fields(lang);
+  const title = entered.title || (lang === "en" ? "New Post" : "新文章");
   const date = formatAuthorDate();
   const titleSlug = title.toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "");
-  const slug = option("SLUG") || titleSlug || `post-${date.slice(0, 10)}-${randomUUID().slice(0, 8)}`;
-  const directory = option("DIR");
+  const slug = entered.slug || titleSlug || `post-${date.slice(0, 10)}-${randomUUID().slice(0, 8)}`;
+  const directory = entered.directory;
 
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(slug)) {
     throw new Error("SLUG 只能包含小写字母、数字和连字符，不含 .md 后缀。");

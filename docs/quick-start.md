@@ -79,7 +79,7 @@ make dev
 make new TITLE="你好，世界" SLUG=hello
 ```
 
-这会生成 `content/posts/hello.md` 草稿，不需要先安装 npm 依赖或配置站点身份。直接运行 `make new` 也能自动命名；更多参数见[新建文章](content-authoring.md#新建一篇博文)。
+这会生成 `content/posts/hello.md` 草稿，不需要先安装 npm 依赖或配置站点身份。直接运行 `make new` 会依次询问标题、文件名和目录；更多参数见[新建文章](content-authoring.md#新建一篇博文)。
 
 打开生成的文件，完善摘要和正文；用 `make dev` 预览，准备发布时将 `draft` 改为 `false`。
 

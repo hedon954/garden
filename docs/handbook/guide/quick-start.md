@@ -132,7 +132,7 @@ Garden 原生支持两种 GitHub Pages 发布拓扑，你可以按是否需要�
 
 ## 5. 创建一篇新文章
 
-使用 `make new` 在 `content/posts/` 下创建带规范 Front Matter 的文章草稿（`DIR` 指定子目录，`SLUG` 指定文件名，`TITLE` 指定标题）：
+使用 `make new` 在 `content/posts/` 下创建带规范 Front Matter 的文章草稿。直接运行会依次询问标题、文件名和目录；也可以一次传入 `DIR`、`SLUG`、`TITLE`：
 
 ```bash
 make new DIR=engineering SLUG=first-post TITLE="用 Markdown 搭建博客丨从草稿到静态发布"
