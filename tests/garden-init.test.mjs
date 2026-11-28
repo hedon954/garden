@@ -67,11 +67,11 @@ test("garden init writes a site whose package.json parses and pins the current e
   const editorFiles = ["vscode", "typora"].flatMap((group) => listFiles(path.join(root, "editors/dist", group)).map((file) => `.garden/editors/${group}/${file}`));
   assert.deepEqual(nonSkillFiles, [
     ".garden/editors/.install-offered",
-    ".garden/managed-skills.json",
     "AGENTS.md",
     ".gitignore",
     "Makefile",
     "README.md",
+    "content/assets/.gitkeep",
     "content/columns.yaml",
     "content/posts/.gitkeep",
     "package.json",

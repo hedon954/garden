@@ -140,22 +140,12 @@ function shippedSiteFiles(destinationRoot, lang) {
   ];
 }
 
-/** Missing files are copied. Unedited files take Garden's latest copy. Edited files stay, with a merge prompt. */
+/** Missing files are copied. A file that differs from Garden's built-in copy stays, and is reported every time. */
 function syncShippedSiteFiles(destinationRoot, lang) {
-  const statePath = path.join(destinationRoot, ".garden", "managed-files.json");
-  let state = {};
-  try {
-    state = JSON.parse(fs.readFileSync(statePath, "utf8"));
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
-  const next = { ...state };
   for (const file of shippedSiteFiles(destinationRoot, lang)) {
     if (!fs.existsSync(file.from)) continue;
     const target = path.join(destinationRoot, file.name);
-    const result = syncShippedFile({ target, bytes: fs.readFileSync(file.from), previousHash: state[file.name] });
-    if (result.skipped) continue;
-    next[file.name] = result.hash;
+    const result = syncShippedFile({ target, bytes: fs.readFileSync(file.from) });
     if (!result.conflict) continue;
     process.stdout.write(conflictLine({
       name: file.name,
@@ -163,10 +153,6 @@ function syncShippedSiteFiles(destinationRoot, lang) {
       prompt: mergePrompt({ name: file.name, localPath: target, gardenPath: file.from, lang }),
     }));
   }
-  fs.mkdirSync(path.dirname(statePath), { recursive: true });
-  const tmp = `${statePath}.tmp`;
-  fs.writeFileSync(tmp, `${JSON.stringify(next, null, 2)}\n`);
-  fs.renameSync(tmp, statePath);
 }
 
 async function ensureSiteKit(destinationRoot = siteRoot) {
