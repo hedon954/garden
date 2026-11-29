@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.4
+
+- 暗色下，Compose 里不透明的浅色字面底不再把浅色正文墨水铺上去。没写字色时，hex、rgb/hsl 和命名色会配上对比前景；半透明、`transparent`、`var()` 和 `color-mix()` 仍跟主题。
+- 说明图要同时属于亮色和暗色时，用 `background` token，或在 HTML 里把色相混进 `var(--paper)` 和 `var(--ink)`。技能和 `garden ui prompt` 已按这个约定改写。
+
 ## 0.15.3
 
 - 文章附件默认放在 `content/assets/`，目录与 `content/posts/` 对齐。`<file>` 只写文件名时，会到这篇稿自己的附件目录里找，复制附件时也走同一套规则。
