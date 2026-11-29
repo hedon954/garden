@@ -1,5 +1,6 @@
-/* Compose diagrams. Color comes only from Garden theme tokens, so light and
-   dark follow `data-theme` without a second palette. */
+/* Compose diagrams. Token surfaces follow `data-theme`. An opaque literal
+   fill does not: it is paired with a contrasting foreground so dark-mode
+   `--ink` is not painted onto a light pastel. */
 
 .g-compose {
   position: relative;

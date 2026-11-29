@@ -195,7 +195,8 @@ export function RenderNode({ node, env }: { node: UiNode; env: Env }): ReactNode
       const color = propValue(runtime, node, "color", env);
       const backgroundColor = propValue(runtime, node, "backgroundColor", env);
       if (!isColor(color) && !isColor(backgroundColor)) return rendered;
-      return <div className="garden-ui-color-scope" data-custom-color={isColor(color) ? "true" : undefined} data-custom-background={isColor(backgroundColor) ? "true" : undefined} style={colorStyles(color, backgroundColor)}>{rendered}</div>;
+      const style = colorStyles(color, backgroundColor);
+      return <div className="garden-ui-color-scope" data-custom-color={style.color ? "true" : undefined} data-custom-background={style.backgroundColor ? "true" : undefined} style={style}>{rendered}</div>;
     }
     default:
       return null;

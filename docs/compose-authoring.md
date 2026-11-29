@@ -32,7 +32,7 @@
 ## AI 侧怎么画
 
 1. 选结构：`row` / `stack` / `grid` / `lanes` / `steps`。
-2. 用 token 做表面：`padding` `gap` `background` `radius`，而不是新专用组件。
+2. 用 token 做表面：`padding` `gap` `background` `radius`，而不是新专用组件。底色用 `background` token，让亮色和暗色都可读。浅色 hex 底不随主题变暗；省略字色时，暗色的浅色 `--ink` 会看不见。
 3. 状态用 `<icon name="…">`，不要用 emoji 或位图。
 4. 连接优先原子拼；`arrow`/`fan`/`join`/`lanes` 只是糖。
 5. 禁止为单张图发明 `SlidingWindow` / `PushFlow` 之类标签。

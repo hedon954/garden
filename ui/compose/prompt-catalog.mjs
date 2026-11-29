@@ -77,7 +77,7 @@ export function composeCatalogReference() {
     `- \`wrap\`（row）：${list(WRAPS)}`,
     "",
     "### 写法要点",
-    "- color / backgroundColor：布局与文字基础标签可写命名色、transparent、hex（含 alpha）、rgb/rgba/hsl/hsla 字面量。文字继承，背景不继承；不写则保留主题。Play 支持 stack/columns/card/caption/badge/stat/table；chart palette API 不变。该颜色属性不接受 CSS 声明；内容岛的安全 HTML 可用校验通过的局部 style。",
+    "- color / backgroundColor：布局与文字基础标签可写命名色、transparent、hex（含 alpha）、rgb/rgba/hsl/hsla 字面量。文字继承，背景不继承；不写则保留主题。跟主题走的表面用 background token 和 tone，不要用浅色 hex 当底。不透明字面底不随 data-theme 翻转；没写 color 时，渲染为它配对比前景（浅底深字、深底浅字），避免暗色里浅底配上浅色 --ink。色块本身仍是固定贴纸。半透明和 transparent 不改字色。HTML 内容岛要跟主题时，底色写 color-mix(in srgb, 色相 16%, var(--paper))，文字写 var(--ink) 或 color-mix(in srgb, 色相 50%, var(--ink))。色相占比再高，亮色里会发灰。Play 支持 stack/columns/card/caption/badge/stat/table；chart palette API 不变。该颜色属性不接受 CSS 声明；内容岛的安全 HTML 可用校验通过的局部 style。",
     "",
     '- 静态场景外框默认保留；需要无框时使用唯一最外层 `<figure frame="none">…</figure>`（显式默认 `frame="card"`）。只移除场景边框、圆角、背景与内边距，不影响内部卡片。',
     "- 行内内容支持文章 Markdown（强调、代码、链接、删除线）及安全 HTML（如 `<u>`）。完整段落、标题、列表、表格、代码和 HTML 块放在 `<markdown>…</markdown>` 或 `<html>…</html>` 中；两者可嵌入布局，采用共享文章语法。HTML/CSS 受明确白名单校验，不执行脚本、事件、iframe、外部样式或脚本 URL。内容岛为静态内容，状态插值放相邻 Compose 控件/文字。",

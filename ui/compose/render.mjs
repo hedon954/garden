@@ -1,5 +1,5 @@
 import { articleContentText, renderArticleContent } from "../garden/article-content.mjs";
-import { isColor } from "../core/color.mjs";
+import { contrastingForeground, isColor } from "../core/color.mjs";
 import { iconSvg } from "./icons.mjs";
 import { SPACING_PX } from "./tokens.mjs";
 
@@ -134,13 +134,14 @@ function renderNode(node, ctx) {
 }
 
 function paintHtml(html, node = {}) {
-  const color = isColor(node?.color) ? node.color : null;
-  const background = isColor(node?.backgroundColor) ? node.backgroundColor : null;
-  if (!color && !background) return html;
-  const style = `${color ? `--compose-color:${color};color:${color};` : ""}${background ? `background-color:${background};` : ""}`;
+  const explicit = isColor(node?.color) ? node.color.trim() : "";
+  const background = isColor(node?.backgroundColor) ? node.backgroundColor.trim() : "";
+  const foreground = explicit || contrastingForeground(background);
+  if (!foreground && !background) return html;
+  const style = `${foreground ? `--compose-color:${foreground};color:${foreground};` : ""}${background ? `background-color:${background};` : ""}`;
   return html.replace(/^<([a-z][\w-]*)([^>]*?)>/u, (_all, tag, attrs) => {
     const styled = /style="([^"]*)"/u.test(attrs) ? attrs.replace(/style="([^"]*)"/u, (_s, old) => `style="${old};${esc(style)}"`) : `${attrs} style="${esc(style)}"`;
-    return `<${tag}${styled}${color ? ' data-custom-color="true"' : ""}>`;
+    return `<${tag}${styled}${foreground ? ' data-custom-color="true"' : ""}>`;
   });
 }
 

@@ -9,5 +9,5 @@ Don't add raw CSS to emulate unsupported framing. Don't promise frame:none for e
 ## 先选择层级，再动旋钮
 1. 静态整个场景：唯一最外层`<figure frame="none">…</figure>`去场景边界；默认card。它不删除内部卡片，也不是Play头语法。
 2. 内部容器：支持的card/box使用border或frame；card frame="text"是无表面的内容壳，不等于删除外场景。
-3. 底色：background token或支持的backgroundColor；transparent不删除border。
+3. 底色：background token（随亮色/暗色翻转）或支持的 backgroundColor。不透明字面底不翻转；省略 color 时渲染只补对比字色，色块仍是固定贴纸。transparent不删除border。
 “去外框”默认只改第1层；“无底色留内框”分别改第1、3层并保留第2层。编辑性说明偏向融入文章，独立实验保留必要边界；不因去框更换内容家族。

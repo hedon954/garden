@@ -4,6 +4,7 @@ import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import rehypeRaw from 'rehype-raw';
 import rehypeStringify from 'rehype-stringify';
+import { contrastingForeground } from '../core/color.mjs';
 import { markdownSyntaxPlugins } from './markdown-syntax.mjs';
 
 export const ARTICLE_TAGS = new Set('a abbr b blockquote br caption cite code col colgroup dd del details div dl dt em figcaption figure h1 h2 h3 h4 h5 h6 hr i img input kbd li mark ol p pre q s samp section small span strong sub summary sup table tbody td th thead tr u ul var'.split(' '));
@@ -25,7 +26,7 @@ function contentStyle(value) {
   // Parse a declaration list, respecting quoted strings and nested value functions.
   if (/[{}<>@\\]|\/\*|\*\//u.test(value)) fail('内容 style 不能包含规则、注释、转义或外部资源。');
   const declarations = [];
-  let part = '', quote = '', depth = 0;
+  let part = '', quote = '', depth = 0, wroteColor = false, fill = '';
   for (const char of value) {
     if (quote) { if (char === quote) quote = ''; part += char; continue; }
     if (char === '"' || char === "'") { quote = char; part += char; continue; }
@@ -46,8 +47,13 @@ function contentStyle(value) {
     if (!ARTICLE_CSS_PROPERTIES.has(name) || !cssValue || cssValue.includes('!')) fail(`内容 style 不支持 ${name}；只允许排版、颜色、边框和尺寸声明，不能使用 !important。`);
     if ([...cssValue.matchAll(/([a-z-]+)\s*\(/giu)].some(match => !functions.has(match[1].toLowerCase()))) fail('内容 style 使用了不支持的 CSS 函数（不允许 url、image-set 或脚本表达式）。');
     if (/(?:javascript|vbscript)\s*:/iu.test(cssValue)) fail('内容 style 不支持脚本 URL。');
+    if (name === 'color') wroteColor = true;
+    if (name === 'background-color' || name === 'background') fill = cssValue;
   }
-  return value;
+  if (wroteColor) return value;
+  const foreground = contrastingForeground(fill);
+  if (!foreground) return value;
+  return `${value.trim().replace(/;+\s*$/u, '')};color:${foreground}`;
 }
 
 function validateTree(tree) {
@@ -57,7 +63,7 @@ function validateTree(tree) {
       for (const [key, value] of Object.entries(node.properties ?? {})) {
         if (!ARTICLE_ATTRIBUTES.has(key) && !/^aria[A-Z]/u.test(key)) fail(`内容 <${node.tagName}> 不支持属性 ${key}（事件处理器及任意 data 属性不可用）。`);
         if (key === 'href' || key === 'src') articleUrl(value, key === 'src');
-        if (key === 'style') contentStyle(String(value));
+        if (key === 'style') node.properties.style = contentStyle(String(value));
         if (key === 'target' && !['_blank', '_self'].includes(String(value))) fail('内容链接 target 只能是 _blank 或 _self。');
       }
       if (node.tagName === 'input' && !(node.properties.type === 'checkbox' && node.properties.disabled === true)) fail('内容 input 只支持禁用的任务列表 checkbox；交互请使用 Compose 控件。');

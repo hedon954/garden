@@ -98,7 +98,7 @@ Default body text inherits the **actual article's** family, size and line height
 | Native relation ring | Compact/context-dependent labels and line clamps; detail prose inherits article. Do not treat a ring label as a long paragraph. |
 | Play components | Query schema defaults and complete theme. Their controls/KPI/graph semantics are not globally changed to body size. |
 
-Use explicit variation only for a meaningful hierarchy. Never shrink body text globally to fit a screenshot or discard facts to avoid wrapping. Inspect actual computed styles with globals → tokens → article theme → shell in the real order, on desktop and narrow widths; base component CSS alone does not prove the final result.
+Use explicit variation only for a meaningful hierarchy. Never shrink body text globally to fit a screenshot or discard facts to avoid wrapping. Inspect actual computed styles with globals → tokens → article theme → shell in the real order, on desktop and narrow widths, in light and dark (`data-theme="dark"`). Base component CSS alone does not prove the final result. A light literal fill under theme `--ink` hides the text in dark mode; read colors.md before choosing a fill.
 
 ## Markdown, safe HTML, and execution
 
@@ -129,6 +129,6 @@ For measured node connections, load layout-recipes.md and measured-connectors.js
 
 1. Run `npx garden ui check <file>` (and `npx garden check <file>` for real file paths). Preserve original text/resources and inspect diagnostics.
 2. Parse/render the actual scene; confirm accepted properties survive normalization and meaningful content appears.
-3. Inspect the complete-theme render: icon rail fixed, heading and **all** paragraphs share the same right edge/left edge, no centered headings or full-width body beneath a detached icon row, dividers outside rows, no unintended cards/arrows, no horizontal overflow.
+3. Inspect the complete-theme render in light and dark: icon rail fixed, heading and **all** paragraphs share the same right edge/left edge, no centered headings or full-width body beneath a detached icon row, dividers outside rows, no unintended cards/arrows, no horizontal overflow, and no pastel fill whose text disappears against `--ink`.
 4. Check desktop and narrow screenshots plus geometry/computed styles; exercise choices, relations, file previews, state updates and sandbox behavior when used.
 5. A hand-authored passing scene proves engine capability, not that an independent model reliably produces it from a short prompt. Report those claims separately.

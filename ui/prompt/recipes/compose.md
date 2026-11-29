@@ -25,7 +25,7 @@
 - `<lanes>` 里写 `<actor>` 和 `<message from="1" to="2" tone="forward">`
 - `<steps>` 里每步一个 `<step id="sync">`，要点开的说明写 `<note>`
 - `<compare>` 里 2 到 4 个 `<item>`。`<callout tone="tip">` 的 tone 是 `note`、`tip`、`warn`
-- 普通行内 Markdown 与安全 `<u>` 可用于文字叶子。块级 Markdown/HTML 写在 `<markdown>…</markdown>` / `<html>…</html>` 内容岛，可嵌入布局并与 Play 控件共存；允许本地排版的白名单 inline CSS，不执行脚本、事件、iframe 或资源 CSS 函数。未知/不安全内容明确报错，不是任意 HTML 执行环境。Compose 标签的自定义颜色仍使用 color / backgroundColor（含 transparent）。默认继承文章字体与字号；确需强调时使用受支持 size，不缩字塞图。
+- 普通行内 Markdown 与安全 `<u>` 可用于文字叶子。块级 Markdown/HTML 写在 `<markdown>…</markdown>` / `<html>…</html>` 内容岛，可嵌入布局并与 Play 控件共存；允许本地排版的白名单 inline CSS，不执行脚本、事件、iframe 或资源 CSS 函数。未知/不安全内容明确报错，不是任意 HTML 执行环境。Compose 标签的自定义颜色仍使用 color / backgroundColor（含 transparent）。不透明浅色底不随暗色翻转；没写 color 时渲染会配对比字色，但要让整块跟主题，用 background token，或在 HTML 里用 color-mix 混 var(--paper) / var(--ink)。默认继承文章字体与字号；确需强调时使用受支持 size，不缩字塞图。暗色下字必须看得见。
 
 **骨架（静态）：**
 

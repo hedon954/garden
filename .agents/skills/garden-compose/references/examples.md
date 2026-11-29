@@ -20,6 +20,21 @@
 
 The example demonstrates native generic layout and custom colors, not a new compare-specific renderer or a claim about exact responsive pixel parity.
 
+Those hex fills stay light in dark mode. They are readable here only because each card sets its own dark `color`. A light `backgroundColor` without `color` is the failure in issue screenshots: dark-mode `--ink` sits on the pastel. Prefer theme surfaces when the diagram should sit in both themes:
+
+```garden compose
+<grid cols={2} gap={3}>
+  <card padding={3} radius="lg" border="subtle" background="surface-accent">
+    <title>ID Token</title>
+    <text>证明用户的认证结果</text>
+  </card>
+  <card padding={3} radius="lg" border="subtle" background="surface-tip">
+    <title>Access Token</title>
+    <text>代表获授予的资源访问能力</text>
+  </card>
+</grid>
+```
+
 ## Play / 可调参数
 
 ```garden compose #compose-seats

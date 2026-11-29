@@ -47,6 +47,14 @@
 
 也可继续用 `tone="accent|tip|muted|plain"`（与 frame 组合）。新图优先 `background`，旧图的 `tone` 仍有效。
 
+## 字面色不跟主题
+
+`color` / `backgroundColor` 和 HTML 里的 hex 是固定色。暗色 `--ink` 接近白色。浅色不透明底若不写字色，字会铺在浅底上，看不清。
+
+渲染只做一件补救：不透明的 hex、rgb/hsl、命名色底，在没有字色时配上对比前景（浅底 `#1b1a18`，深底 `#eeece7`）。半透明、`transparent`、`var()`、`color-mix()` 保持主题字色。色块不会因此变成暗色表面。
+
+图要同时属于亮色和暗色时，用上一节的 `background` token。HTML 岛把色相混进纸面：`color-mix(in srgb, #3aa89a 16%, var(--paper))`，文字用 `var(--ink)`。
+
 ## 圆角 `radius`
 
 `none` | `sm` | `md` | `lg` | `xl` | `full`

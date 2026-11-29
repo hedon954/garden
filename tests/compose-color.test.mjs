@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {build} from 'esbuild';
-import {isColor} from '../ui/core/color.mjs';
+import {COLOR_NAMES, contrastingForeground, isColor} from '../ui/core/color.mjs';
+import {renderArticleContent} from '../ui/garden/article-content.mjs';
 import {parseCompose} from '../ui/compose/parse.mjs';
 import {renderCompose} from '../ui/compose/render.mjs';
 import {parsePlayCompose} from '../ui/compose/dil.mjs';
@@ -43,4 +44,31 @@ test('play SSR uses same colors on real generic Card/Columns renderer, no chart 
   assert.match(html,/--compose-color:#302820/);assert.match(html,/background-color:transparent/);assert.match(html,/--compose-background:#b97b3b12/);assert.match(html,/--compose-color:red/);
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
  const bad=parsePlayCompose({id:'chart'},'caption: test\n---\n<State n={1}/><Chart sweep="n" from={1} to={3} color="red"><Line y={n}/></Chart>');assert.equal(compileUiBlock(bad.uiSource).check.ok,false);
+});
+
+test('opaque literal fills pair a contrasting foreground; theme-relative and translucent fills do not',()=>{
+ assert.equal(contrastingForeground('#e7f6f2'),'#1b1a18');
+ assert.equal(contrastingForeground('#1f1e1d'),'#eeece7');
+ assert.equal(contrastingForeground('white'),'#1b1a18');
+ assert.equal(contrastingForeground('#b97b3b12'),'');
+ assert.equal(contrastingForeground('rgba(231, 246, 242, 0.2)'),'');
+ assert.equal(contrastingForeground('transparent'),'');
+ assert.equal(contrastingForeground('color-mix(in srgb, #3aa89a 16%, var(--paper))'),'');
+ for (const name of COLOR_NAMES) {
+  const foreground=contrastingForeground(name);
+  if (name==='transparent'||name==='currentcolor') assert.equal(foreground,'',name);
+  else assert.ok(foreground==='#1b1a18'||foreground==='#eeece7',name);
+ }
+ const card=renderCompose(parseCompose('<card backgroundColor="#e7f6f2"><title>CDN</title></card>').doc);
+ assert.match(card,/color:#1b1a18/);
+ assert.match(card,/data-custom-color="true"/);
+ const kept=renderCompose(parseCompose('<card color="#e08a1e" backgroundColor="#fff3e8"><text>Hit</text></card>').doc);
+ assert.match(kept,/color:#e08a1e/);
+ assert.doesNotMatch(kept,/color:#1b1a18/);
+ const html=renderArticleContent('<div style="background:#e7f6f2">CDN</div>');
+ assert.match(html,/background:#e7f6f2/);
+ assert.match(html,/color:#1b1a18/);
+ const explicit=renderArticleContent('<div style="background:#e7f6f2;color:#e08a1e">Hit</div>');
+ assert.match(explicit,/color:#e08a1e/);
+ assert.doesNotMatch(explicit,/color:#1b1a18/);
 });
