@@ -171,7 +171,11 @@
 
 .g-compose-card > .g-compose-row,
 .g-compose-card > .g-compose-text,
-.g-compose-card > .g-compose-h {
+.g-compose-card > .g-compose-h,
+.g-compose-card > .g-compose-stack,
+.g-compose-card > .g-compose-grid,
+.g-compose-card > .g-compose-content,
+.g-compose-card > .g-compose-card:not([data-frame="pill"]):not([data-frame="text"]) {
   align-self: stretch;
   width: 100%;
 }
@@ -715,6 +719,11 @@
   margin: 16px 0 10px;
   border: 0;
   border-top: 1px solid color-mix(in srgb, var(--rule) 70%, var(--paper));
+}
+
+.g-compose .g-compose-card > hr.g-compose-divider,
+.markdown-body .g-compose .g-compose-card > hr.g-compose-divider {
+  margin: 4px 0;
 }
 
 .g-compose-h {
@@ -1467,6 +1476,14 @@
 /* Explicit author text color inherits through component typography; nested colors override the variable. */
 .g-compose [data-custom-color], .g-compose [data-custom-color] *,
 .garden-ui-color-scope[data-custom-color], .garden-ui-color-scope[data-custom-color] * { color: var(--compose-color); }
+.g-compose [data-custom-color] :is(.g-compose-text, .g-compose-caption-inline)[data-tone="muted"]:not([data-custom-color]),
+.garden-ui-color-scope[data-custom-color] :is(.g-compose-text, .g-compose-caption-inline)[data-tone="muted"]:not([data-custom-color]) {
+  color: color-mix(in srgb, var(--compose-color) 62%, transparent);
+}
+.g-compose [data-custom-color] .g-compose-divider,
+.garden-ui-color-scope[data-custom-color] .g-compose-divider {
+  border-top-color: color-mix(in srgb, var(--compose-color) 14%, transparent);
+}
 .garden-ui-color-scope { display: contents; }
 .garden-ui-color-scope[data-custom-background] > * { background-color: var(--compose-background); }
 
