@@ -22,7 +22,7 @@ test('shipped examples and wrappers pass authoritative CLI checks in an isolated
   fs.writeFileSync(path.join(root,'package.json'),'{"private":true}');
   const examples=fs.readFileSync(path.join(kit,'references/examples.md'),'utf8');
   const fences=[...examples.matchAll(/^```garden compose[^\n]*\n[\s\S]*?^```/gm)].map(m=>m[0]);
-  assert.equal(fences.length,3);
+  assert.equal(fences.length,4);
   const recipe=fs.readFileSync(path.join(kit,'references/layout-recipes.md'),'utf8');
   const cards=[...recipe.matchAll(/^```garden compose[^\n]*\n[\s\S]*?^```/gm)].map(m=>m[0]);
   assert.ok(cards.length>=2,'card and editorial recipes must be present');fences.push(...cards);

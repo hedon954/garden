@@ -55,3 +55,28 @@ For charts use current prompt/catalog and the engine handbook Compose chart exam
 </markdown>
 </figure>
 ```
+
+## Custom 2D vector schematic / 自定义矢量图
+
+用于斜切分层、跨层轨迹或盒内原理等盒模型难以表达的静态 2D 矢量图；必须提供正数 `viewBox`，优先使用 `var(--ink)` / `var(--paper)` / `color-mix(...)` 以跟随明暗主题。
+
+```garden compose
+<figure>
+<stack gap={1}>
+  <title>Layered checks with rollback</title>
+  <text tone="muted" size="sm">Minimal safe static SVG vector island</text>
+  <svg viewBox="0 0 480 150" role="img" aria-label="Two defense layers with rollback">
+    <polygon points="48,28 280,28 250,52 18,52" fill="color-mix(in srgb, var(--ink, #1c1b18) 11%, var(--paper, #faf9f5))" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))"/>
+    <ellipse cx="150" cy="40" rx="14" ry="4.5" fill="var(--paper, #faf9f5)" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))"/>
+    <text x="300" y="45" font-size="14" fill="var(--ink, #1c1b18)">verification</text>
+    <polygon points="48,78 280,78 250,102 18,102" fill="color-mix(in srgb, var(--ink, #1c1b18) 11%, var(--paper, #faf9f5))" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))"/>
+    <ellipse cx="150" cy="90" rx="14" ry="4.5" fill="var(--paper, #faf9f5)" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))"/>
+    <text x="300" y="95" font-size="14" fill="var(--ink, #1c1b18)">human approval</text>
+    <line x1="150" y1="10" x2="150" y2="128" stroke="#c85a32" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <path d="M 110 122 Q 150 144 190 122" fill="none" stroke="#c85a32" stroke-width="1.5"/>
+    <circle cx="150" cy="134" r="5" fill="#c85a32" stroke="var(--paper, #faf9f5)" stroke-width="2"/>
+    <text x="300" y="138" font-size="14" font-weight="600" fill="#c85a32">fast rollback</text>
+  </svg>
+</stack>
+</figure>
+```

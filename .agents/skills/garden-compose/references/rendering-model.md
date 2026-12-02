@@ -47,6 +47,7 @@ Use `garden compose`. Select by the reader's task, not by another fence name:
 | Discrete bars and exact values | `plot/datum`; expandable data table |
 | Parameter-dependent results | Play declarations, controls, `chart/bar/line`, `pie`, `table` |
 | Article text and useful HTML | `markdown` and `html` content islands |
+| Custom 2D vector schematics & geometry | Safe static `<svg viewBox="...">` vector island (standalone or inside cards/grids/Play) |
 | Independent executable illustration | Play `sandbox` with literal html/css/js; isolated offline iframe |
 
 The authoritative, demand-loaded catalog is `npx garden ui schema`: actual semantic fields, Play props/defaults/child contracts, icon names, safe HTML tags/attributes/CSS properties. `npx garden ui prompt` adds working recipes. `styleReference` also extracts current font/layout declarations, selectors, responsive conditions and source order from the installed stylesheets; it reports source defaults, not universal computed values. These are generated from the validators and actual styles; do not maintain a second exhaustive tag list. Static layout normalization is not a universal HTML/CSS API: inspect the normalized tree and output because some unsupported static layout attributes are ignored. Semantic unknown fields fail validation.
@@ -121,7 +122,19 @@ Use `markdown` or `html` islands for full paragraphs, lists, headings, blockquot
 </figure>
 ```
 
-Safe HTML supports allowlisted local `style` properties, including useful layout and typography; inspect the generated schema for the actual set. Unsupported tags/properties, events, unsafe URLs, executable scripts and network CSS functions report diagnostics. Do not expand the article allowlist into arbitrary execution. An intentional executable demo uses `sandbox` inside the **same Compose entry**, with literal html/css/js and no parent origin access. Sandbox layout is its own document, not inherited article prose.
+Safe HTML supports allowlisted local `style` properties, including useful layout and typography; inspect the generated schema for the actual set. Unsupported tags/properties, events, unsafe URLs, executable scripts and network CSS functions report diagnostics. Do not expand the article allowlist into arbitrary execution.
+
+Use a safe static `<svg viewBox="...">…</svg>` vector island when the diagram's core meaning depends on 2D geometry that HTML box layouts cannot express cleanly (isometric/slanted layers, Swiss-cheese defense-in-depth, schematic box-and-path illustrations, sliding windows, memory pointer layouts, ring buffers, curved state-machine arcs, vertical branching timeline rails). A positive numeric `viewBox` is required for responsive scaling; local `#id` definitions (`marker`, `clipPath`, gradients, `<use href="#...">`) are automatically scoped per block and SVG instance; `var(--ink)`, `var(--paper)`, and `color-mix(...)` adapt cleanly across light and dark themes. Scripts, `foreignObject`, `image`, `style`, animations, nested `<svg>`, events, and external URLs fail with `compose-svg`.
+
+### SVG schematic craft contract · 静态矢量图绘制规范
+1. **Compose / SVG 职责分工**：图题（`<title>`）、副标题、长解释和多栏外卡留在 Compose，保证正文排版与窄屏换行；`<svg>` 只负责 2D 几何图元与精炼短标注，不把整段正文放进 SVG。
+2. **`viewBox` 与字号比例**：整宽示意图建议 `viewBox` 宽 `560–720`（三栏内小插图 `180–240`），主标注 `font-size` `12–15`（次标注 `>= 11`），四周预留 `>= 16–24` 留白；禁止用 `1200–1600` 宽画布配 `12–14` 字号导致手机端不可读。
+3. **亮/暗主题安全色板**：主文字/主描边用 `var(--ink, #1c1b18)`，挖空/光晕描边用 `var(--paper, #faf9f5)`，中性面板用 `color-mix(in srgb, var(--ink, #1c1b18) 5–10%, var(--paper, #faf9f5))`，语义着色面板用 `color-mix(in srgb, <accent> 12–18%, var(--paper, #faf9f5))`（推荐低饱和编辑色如 `#c85a32`、`#2d7a4d`、`#3b6ea8`）。绝不在深色模式不自适应的浅色固定底上叠加 `var(--ink)`。
+4. **箭头与 `#id` 规范**：用 `<defs><marker id="arr-..." viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">` 代替手算三角形，并按连线语义色配对应 marker（避免绿线配橙箭头）；引擎自动重写局部 `#id`，多图同用短 id 不会冲突。
+5. **几何避让与文字对齐**：方框/圆内标签统一 `text-anchor="middle"` 与 `dominant-baseline="central"`；按中文 `~1.0×font-size`、拉丁 `~0.58×font-size` 估算占位宽度；**弯曲弧线/贝塞尔连线的文字标注必须放在曲线凸侧外缘并留出 `>= 14` 单位净距**，严禁让路径穿过文字；节点圆点压在轴线上时加 `stroke="var(--paper, #faf9f5)" stroke-width="2.5"` 光晕隔断背景线。
+6. **浏览器双主题目检**：`garden verify` 只验证安全白名单与语法，无法检测文字被曲线穿过或边界裁切；完成后必须在真实浏览器中分别截图检查亮色与 `data-theme="dark"`。
+
+An intentional executable demo uses `sandbox` inside the **same Compose entry**, with literal html/css/js and no parent origin access. Sandbox layout is its own document, not inherited article prose.
 
 For measured node connections, load layout-recipes.md and measured-connectors.js: straight, midpoint orthogonal elbow and optional dashed edges follow real DOM bounds. This is a sandbox recipe, not automatic graph layout or obstacle avoidance.
 

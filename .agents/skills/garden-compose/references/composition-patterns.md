@@ -24,6 +24,7 @@ This is a discovery index, not a duplicated prop manual. Inspect only the needed
 | Visual boundaries / 视觉分隔 | `divider` / `separator`; use as outer layout children; parent filtering and margins in rendering-model.md. |
 | Schematic connections / 简图连接 | `arrow`, `fan`, `join`; bounded `lanes`/`actor`/`message` for explicit inter-party exchanges. |
 | Structured presentation / 结构化呈现 | `steps`/`step`/`note`, `compare`/`item`, `list`/`list-item`, static `table` family, `tabs`/`tab`; verify each parent's child contract. |
+| Content & vector islands / 内容与矢量岛 | `markdown`, `html` for full article blocks; safe static `<svg viewBox="...">` for 2D geometric schematics (allowlisted geometry/text/defs/markers, auto-scoped local `#id`, no scripts/`foreignObject`/external URLs). |
 | Parameter experiments / 参数实验 | Play state/derived expressions + lowercase controls and output/chart subset; static-play.md and live catalog for supported bindings/children. |
 
 Apply these operations to relations, not to a fixed named diagram:
@@ -33,6 +34,7 @@ Apply these operations to relations, not to a fixed named diagram:
 - **Juxtapose**: arrange independent or comparable groups side by side with row/grid, preserving source order. / 并排不自动意味着比较、排序或因果。
 - **Sequence**: arrange known stages vertically or horizontally; add supported arrows only when the source establishes direction. / 时间点与包含层级不自动变成流程。
 - **Connect**: select supported arrow/fan/join or lanes messages for a stated relation; identify the limitation before claiming arbitrary edge routing. / 连接器只能表达已有关系，不发明节点地址或路由属性。
+- **Illustrate (2D geometry)**: keep figure headings, captions and multi-sentence prose in Compose primitives, and embed a safe static `<svg viewBox="...">` island for exact 2D geometry (windows, pointers, rings, curved state edges, slanted layers, vertical branch rails) using `rendering-model.md`'s SVG craft rules. / 标题与长文留给 Compose，精确 2D 几何交给静态 `<svg>` 岛，不用卡片叠框硬拼弧线和角度。
 - **Combine scales**: group a whole scene, repeat units within it, nest a different arrangement inside each unit, then connect only the relevant outer units. / 外层与内层可采用不同操作；先验证局部，再验证整体。
 
 ## When no existing pattern fits · 无现成表示方式时

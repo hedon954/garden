@@ -6,6 +6,7 @@
 |---|---|
 | 静态结构与排版 | row/group/stack/grid 等；真实 divider/separator；必须核对直接/嵌套上下文与响应式行为。|
 | 文章内容 | markdown/html 岛，共享文章 Markdown/GFM 与安全 HTML/CSS；text/title/caption 是行内上下文。|
+| 自定义 2D 矢量示意图 | 安全静态 `<svg viewBox="...">` 矢量岛（静态与 Play 均可用）；强制正数 viewBox 自适应，自动隔离局部 `#id`，支持 `var(--ink)` / `var(--paper)` / `color-mix(...)` 跟随主题，拒绝脚本、foreignObject、动画与外链。|
 | 语义场景 | resources/resource/point/reference、metric、timeline/event、compare/item、icon-list/entry、files/file、relations/entity/edge、choices/choice-option、plot/datum。字段与允许子项查实际 schema，不复制一份枚举清单。|
 | 原生交互 | Garden 文章 host 复用选项回复/键盘、关系细节、文件预览等行为；静态快照不是完整交互宿主。关系3–6项，不是任意大图编辑器。|
 | 可调参数 | Play 头 caption 与 ---；`{@body const [n,setN]=DIL.useState(3)}`、派生值、{expr}、#if/#each、小写控件与 chart/pie/table。表达式受限，不是任意 JS。|

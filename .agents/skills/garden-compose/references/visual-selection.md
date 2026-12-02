@@ -19,6 +19,7 @@ Load when choosing how to explain source content, not for every repair. Use the 
 | 图标贴标题，两者一起居中 | centered-chip：内容宽标题壳＋内部图标标题行，下方正文独立 | 不只给全宽row设center；候选须浏览器验收 |
 | 跟正文一样的列表 | prose-list：普通Markdown；场景内用markdown岛 | 不写假圆点；不为列表手感换到compare |
 | 去外框/留内框 | 原路线＋frameless-scene选项：外figure frame=none | 不把透明底色当去边框，不改错层级 |
+| 2D 几何/空间示意（滑动窗口、内存指针、环形缓冲区、弧线状态机、透视分层、纵轴分支轨） | vector-schematic：Compose 承载标题与说明，核心几何放安全静态 `<svg viewBox="...">` 岛（整幅或嵌入 `<grid>` 卡片） | 不用 HTML 叠盒硬拼弧线/指针/斜切面；不把长正文塞进 `<svg>`；禁用脚本/外链/`foreignObject` |
 
 这些是**唯一推荐默认**，不是组件白名单；先使用最接近的已验局部结构，确有关系需求再按composition-patterns组合新形式，并保留同样约束和验证。frame/tone是正交选项，不衍生新的配方家族。
 
@@ -44,11 +45,12 @@ Load when choosing how to explain source content, not for every repair. Use the 
 | Alternate independent explanations / 分组切换 | Static `tabs` + `tab title="…"` with content | Hides other panels; do not hide facts that must be compared simultaneously. Not application navigation. |
 | Source formula with meaningful input variation / 参数实验 | Play `DIL.useState`, derived expressions, `slider`/`choice`/`toggle`/`button`, `stat`/`meter` | Restricted interpreter, not arbitrary JS. Check supported bindings. Show valid defaults/ranges from source; do not fabricate a model. |
 | Real measured series or distributions / 数据图 | Play `chart` with lowercase `bar`/`line`/`area`; `pie` + `slice` for real parts of a whole | Confirm live catalog/examples for schema, data and axes. Do not invent values; line continuity/part-whole assumptions must be justified. Static graph tags are not Play chart APIs. |
+| Custom 2D spatial geometry (sliding windows, memory pointers, ring buffers, curved state machines, isometric/cutaway layers, vertical branch rails) / 2D 几何与空间示意 | Outer Compose layout (`figure`/`stack`/`grid`/`title`/`text`) + safe static `<svg viewBox="...">` vector island (follow `rendering-model.md` SVG craft rules) | Positive numeric `viewBox` required; keep long prose in Compose and short labels in SVG; use `var(--ink)`/`var(--paper)`/`color-mix(...)` for dark mode; visually inspect light & dark in browser. |
 
 This is a selection map, not a new syntax catalog. For chart attributes use the current handbook/catalog; for state/control syntax see the existing minimal Play example. / 这是选型地图，不复制属性目录；图表参数查当前手册，状态绑定查已有 Play 示例。
 
 ## Boundaries · 不承诺的能力
-No arbitrary SVG/canvas, custom CSS/JS, general node-id edge routing, automatic graph/tree placement, simulated execution, arbitrary nested rich `compare` items, or full parity between static and Play. A small drawn branch does not imply support for a full flowchart language. `steps` detail toggles and `tabs` are not numerical Play state.
+No arbitrary SVG/canvas (no scripts, `foreignObject`, animation, external URLs, or raw `<canvas>` outside `sandbox`; static 2D schematics use the allowlisted `<svg viewBox="...">` vector island), custom CSS/JS, general node-id edge routing, automatic graph/tree placement, simulated execution, arbitrary nested rich `compare` items, or full parity between static and Play. A small drawn branch does not imply support for a full flowchart language. `steps` detail toggles and `tabs` are not numerical Play state.
 
 If the requested relation needs unsupported routing/interaction, state the gap and suggest a simpler faithful Compose scene or an existing appropriate article format; do not silently switch engines or invent tags. Validation proves syntax/semantics only; inspect the browser before claiming visual/responsive behavior was verified.
 
