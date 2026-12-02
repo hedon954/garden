@@ -1,4 +1,5 @@
 import { articleContentText, renderArticleContent } from "../garden/article-content.mjs";
+import { renderSvgContent, svgContentText } from "../garden/svg-content.mjs";
 import { contrastingForeground, isColor } from "../core/color.mjs";
 import { iconSvg } from "./icons.mjs";
 import { SPACING_PX } from "./tokens.mjs";
@@ -166,6 +167,10 @@ function renderNodeContent(node, ctx) {
     }
     case "content":
       return `<div class="g-compose-content">${renderArticleContent(node.source)}</div>`;
+    case "svg": {
+      const idx = (ctx.svg.count += 1);
+      return `<div class="g-compose-svg">${renderSvgContent(node.source, { scope: `${ctx.scope}-s${idx}` })}</div>`;
+    }
     case "stack":
     case "columns":
     case "group":
@@ -383,7 +388,7 @@ function renderSteps(node, ctx) {
 /** Static HTML. Interaction is radio + CSS; every string is escaped text. */
 export function renderCompose(doc, options = {}) {
   const scope = safeScope(options.scope, doc);
-  const ctx = { scope, notesById: notesById(doc), opened: false, phrasing: false };
+  const ctx = { scope, notesById: notesById(doc), opened: false, phrasing: false, svg: { count: 0 } };
   const head = [];
   if (doc?.title) head.push(`<p class="g-compose-title">${textHtml(doc.title)}</p>`);
   if (doc?.caption) head.push(`<p class="g-compose-caption">${textHtml(doc.caption)}</p>`);
@@ -408,6 +413,7 @@ export function composeText(doc) {
     if (item.kpi?.label) parts.push(item.kpi.label);
     if (item.type === "feature") parts.push(...featureVisibleParts(item.props).map(articleContentText));
     if (item.type === "content") parts.push(articleContentText(item.source));
+    if (item.type === "svg") parts.push(svgContentText(item.source));
     if (item.type === "icon" && item.name) parts.push(item.name);
   };
   walk(doc?.nodes, (node) => {

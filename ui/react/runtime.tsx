@@ -1,6 +1,7 @@
 "use client";
 import { parseCompose, renderCompose } from "../compose/index.mjs";
 import { articleUrl, renderArticleContent } from "../garden/article-content.mjs";
+import { renderSvgContent } from "../garden/svg-content.mjs";
 import { isColor, colorStyles } from "../core/color.mjs";
 
 import { createContext, createElement, Fragment, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
@@ -188,6 +189,7 @@ export function RenderNode({ node, env }: { node: UiNode; env: Env }): ReactNode
       }
       if (node.n === "Scene" && node.p?.source?.k === "lit") return <NativeScene source={String(node.p.source.v ?? "")} />;
       if (node.n === "Content" && node.p?.source?.k === "lit") return <div className="g-compose-content" dangerouslySetInnerHTML={{ __html: renderArticleContent(String(node.p.source.v ?? "")) }} />;
+      if (node.n === "Svg" && node.p?.source?.k === "lit") return <div className="g-compose-svg" dangerouslySetInnerHTML={{ __html: renderSvgContent(String(node.p.source.v ?? ""), { scope: runtime.blockId }) }} />;
       const component = node.n ? registry.get(node.n) : undefined;
       if (!component) return <span className="garden-ui-unknown">{tx.unknownComponent(String(node.n))}</span>;
       // Registry entries are module-level functions, so their identity is stable across renders.

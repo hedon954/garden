@@ -1,6 +1,7 @@
 import {composeMarkdown} from "../compose/distribution.mjs";
 import { parseCompose, renderCompose, composeText } from "../compose/index.mjs";
 import { articleContentText, articleUrl, renderArticleContent } from "../garden/article-content.mjs";
+import { renderSvgContent, svgContentText } from "../garden/svg-content.mjs";
 import { TONE_LABELS } from "./catalog.mjs";
 import { createBudget, evaluate } from "./expr.mjs";
 import { formatValue } from "./format.mjs";
@@ -369,6 +370,8 @@ export function toDoc(payload) {
         return [{k:"scene",doc:parseCompose(String(v("source")??"")).doc}];
       case "Content":
         return [{ k: "content", source: String(v("source") ?? "") }];
+      case "Svg":
+        return [{ k: "svg", source: String(v("source") ?? "") }];
       case "Code": {
         const highlight = v("highlight");
         return [
@@ -437,6 +440,8 @@ export function docToHtml(doc) {
         return renderCompose({...block.doc,frame:"none"});
       case "content":
         return renderArticleContent(block.source);
+      case "svg":
+        return `<div class="g-compose-svg">${renderSvgContent(block.source)}</div>`;
       case "p":
         return `<p>${inlineHtml(block.inl)}</p>`;
       case "list": {
@@ -493,6 +498,8 @@ export function docToMarkdown(doc, indent = "",options={}) {
         return `${indent}${composeMarkdown(block.doc,options)}`;
       case "content":
         return `${indent}${block.source}`;
+      case "svg":
+        return `${indent}${svgContentText(block.source)}`;
       case "p":
         return `${indent}${inlineMarkdown(block.inl)}`;
       case "list":
@@ -530,6 +537,8 @@ export function docToText(doc) {
         return composeText(block.doc);
       case "content":
         return articleContentText(block.source);
+      case "svg":
+        return svgContentText(block.source);
       case "p":
         return plainInline(block.inl);
       case "list":

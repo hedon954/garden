@@ -175,6 +175,7 @@
 .g-compose-card > .g-compose-stack,
 .g-compose-card > .g-compose-grid,
 .g-compose-card > .g-compose-content,
+.g-compose-card > .g-compose-svg,
 .g-compose-card > .g-compose-card:not([data-frame="pill"]):not([data-frame="text"]) {
   align-self: stretch;
   width: 100%;
@@ -1503,6 +1504,23 @@
 .g-compose-content > :last-child { margin-bottom: 0; }
 .g-compose-content pre, .g-compose-content table { max-width: 100%; overflow-x: auto; }
 .g-compose-content img { max-width: 100%; height: auto; }
+
+/* Static vector islands scale cleanly to container width while preserving viewBox aspect ratio. */
+.g-compose-svg {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.g-compose-svg > svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+.g-compose-svg > svg:not([width]) {
+  width: 100%;
+}
 
 /* Native semantic scenes share the surrounding article's body typography.
    Graph labels, metric values, captions and controls retain semantic sizing. */

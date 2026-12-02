@@ -13,6 +13,7 @@ import { parseExpressionAt, tokenizer } from "acorn";
 import { CATALOG_TAGS } from "./markup.mjs";
 import { COMPONENTS } from "../core/catalog.mjs";
 import { mapNativeScenes } from "./scenes.mjs";
+import { replaceSvgIslands, stripComposeIslands } from "../garden/svg-content.mjs";
 
 const DIL_BODY_RE = /\{@body\b/u;
 const DIL_IF_RE = /\{#if\b/u;
@@ -50,7 +51,7 @@ const TAG_MAP = {
   sandbox: "Sandbox",
 };
 
-const DECLARATIONS = new Set(["State", "Let", "If", "Each", "Content", "Scene"]);
+const DECLARATIONS = new Set(["State", "Let", "If", "Each", "Content", "Svg", "Scene"]);
 for (const name of Object.keys(COMPONENTS)) {
   if (!DECLARATIONS.has(name)) {
     const tag=name.replace(/([a-z0-9])([A-Z])/gu,"$1-$2").toLowerCase();
@@ -66,7 +67,7 @@ const MATH_FNS = [
 ];
 
 export function looksLikeDilPlay(body) {
-  const text = mapNativeScenes(String(body ?? "").replace(/<(markdown|html)>[\s\S]*?<\/\1>/giu, ""), () => "");
+  const text = mapNativeScenes(stripComposeIslands(body), () => "");
   return DIL_BODY_RE.test(text) || DIL_IF_RE.test(text) || DIL_EACH_RE.test(text) || CORE_PLAY_TAG_RE.test(text) || PLAY_TAG_RE.test(text);
 }
 
@@ -432,6 +433,11 @@ export function dilToUiSource({ id, props = {}, body = "" }) {
   let masked = tree.replace(/<(markdown|html)>([\s\S]*?)<\/\1>/giu, (_whole, _tag, source) => {
     const token = `GARDENCONTENTISLAND${islands.length}END`;
     islands.push({ token, source, component: "Content" });
+    return token;
+  });
+  masked = replaceSvgIslands(masked, (source) => {
+    const token = `GARDENCONTENTISLAND${islands.length}END`;
+    islands.push({ token, source, component: "Svg" });
     return token;
   });
   masked = mapNativeScenes(masked, source => {

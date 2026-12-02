@@ -45,6 +45,13 @@ export const COMPONENTS = {
     children: "none",
     example: '<Content source={"**加粗** <u>下划线</u>"} />',
   },
+  Svg: {
+    group: "媒体与代码", phase: 1,
+    summary: "安全静态 SVG 矢量内容岛；作者直接写 <svg viewBox=\"...\">…</svg>",
+    props: { source: { type: "string", literal: true, required: true, desc: "静态 SVG 矢量源码，必须包含正数 viewBox，不执行脚本或外链" } },
+    children: "none",
+    example: '<Svg source={"<svg viewBox=\\"0 0 120 40\\"><line x1=\\"8\\" y1=\\"20\\" x2=\\"112\\" y2=\\"20\\" stroke=\\"currentColor\\"/></svg>"} />',
+  },
   State: {
     group: "状态与逻辑",
     phase: 1,

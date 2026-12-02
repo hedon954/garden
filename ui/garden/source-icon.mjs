@@ -2,6 +2,7 @@ import {scanFences} from "./parse.mjs";
 import {parseCompose} from "../compose/index.mjs";
 import {looksLikePlayCompose} from "../compose/dil.mjs";
 import {mapNativeScenes} from "../compose/scenes.mjs";
+import {stripComposeIslands} from "./svg-content.mjs";
 
 /**
  * One icon per site, wherever the site appears (inline link, {source} chip,
@@ -55,7 +56,7 @@ export function gardenSourceUrls(markdown) {
   const visit = nodes => nodes?.forEach(node=>{if(node.type==="feature")walk(node.props);else visit(node.children);});
   for(const fence of scanFences(markdown)) {
     if(!/^garden compose(?:\s|$)/u.test(fence.info))continue;
-    if(looksLikePlayCompose(fence.body))mapNativeScenes(fence.body.replace(/<(markdown|html)>[\s\S]*?<\/\1>/giu,""),source=>{const parsed=parseCompose(source);if(parsed.ok)visit(parsed.doc.nodes);return source;});
+    if(looksLikePlayCompose(fence.body))mapNativeScenes(stripComposeIslands(fence.body),source=>{const parsed=parseCompose(source);if(parsed.ok)visit(parsed.doc.nodes);return source;});
     else {const parsed=parseCompose(fence.body);if(parsed.ok)visit(parsed.doc.nodes);}
   }
   return [...new Set(urls)];

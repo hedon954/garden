@@ -1,5 +1,6 @@
 import { parseCompose } from "../compose/index.mjs";
 import { renderArticleContent } from "../garden/article-content.mjs";
+import { renderSvgContent } from "../garden/svg-content.mjs";
 import { isColor } from "./color.mjs";
 import { COMPONENTS, COMPONENT_NAMES, TONES } from "./catalog.mjs";
 import { sandboxLimit, sandboxRemote } from "../host.mjs";
@@ -230,6 +231,10 @@ export function checkUiBlock(body, options = {}) {
     if (node.n === "Content" && node.p.source?.k === "lit") {
       try { renderArticleContent(String(node.p.source.v)); }
       catch (error) { add("compose-content", bodyLine(node.l), error.message); }
+    }
+    if (node.n === "Svg" && node.p.source?.k === "lit") {
+      try { renderSvgContent(String(node.p.source.v)); }
+      catch (error) { add("compose-svg", bodyLine(node.l), error.message); }
     }
     const parentSpec = COMPONENTS[parent] ?? { children: "content" };
     if (spec.parents && !spec.parents.includes(parent)) {

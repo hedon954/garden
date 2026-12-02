@@ -27,7 +27,7 @@ const GROUPS = [
       "box", "card", "row", "stack", "columns", "grid", "grid-item", "pill", "band",
       "steps", "step", "lanes", "compare", "item", "callout", "tabs", "tab",
       "list", "list-item", "table", "tr", "th", "td", "thead", "tbody",
-      "group", "field", "header", "footer", "figure", "code", "pre", "markdown", "html",
+      "group", "field", "header", "footer", "figure", "code", "pre", "markdown", "html", "svg",
     ],
   },
   {
@@ -81,6 +81,7 @@ export function composeCatalogReference() {
     "",
     '- 静态场景外框默认保留；需要无框时使用唯一最外层 `<figure frame="none">…</figure>`（显式默认 `frame="card"`）。只移除场景边框、圆角、背景与内边距，不影响内部卡片。',
     "- 行内内容支持文章 Markdown（强调、代码、链接、删除线）及安全 HTML（如 `<u>`）。完整段落、标题、列表、表格、代码和 HTML 块放在 `<markdown>…</markdown>` 或 `<html>…</html>` 中；两者可嵌入布局，采用共享文章语法。HTML/CSS 受明确白名单校验，不执行脚本、事件、iframe、外部样式或脚本 URL。内容岛为静态内容，状态插值放相邻 Compose 控件/文字。",
+    "- 自定义几何/等轴测/路径轨迹/矢量示意图放在 `<svg viewBox=\"...\">…</svg>` 矢量内容岛中（可独立成图，也可嵌入 `<card>`/`<grid>`/`<row>`）。必须声明正数 `viewBox` 以自适应缩放；允许静态矢量几何、文字、渐变、裁剪与箭头 `<marker>`，并自动隔离局部 `#id`；禁止 `<script>`、`<foreignObject>`、`<image>`、`<style>`、事件属性、动画与外部 URL。颜色可使用 `var(--ink)` / `var(--muted)` / `var(--paper)` / `var(--rule)` 自动跟随明暗主题。",
     "- 芯片内部间距用 `gap={0}` / `gap={1}`；章节堆叠用 `gap={2}` / `gap={3}` 及以上。",
     "- 日横幅等宽：`row` 里每个 day 芯片 `flex:1`（`nowrap` + `size=\"sm\"`），不要用 between 把空日挤成内容宽。",
     "- tip 钉在右边：`justify=\"between\"`，tip/`caption` 侧 `flex:0`。",

@@ -1,5 +1,6 @@
 import { FEATURE_TAGS, FEATURE_PARTS, compileFeature, featurePart } from "./features.mjs";
 import { ArticleContentError, renderArticleContent } from "../garden/article-content.mjs";
+import { SvgContentError, renderSvgContent } from "../garden/svg-content.mjs";
 import { isColor } from "../core/color.mjs";
 /**
  * One-shot compile of a compose fence.
@@ -57,6 +58,7 @@ const LAYOUT = new Set([
   "pre",
   "markdown",
   "html",
+  "svg",
 ]);
 const TEXTISH = new Set([
   "title",
@@ -161,10 +163,11 @@ function findTag(src, from) {
     const name = match[1].toLowerCase();
     if (!KNOWN.has(name)) fail(`不认识标签 ${name}。`);
     const body = match[2] ?? "";
+    const closing = src[lt + 1] === "/";
     return {
       name,
-      attrs: parseAttrs(body),
-      closing: src[lt + 1] === "/",
+      attrs: name === "svg" && !closing ? {} : parseAttrs(body),
+      closing,
       self: /\/\s*$/u.test(body),
       index: lt,
       end: lt + match[0].length,
@@ -709,6 +712,29 @@ function parseRegion(src, from, stop, depth, state) {
     if (depth + 1 > MAX_DEPTH) fail("嵌套太深（最多 10 层）。");
     state.nodes += 1;
     if (state.nodes > MAX_NODES) fail("节点太多（最多 220 个）。");
+    if (tag.name === "svg") {
+      let end = tag.end;
+      if (!tag.self) {
+        const re = /<(\/)?svg(?:\s(?:"[^"]*"|'[^']*'|[^>"'])*)?>/giu;
+        re.lastIndex = tag.end;
+        let svgDepth = 1;
+        let match;
+        while ((match = re.exec(src))) {
+          if (match[1]) {
+            svgDepth -= 1;
+            if (svgDepth === 0) { end = re.lastIndex; break; }
+          } else if (!/\/\s*>$/u.test(match[0])) {
+            svgDepth += 1;
+          }
+        }
+        if (svgDepth !== 0) fail("缺少 </svg>。");
+      }
+      const source = src.slice(tag.index, end);
+      renderSvgContent(source);
+      nodes.push({ type: "svg", source });
+      i = end;
+      continue;
+    }
     if (tag.self || VOID.has(tag.name)) {
       if (!tag.self && !VOID.has(tag.name)) fail(`${tag.name} 没有闭合。`);
       if (!VOID.has(tag.name) && !FEATURE_TAGS.has(tag.name) && !FEATURE_PARTS.has(tag.name)) fail(`${tag.name} 不能自闭合。`);
@@ -774,7 +800,7 @@ export function parseCompose(body) {
       error: null,
     };
   } catch (error) {
-    if (error instanceof ArticleContentError) return { ok: false, uncompiled: false, doc: null, error: { code: error.code, message: error.message } };
+    if (error instanceof ArticleContentError || error instanceof SvgContentError) return { ok: false, uncompiled: false, doc: null, error: { code: error.code, message: error.message } };
     if (error instanceof MarkupError) return invalid(error.message);
     throw error;
   }
