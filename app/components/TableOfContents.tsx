@@ -28,6 +28,8 @@ export function TableOfContents(props: TocProps) {
   return <ContentsSession key={`${pathname}:${JSON.stringify(props.headings)}`} {...props} />;
 }
 
+const PROGRESS_MARKS = "░".repeat(48);
+
 const getCssScrollPaddingTop = () => {
   const value = window.getComputedStyle(document.documentElement).scrollPaddingTop;
   const offset = Number.parseFloat(value);
@@ -239,7 +241,6 @@ function ContentsSession({
         contentHeight: rect.height,
         viewportHeight: window.innerHeight,
         scrollY: window.scrollY,
-        readingStart: getScrollPaddingTop(),
       });
       setPercent((previous) => (previous === next ? previous : next));
     };
@@ -527,19 +528,21 @@ function ContentsSession({
         </ol>
         {wordCount != null ? (
           <div className="toc-progress">
-            <div className="toc-progress-row">
-              <div
-                className="toc-progress-track"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={percent}
-              >
-                <i style={{ width: `${percent}%` }} />
-              </div>
-              <span className="toc-progress-pct">{percent}%</span>
+            <div
+              className="toc-progress-row"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent}
+              aria-valuetext={`${t.wordCount(wordCount)} | ${t.readingMinutes(minutes)}`}
+            >
+              <span className="toc-progress-bar" aria-hidden="true">
+                <span className="toc-progress-marks">{PROGRESS_MARKS}</span>
+                <span className="toc-progress-fill" style={{ width: `${percent}%` }}>{PROGRESS_MARKS}</span>
+              </span>
+              <span className="toc-progress-pct">{percent === 100 ? "100" : String(percent).padStart(2, "0")}%</span>
             </div>
-            <p className="toc-progress-minutes">{t.readingMinutes(minutes)}</p>
+            <p className="toc-progress-minutes">{t.wordCount(wordCount)} | {t.readingMinutes(minutes)}</p>
           </div>
         ) : null}
       </aside>

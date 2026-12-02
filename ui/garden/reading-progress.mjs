@@ -1,26 +1,26 @@
 /** Words per minute used for the contents estimate. */
 export const WORDS_PER_MINUTE = 400;
 
+/** The reading line is the top of the window's lower third. */
+export const READING_LINE = 2 / 3;
+
 /**
- * How far the reader has moved through `.e-content`.
- * 0 while the content top is still below the reading start; 100 once the
- * content bottom has reached that line. Short articles that fit in the
- * viewport are 100.
+ * How much of `.e-content` has passed the lower-third line.
+ * 0 while the block is still below that line; 100 once its bottom edge reaches
+ * the line, which is when the last line has left the lower third.
  */
 export function readingProgress({
   contentTop,
   contentHeight,
   viewportHeight,
   scrollY,
-  readingStart,
 }) {
   const height = Math.max(0, Number(contentHeight) || 0);
+  if (height <= 0) return 0;
   const view = Math.max(0, Number(viewportHeight) || 0);
-  if (height <= view) return 100;
-  const start = Number(readingStart) || 0;
-  const topInView = Number(contentTop) - Number(scrollY);
-  const traveled = start - topInView;
-  const ratio = traveled / height;
+  const line = Number(scrollY) + view * READING_LINE;
+  const seen = line - Number(contentTop);
+  const ratio = seen / height;
   if (!Number.isFinite(ratio)) return 0;
   return Math.round(Math.min(100, Math.max(0, ratio * 100)));
 }
