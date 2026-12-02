@@ -17,8 +17,9 @@ import { createPortal } from "react-dom";
 import { TOC_PANEL_ID, TOC_CONTROL_ID, TOC_CLOSED_ID } from "../lib/reading-navigation";
 import { CaretUp, CaretDown, X } from "@phosphor-icons/react";
 import { ui, type UiLang } from "../lib/i18n";
+import { readingMinutes, readingProgress } from "../../ui/garden/reading-progress.mjs";
 
-type TocProps = { headings: TocHeading[]; label?: string; lang?: UiLang };
+type TocProps = { headings: TocHeading[]; label?: string; lang?: UiLang; wordCount?: number };
 
 // A route/content change starts a fresh reading session, including when React
 // reuses the component during normal client navigation.
@@ -130,10 +131,13 @@ function ContentsSession({
   headings,
   label,
   lang,
+  wordCount,
 }: TocProps) {
   const t = ui(lang);
   label ??= t.toc;
   const [activeId, setActiveId] = useState<string>();
+  const [percent, setPercent] = useState(0);
+  const minutes = wordCount == null ? 0 : readingMinutes(wordCount);
   const [expansion, setExpansion] = useState<TocExpansion>({ mode: "follow" });
   const [mobileOpen, setMobileOpen] = useState(false);
   const panelId = TOC_PANEL_ID;
@@ -221,6 +225,36 @@ function ContentsSession({
     },
     [alignHeadingToAnchor],
   );
+
+  useEffect(() => {
+    if (wordCount == null) return;
+    let frame = 0;
+    const updateProgress = () => {
+      frame = 0;
+      const content = document.querySelector(".e-content");
+      if (!(content instanceof HTMLElement)) return;
+      const rect = content.getBoundingClientRect();
+      const next = readingProgress({
+        contentTop: window.scrollY + rect.top,
+        contentHeight: rect.height,
+        viewportHeight: window.innerHeight,
+        scrollY: window.scrollY,
+        readingStart: getScrollPaddingTop(),
+      });
+      setPercent((previous) => (previous === next ? previous : next));
+    };
+    const scheduleProgress = () => {
+      if (!frame) frame = window.requestAnimationFrame(updateProgress);
+    };
+    updateProgress();
+    window.addEventListener("scroll", scheduleProgress, { passive: true });
+    window.addEventListener("resize", scheduleProgress);
+    return () => {
+      window.removeEventListener("scroll", scheduleProgress);
+      window.removeEventListener("resize", scheduleProgress);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [wordCount]);
 
   useEffect(() => {
     let frame = 0;
@@ -491,6 +525,23 @@ function ContentsSession({
         <ol id={listId} ref={listRef} className="toc-list" role="list">
           {tree.map((node, index) => renderNode(node, [index]))}
         </ol>
+        {wordCount != null ? (
+          <div className="toc-progress">
+            <div className="toc-progress-row">
+              <div
+                className="toc-progress-track"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percent}
+              >
+                <i style={{ width: `${percent}%` }} />
+              </div>
+              <span className="toc-progress-pct">{percent}%</span>
+            </div>
+            <p className="toc-progress-minutes">{t.readingMinutes(minutes)}</p>
+          </div>
+        ) : null}
       </aside>
     </>
   );

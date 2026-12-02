@@ -1596,7 +1596,8 @@ html[data-theme="dark"] .hljs-params {
   }
 
   .post-reading-page .article-reading-layout > .toc .toc-header,
-  .post-reading-page .article-reading-layout > .toc .toc-list {
+  .post-reading-page .article-reading-layout > .toc .toc-list,
+  .post-reading-page .article-reading-layout > .toc .toc-progress {
     padding-left: max(20px, env(safe-area-inset-left));
     padding-right: max(20px, env(safe-area-inset-right));
   }

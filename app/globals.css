@@ -1755,6 +1755,53 @@ button {
   scrollbar-color: var(--line-strong) transparent;
 }
 
+.toc-progress {
+  flex: 0 0 auto;
+  margin: 14px 5px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.toc-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toc-progress-track {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 2px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.toc-progress-track > i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: width 160ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toc-progress-track > i { transition: none; }
+}
+
+.toc-progress-pct {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.toc-progress-minutes {
+  margin: 8px 0 0;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
 .toc .toc-sublist {
   margin: 0;
   padding: 0;
@@ -3942,7 +3989,8 @@ html[data-theme="dark"] .search-footer {
      panel, because the post layout's desktop rule overrides the panel's
      padding on post pages but not on column pages. */
   .toc .toc-header,
-  .toc .toc-list {
+  .toc .toc-list,
+  .toc .toc-progress {
     padding-left: max(20px, env(safe-area-inset-left));
     padding-right: max(20px, env(safe-area-inset-right));
   }
@@ -5479,6 +5527,8 @@ html[data-theme="dark"] .search-footer {
     display: none;
   }
   .toc .toc-sublist[data-collapsed="true"] { display: block; }
+  /* Percent is JS-only; keeping the footer would crowd the no-JS drawer. */
+  .toc-progress { display: none; }
 }
 
 /* No JavaScript: the drawer button cannot open anything, so swap in plain

@@ -111,7 +111,7 @@ export function PostReadingView({
           ) : null}
         </header>
         <div className="article-reading-layout">
-          <TableOfContents headings={headings} />
+          <TableOfContents headings={headings} wordCount={wordCount} />
           <div className="article-reading-column">
             <ArticleMeasure />
             <div className="e-content">
