@@ -1,20 +1,32 @@
-# One Compose entry · Static / Play / content
+# Static vs Play · 一套入口的静态与交互边界
 
-作者始终写 `garden compose`，内部按读者任务选择组件，不能另选组件围栏。小写标签是作者语言；内部编译 IR 不是另一种作者接口。
+作者始终写 `garden compose`，内部按读者任务决定用静态声明还是 Play 交互（带 `---` 头部与 `{@body}`）。小写标签是唯一作者语法；内部编译 IR 不是作者接口。
+
+## 静态模式 vs Play 模式核心差异（防混用速查）
+
+| 维度 | 静态模式（Static） | 交互模式（Play） |
+|---|---|---|
+| 外框开关 | 外层 `<figure frame="none">…</figure>` | 头部写 `frame: none` + `---` |
+| 多栏布局 | `<grid cols={N}>` 或 `<columns min={220}>` | `<columns>`（Play 中**没有** `<grid>`） |
+| 段落文字 | `<text>` / `<title size="lg">` | `<p>` / `<h4>` / `<stat>` / `<meter>` |
+| 自定义 `<svg>` | 静态安全 `<svg viewBox="...">` | **支持响应式 `<svg>`**：属性、路径 `d="M {x} ..."` 与文本均可插值 `{expr}` |
+| 内容岛 | `<markdown>` / `<html>`（静态正文/列表） | `<markdown>` / `<html>`（字面内容，不插值） |
+| 校验行为 | 未知静态标签或属性直接报 `compose-invalid` | 校验 props/子项/受限表达式，报 `ui-prop`/`ui-expr` |
+
+## 能力边界一览
 
 | 任务 | 能力与边界 |
 |---|---|
-| 静态结构与排版 | row/group/stack/grid 等；真实 divider/separator；必须核对直接/嵌套上下文与响应式行为。|
-| 文章内容 | markdown/html 岛，共享文章 Markdown/GFM 与安全 HTML/CSS；text/title/caption 是行内上下文。|
-| 自定义 2D 矢量示意图 | 安全静态 `<svg viewBox="...">` 矢量岛（静态与 Play 均可用）；强制正数 viewBox 自适应，自动隔离局部 `#id`，支持 `var(--ink)` / `var(--paper)` / `color-mix(...)` 跟随主题，拒绝脚本、foreignObject、动画与外链。|
-| 语义场景 | resources/resource/point/reference、metric、timeline/event、compare/item、icon-list/entry、files/file、relations/entity/edge、choices/choice-option、plot/datum。字段与允许子项查实际 schema，不复制一份枚举清单。|
-| 原生交互 | Garden 文章 host 复用选项回复/键盘、关系细节、文件预览等行为；静态快照不是完整交互宿主。关系3–6项，不是任意大图编辑器。|
-| 可调参数 | Play 头 caption 与 ---；`{@body const [n,setN]=DIL.useState(3)}`、派生值、{expr}、#if/#each、小写控件与 chart/pie/table。表达式受限，不是任意 JS。|
-| 独立可执行演示 | 同一 Compose 的 sandbox，字面 html/css/js；隔离离线 iframe，允许沙盒内 DOM/JS，不共享父页面 origin。网络/API 不因此获得授权/支持。|
+| 静态结构与排版 | `stack`/`row`/`group`/`grid`/`columns`/`card`/`box`/`band`/`divider`/`separator` 等；未知属性直接报错并给出替换提示。 |
+| 文章内容岛 | `<markdown>` / `<html>` 岛共享文章 Markdown/GFM 与安全 HTML/CSS；`<text>`/`<title>`/`<caption>` 为行内上下文。 |
+| 2D 矢量示意图 | 安全 `<svg viewBox="...">` 矢量岛（静态与 Play 均可用）；自动隔离局部 `#id`，支持 `var(--ink)` / `var(--paper)` / `color-mix(...)`；拒绝 `<script>`、`<foreignObject>`、`<image>`、`<style>`、动画与外链。模板见 `references/svg-patterns.md`。 |
+| 语义场景 | `resources`/`metric`/`timeline`/`compare`/`icon-list`/`files`/`relations`/`choices`/`plot`。确切字段与允许子项以 `npx --no-install garden ui schema` 为准。 |
+| Play 参数交互 | 头部 `caption:` + `---`；`{@body const [n, setN] = DIL.useState(3)}`、派生常量、`{expr}`、`{#if}...{:else if}...{:else}...{/if}`、`{#each}`、控件（`slider`/`choice`/`toggle`/`button`/`select`）与图表（`chart`/`bar`/`line`/`area`/`pie`/`table`）。 |
+| 独立可执行演示 | 同一 Compose 入口内的 `<sandbox>`，字面 `html`/`css`/`js`；离线隔离 iframe，不共享父页面 origin。 |
 
-## 字面内容与表达式不能混为一谈
-完整 Markdown 块用内容岛；不是在任意标签层次粘一份 HTML 页面。岛内不进行 Play 表达式插值，动态值放岛外组件节点。行内支持 **bold**、_emphasis_、`code`、链接、~~strike~~、<u>安全下划线</u>；<u> 是 HTML 而非标准 Markdown。允许的 HTML 标签、属性及本地 style 属性在 schema 中按真实验证器给出；不把整个 HTML/CSS 都禁掉，也不接受 script/events/javascript URL 或可执行网络 CSS。
+## 易错规则
 
-Static outer frame defaults on, opt out with one outer `<figure frame="none">…</figure>`. Play uses header `frame: none`. This does not remove nested card surfaces. Body family/size follow the actual article; semantic labels/values/captions/controls keep hierarchy.
-
-不能以「同名标签」或单纯枚举通过宣称等价。对用到的能力实际 parse/check/render、检查完整主题与状态变化；Feed/Markdown 是可读回退（文件保留有效链接），独立宿主与静态快照不等于文章所有交互。没有独立新模型试验就不声称提示词生成可靠。
+- **Play 变量命名**：受限表达式内置函数包括 `sum`、`min`、`max`、`avg`、`len`、`round`、`floor`、`ceil`、`abs`、`clamp`、`range`、`fmt` 等，状态或派生变量**不要与内置函数重名**（例如用 `winSum` 替代 `sum`）。
+- **内容岛与表达式边界**：`<markdown>` / `<html>` 岛始终是字面内容，不做 Play 表达式插值；需要随状态变化的值写在 Play 组件或 Play `<svg>` 内。
+- **字号与外框**：正文默认继承文章动态字体与行高；`frame="none"` / `frame: none` 只去掉最外层场景壳，不影响内部卡片边框与底色。
+- **验证真实产物**：不要凭「标签同名」推断静态与 Play 互换；用到交互时需在完整主题下检查默认态与状态切换后的渲染结果。

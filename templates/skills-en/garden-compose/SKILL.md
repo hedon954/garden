@@ -3,20 +3,61 @@ name: garden-compose
 description: "Compile source prose plus a short effect request or reference image into faithful, verifiable Garden Compose layouts; use for creation, local tuning and repair."
 ---
 # Garden Compose
-Edit only authorized posts/blocks. Advice-only means no writes. Never automatically commit, publish, install dependencies or modify this skill during article work.
 
-## Reader question → constraints → recommended route → source leaves → verification
-1. The author supplies prose plus one desired effect/image and optional don'ts. Separate facts, appearance and edit scope. Preserve wording, order, complete paragraphs and resources; invent no summaries, numbers or causal arrows. Keep ordinary Markdown when sufficient.
-2. Read references/visual-selection.md before selection. Read references/mobile-contract.md first: choose the mobile reading task (scan, sequence, comparison or spatial relation), then internally derive the desktop+narrow geometry card: reader question, shared containers, hanging/body scope, centering target, typography relative to body, scene/internal/background layers, narrow-screen fallback and don'ts. This is AI working context, not author paperwork or runtime attributes. Use documented defaults for harmless ambiguity; ask only when facts, hidden content or reading order face material tradeoffs.
-3. Choose one **recommended** route, not a closed component whitelist: icon-rail; short flow-row or long flow-stack; source-backed metric (label/value/unit) vs equal-cards for independent explanatory categories; centered-chip; prose-list. For title+badge use `row align="center" justify="between" wrap="nowrap"`: justify owns distribution, align owns the cross axis, titles stay content-sized, and nowrap is local; verify long titles at narrow widths. frameless-scene is an orthogonal option, as are tone and size. Demand-load the matching references/layout-recipes.md section; unfamiliar layouts/images require references/rendering-model.md. New combinations use references/composition-patterns.md while retaining the same constraints.
-4. Use one garden compose fence. Compare requires real shared comparison dimensions, not unrelated cards. Ordinary icon-led editorial paragraphs default to generic icon-rail; native icon-list is an exception for required semantic/host behavior with its actual styling limitations. Never recommend the removed garden list fence. Read references/static-play.md only for needed semantic/state capabilities; query the actual installed schema for props, children and icons. Markdown/safe HTML islands preserve full blocks, and safe static `<svg viewBox="...">` vector islands handle custom 2D geometry, perspective layers, or cross-layer trajectories; restricted expressions are not arbitrary JS.
+Edit only authorized posts/blocks. Advice-only means no writes. Never automatically commit, push, publish, install dependencies, or modify this skill during article work.
 
-## Write and verify
-1. Read references/workflow.md; scan and preserve target id/line, whole-fence base hash and source. Initial insertion is not apply. An uncompiled intent is not finished output.
-2. Measure viewport → reading column → runtime body → iframe and their padding before blaming source length. Then follow centralized references/rendering-model.md contracts: icon-rail needs icon plus one shared right group containing heading and every paragraph/list; dividers separate rows. row>stack adds contextual top padding; row text/title normally share width; between/around rows use content-sized leaves. Explicit justify owns the main axis; align owns the cross axis, while text alignment can still inherit. Static unknown attributes may be ignored. Use group where the recipe requires it; do not assume direction="row" changes a stack.
-3. Body defaults inherit actual dynamic article family/size/line height. Do not shrink to fit. Explicit size needs a meaningful hierarchy or explicit author request. Scene frame, internal border and background are separate controls (references/frames.md); colors only as needed. Editorial prose prefers a frameless outer figure; independent experiments may retain a boundary.
-4. For micro-edits, modify only necessary candidate attributes/leaves, not component families. Stable id when available, otherwise freshly scanned line; always original complete-fence base and candidate file. Apply still replaces a whole fence: no attribute-patch or dry-run API. On conflicts rescan, never bypass protection or overwrite neighbors. Distinguish source bold markup from title's default weight.
-5. Run unchanged scripts/check.mjs plus garden check. Optional scripts/lint-layout.mjs uses a scratch constraint JSON and authoritative installed parser; workflow documents its limited structure coverage and exit codes. Risks are not global syntax errors. It cannot recover ignored attributes or prove fidelity/geometry.
-6. Every new layout owns mobile usability without asking the author for device tuning. Validate the narrowest case and enlarged body type first, then desktop under complete theme/CSS order; inspect reading density as well as geometry/computed styles and any actual interaction, including normal homepage Link entry, return/re-entry, history and direct links for a sandbox. Never replace client routing with _top or a refresh. Static builds automatically check export assets; garden verify --rendered reruns that gate but does not prove browser behavior. centered-chip remains a browser-pending candidate; flow must not leave right arrows in a vertical fallback. Report accepted structure, render, browser geometry/interaction and independent clean-context model reliability separately. Missing evidence means unverified.
+## 1. Five Core Rules
 
-Scripts use only the installed local engine, no parser copies, downloads, default model calls or catalog dumps. Report missing dependencies. Shared references are demand-loaded; propose reusable maintenance separately from article editing.
+1. **Source fidelity**: Preserve wording, order, complete paragraphs, and resources; invent no summaries, numbers or causal arrows. Keep ordinary Markdown when sufficient.
+2. **One entry**: Use one garden compose fence. Never ask the author to fill technical forms or write long prompt rules.
+3. **Mobile-first ownership**: Every new layout owns narrow-screen usability (`references/mobile-contract.md`). Never shrink body text, cut facts, or force `wrap="nowrap"` across long flows.
+4. **Recommended route, not a closed component whitelist**: Pick the closest route first; a missing recipe is not proof of a missing engine capability — compose new structures via `references/composition-patterns.md`.
+5. **Real schema & real evidence**: Query `npx --no-install garden ui schema` for exact props, children and icons (save to `.garden` on demand). Missing browser evidence means unverified.
+
+## 2. 30-Second Route Selector (Demand-Load Only What You Need)
+
+Read `references/visual-selection.md` and `references/mobile-contract.md` before choosing a route:
+
+| Reader question / content relation | Recommended route | Reference to load |
+|---|---|---|
+| Ordinary prose / list / table | Keep ordinary Markdown (`<markdown>` island inside a scene) | — |
+| Independent peer categories | `equal-cards`: `<grid cols={N}>` + `<card border="subtle" background="transparent">` | `references/layout-recipes.md` |
+| Icon rail + multi-paragraph entries | `icon-rail`: `<stack>` of `<row wrap="nowrap"><icon/><group>…</group></row>` + `<divider/>` | `references/layout-recipes.md` |
+| Source-backed numbers + units | `metric` (invent no values; prose-only peers stay `equal-cards`) | `references/layout-recipes.md` |
+| Title + trailing badge | `<row align="center" justify="between" wrap="nowrap"><title align="start">…</title><badge>…</badge></row>` | `references/layout-recipes.md` |
+| Sequence / branch / compare / sequence diagram / tabs | `flow-row`/`flow-stack`/`steps`/`fan`/`join`/`compare`/`lanes`/`tabs` | `references/composition-patterns.md` |
+| 2D spatial geometry (sliding window, pointers, ring buffer, state arcs, branch rail) | Compose title/prose + safe `<svg viewBox="0 0 660 H">` vector island | `references/svg-patterns.md` |
+| Parameterized model / chart / reactive `<svg>` / offline widget | Play mode (`caption:` + `---` + `{@body}` + controls / charts / dynamic `<svg>` / `<sandbox>`) | `references/static-play.md` |
+
+For unfamiliar layouts or reference images also load `references/rendering-model.md`. Frames (`references/frames.md`) and colors (`references/colors.md`) are orthogonal — keep the same component family on local micro-edits.
+
+## 3. Top 8 Traps (❌ → ✅)
+
+1. **❌ Unknown static attributes** (`<stack direction="row">`, `bg="..."`, `space={2}`, `p={3}`) → **✅ Rejected at validation**: use `<row>`, `background`/`backgroundColor`, `gap`, `padding`.
+2. **❌ Using `<grid>` in Play or naming state variables after builtins** → **✅** Use `<columns>` in Play; avoid `sum`/`min`/`max`/`avg`/`len`/`round`/`range` as variable names (use `winSum`/`total`/`cnt`).
+3. **❌ Assuming `<title>` always jumps above `<svg>` in `<card>`** → **✅** `<card>` preserves authored order when `<svg>` precedes `<title>`; `<title>` accepts `size="sm|md|lg|xl"` and `align`.
+4. **❌ Oversized `<svg>` viewBox with tiny text, or fixed light fill under `var(--ink)`** → **✅** Use `viewBox="0 0 660 H"` with `12–15` font sizes; use `color-mix(in srgb, <accent> 14%, var(--paper, #faf9f5))` so both light and dark modes stay legible.
+5. **❌ Arc paths crossing text, or mismatched arrow marker colors** → **✅** Place arc labels on the convex outer side with `>= 14` clearance; define a matching `<marker>` per edge color (local `#id`s are auto-scoped).
+6. **❌ Missing `viewBox` or disallowed SVG tags** → **✅** Positive numeric `viewBox` is required; no `<script>`, `<foreignObject>`, `<image>`, `<style>`, animation, or external URLs.
+7. **❌ Putting `wrap="nowrap"` on a flow row** → **✅** Leave default `wrap` so narrow screens reflow vertically and rotate right arrows downward; use `nowrap` only on local `icon-rail` or title+badge rows.
+8. **❌ Hand-overwriting the whole post or omitting `--base`** → **✅** Always follow the 4-step workflow below.
+
+## 4. Write, Check & Repair (`references/workflow.md`)
+
+```sh
+node .agents/skills/garden-compose/scripts/scan.mjs content/posts/post.md
+node .agents/skills/garden-compose/scripts/apply.mjs content/posts/post.md --at LINE --base HASH --file /tmp/replacement.md
+node .agents/skills/garden-compose/scripts/check.mjs content/posts/post.md
+```
+
+**Error-code quick fix**:
+- `compose-uncompiled`: Plain natural-language draft → keep `<intent>…</intent>` and add compiled Compose markup after it.
+- `compose-invalid`: Unknown tag or static attribute → follow the hint in the diagnostic message.
+- `compose-svg`: Missing positive `viewBox`, disallowed SVG tag/attr, or external URL → follow `references/svg-patterns.md`.
+- `compose-content`: Disallowed tag/style/event in `<markdown>` or `<html>` island → keep safe article content only.
+- `compose-dil` / `ui-expr`: Restricted expression syntax or reserved variable name (`sum`/`min`/`max`) → simplify expression and rename variable.
+- `ui-prop` / `ui-children` / `ui-bind`: Invalid Play prop/child/binding → inspect `references/static-play.md` or `npx --no-install garden ui schema`.
+
+## 5. Verification Boundaries
+
+Measure host widths and padding before blaming source length; body text inherits the actual article typography. Validate narrow widths, enlarged body text, and complete-theme light + dark modes (for interactive blocks / `<sandbox>`, also verify homepage Link entry, re-entry, history, and direct links). Report structure/parse, render, and browser geometry/interaction separately; missing evidence means unverified. Scripts use only the installed local engine — no downloads, default model calls, or full catalog dumps.

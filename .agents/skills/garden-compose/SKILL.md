@@ -3,19 +3,65 @@ name: garden-compose
 description: "将原文与一句效果或参考图，编译为 Garden Compose 内保真、可验证的说明布局；用于创作、微调及修复。"
 ---
 # Garden Compose
-只处理授权的文章/块；建议请求不写文件。不自动提交、发布、安装依赖或在文章任务中修改技能。
 
-## 短决策链：问题 → 约束 → 推荐路线 → 原文 → 验证
-1. 作者只需原文＋一句效果/参考图（或填写 `/garden` 插入的几行极简结构要点）＋可选不要什么；所有不编造事实、移动端适配、语法边界与开放组合规则均由本技能自行承担，不要求作者在围栏里写冗长规则提示词。分开事实、效果与修改范围；保留措辞、顺序、完整段落和资源，不补摘要、数据、因果。普通 Markdown 足够就不加组件。
-2. 选型必读 `references/visual-selection.md`。AI 内部先判断移动阅读任务（扫读/顺序/对照/空间关系），必读 `references/mobile-contract.md`，写桌面＋窄屏约束卡，再取**唯一推荐路线**；不是限定合法组件的白名单。只在事实关系、隐藏内容、阅读顺序等重大取舍不明时询问；其余按已记录默认收敛，不让作者填技术表单。
-3. 原文关键数值＋标签/单位用`metric`；独立解释类别用`equal-cards`，不造数值。标题＋徽标用`row align="center" justify="between" wrap="nowrap"`：justify管主轴、align管交叉轴，标题保留内容宽；nowrap仅约束局部，长标题仍须窄屏验收。按路线只读 `references/layout-recipes.md` 对应小节；陌生组合/参考图再读 `references/rendering-model.md`。需要新组合时读 `references/composition-patterns.md`，仍先建立共享容器。frame/tone/size是正交选择，不因微调换组件家族。
-4. 作者组件只用 `garden compose`；内部静态/语义/交互能力按需读 `references/static-play.md`。语义字段、图标、允许子项以 `npx --no-install garden ui schema` 为准，按需存到 `.garden`，不预读整本目录。Markdown/安全HTML岛保存完整块内容，自定义2D几何/透视/跨层轨迹示意图使用安全静态 `<svg viewBox="...">` 矢量岛；受限表达式不等于任意JS。
+只处理用户授权的文章/块；建议请求不写文件。不自动提交、推送、发布、安装依赖或在文章任务中修改技能。
 
-## 写入与验证
-1. 必读 `references/workflow.md`：scan，保存id/行号、完整围栏base hash与原文。首次插入意图块和已有块apply不同；未编译意图不是完成品。
-2. 先按 `references/rendering-model.md` 量宿主可用宽度与各层padding，再生成候选；不把主题/运行时挤压误诊成原文过长。正文默认继承文章动态字体/字号/行高；不缩字凑版。显式size只响应明确要求或真实层级。框读frames、颜色读colors；不要把场景框、内部边框和底色混为一谈。
-3. 属性级微调优先，但当前apply仍替换完整围栏：候选文件＋稳定id（没有才用scan行号）＋原完整base hash；冲突即重读，不绕过保护。不误伤邻块或改写intent原话。
-4. `scripts/check.mjs` 与 `garden check`保持原契约；有内部约束卡可另跑 `scripts/lint-layout.mjs`（workflow说明）。风险提示不等于语法错误；静态属性可能被丢弃，解析通过不等于生效。
-5. 所有新布局都默认承担移动端责任，不等作者指出手机问题。按mobile-contract先验最窄屏和放大正文，再在完整主题与真实CSS顺序下检查桌面、computed样式、几何及阅读密度；交互另测正常首页Link进入、返回再进、后退/前进与直接链接；sandbox不能以强刷或_top代替修复。静态构建自动验导出资源，也可用 `garden verify --rendered` 重跑，但它不证明浏览器导航。分别报告：结构/解析、渲染、浏览器几何/交互、独立AI生成试验。没有对应证据就写未验证。
+## 一、5 条铁律
 
-脚本仅使用已安装本地引擎，不下载包、不默认调用模型或导出全目录。缺依赖就报告；可复用维护经验只提出候选，不在文章任务里自行改技能。
+1. **原文保真**：保留作者措辞、顺序、完整段落和资源，不补摘要、数据、因果。普通 Markdown 足够就不加组件。
+2. **单一围栏入口**：作者只写 `garden compose` 围栏；不要求作者填技术表单或写冗长提示词。
+3. **默认承担移动端责任**：所有新布局先从最窄屏推导可持续结构（`references/mobile-contract.md`），不缩字凑版、不删字、不用硬 `nowrap` 挤爆手机。
+4. **唯一推荐默认，不是限定合法组件的白名单**：先选最贴合的路线；没有配方不是失败条件，按 `references/composition-patterns.md` 组合新形式。
+5. **以真实 schema 与工具结果为准**：语义字段、图标、允许子项以 `npx --no-install garden ui schema` 为准（按需存 `.garden`，不预读整本目录）；未做浏览器检查就写未验证。
+
+## 二、30 秒选型路由（按需只读对应 1 份 reference）
+
+选型先读 `references/visual-selection.md` 与 `references/mobile-contract.md`，再按内容关系选唯一路线：
+
+| 内容关系 / 需求 | 路线与结构 | 按需查阅 |
+|---|---|---|
+| 普通段落 / 列表 / 表格 | **保留普通 Markdown**（场景内列表用 `<markdown>` 岛） | — |
+| 独立类别并列卡片 | `equal-cards`：`<grid cols={N}>` + `<card border="subtle" background="transparent">` | `references/layout-recipes.md` |
+| 图标窄栏 + 多段正文 | `icon-rail`：`<stack>` 内重复 `<row wrap="nowrap"><icon/><group>…</group></row>` + `<divider/>` | `references/layout-recipes.md` |
+| 原文关键数值 + 单位 | `metric`（不造数值；无数值类别仍用 `equal-cards`） | `references/layout-recipes.md` |
+| 标题 + 右侧徽标 | `<row align="center" justify="between" wrap="nowrap"><title align="start">…</title><badge>…</badge></row>` | `references/layout-recipes.md` |
+| 顺序 / 分支 / 对比 / 时序 / 面板 | `flow-row`/`flow-stack`/`steps`/`fan`/`join`/`compare`/`lanes`/`tabs` | `references/composition-patterns.md` |
+| 2D 几何示意图（滑动窗口、内存指针、环形缓冲、弧线状态机、分支轨） | Compose 承载体例与标题 + 安全 `<svg viewBox="0 0 660 H">` 矢量岛 | `references/svg-patterns.md` |
+| 可调参数 / 数据图 / 响应式 `<svg>` / 独立小工具 | Play 模式（`caption:` + `---` + `{@body}` + 控件 / 图表 / 动态 `<svg>` / `<sandbox>`） | `references/static-play.md` |
+
+陌生组合或参考图再读 `references/rendering-model.md`；框与颜色分别按需读 `references/frames.md`、`references/colors.md`。`frame`、`tone`、`size` 是正交旋钮，微调时不换组件家族。
+
+## 三、弱模型最容易踩的 8 个坑（❌ → ✅）
+
+1. **❌ 写虚构静态属性**（`<stack direction="row">`、`bg="..."`、`space={2}`、`p={3}`）→ **✅ 静态未知属性会直接报错**；横排用 `<row>`，底色用 `background`/`backgroundColor`，间距用 `gap`，内边距用 `padding`。
+2. **❌ 在 Play 模式里用 `<grid>` 或把变量叫内置函数名** → **✅** Play 多栏用 `<columns>`（不是 `<grid>`）；状态/派生变量避开 `sum`/`min`/`max`/`avg`/`len`/`round`/`range`（改用 `winSum`/`total`/`cnt`）。
+3. **❌ `<card>` 里写 `<note>` 不给 `id` 或误以为 `<title>` 永远置顶** → **✅** `<card>` 内 `<svg>` 放 `<title>` 前会按原序渲染；`<title>` 支持 `size="sm|md|lg|xl"` 和 `align`；`<note>` 省略 `id` 时会自动兜底但有稳定交互时建议显式标 `id`。
+4. **❌ `<svg>` 大画布配小字，或浅色固定底配 `var(--ink)`** → **✅** 整宽图用 `viewBox="0 0 660 H"` + `font-size="12–15"`；面板填充用 `color-mix(in srgb, <色> 14%, var(--paper, #faf9f5))`，保证亮/暗模式均清晰可读。
+5. **❌ `<svg>` 弧线穿过文字，或绿线复用橙箭头** → **✅** 弧线标注放凸侧外缘且净距 `>= 14`；不同颜色连线配各自 `<marker>`（引擎自动隔离局部 `#id`）。
+6. **❌ `<svg>` 漏写 `viewBox` 或使用禁止标签** → **✅** 必填正数 `viewBox`；禁止 `<script>`、`<foreignObject>`、`<image>`、`<style>`、动画与外链 URL；所有引用仅限 `#local-id`。
+7. **❌ 给短流程 `row` 强加 `wrap="nowrap"`** → **✅** 流程保持默认 `wrap`（窄屏自动转纵排、右箭头自动转向下）；`wrap="nowrap"` 只用于局部 `icon-rail` 或标题+徽标行。
+8. **❌ 手工覆写整篇文章或漏传 `--base`** → **✅** 严格走下方 4 步工作流，保留原文与围栏外全部字节。
+
+## 四、写入、校验与排错（详见 `references/workflow.md`）
+
+```sh
+# 1. 扫描目标文章，取得行号/id、原完整围栏 base hash 与原文
+node .agents/skills/garden-compose/scripts/scan.mjs content/posts/post.md
+# 2. 将完整候选围栏写入临时文件（如 /tmp/replacement.md）
+# 3. 带原 base hash 单块写回（有稳定 id 用 --id ID 替代 --at LINE）
+node .agents/skills/garden-compose/scripts/apply.mjs content/posts/post.md --at LINE --base HASH --file /tmp/replacement.md
+# 4. 权威校验（可选：有内部约束卡时另跑 scripts/lint-layout.mjs）
+node .agents/skills/garden-compose/scripts/check.mjs content/posts/post.md
+```
+
+**高频错误码速查**：
+- `compose-uncompiled`：围栏里还是纯自然语言草稿 → 保留 `<intent>原文</intent>` 并在其后补全编译后的标签。
+- `compose-invalid`：未知静态标签或属性（如 `direction`/`bg`/`space`）→ 按报错提示换成合法标签/属性。
+- `compose-svg`：`<svg>` 缺正数 `viewBox`、含禁标签（`script`/`foreignObject`/`style`）或外链 URL → 按 `references/svg-patterns.md` 修正。
+- `compose-content`：`<markdown>`/`<html>` 岛含非法标签/属性/事件 → 移除脚本与未放行样式。
+- `compose-dil` / `ui-expr`：Play 语法或表达式越界（或变量撞名 `sum`/`min`/`max`）→ 只用受限表达式并重命名变量。
+- `ui-prop` / `ui-children` / `ui-bind`：Play 组件属性、子项或状态绑定不合法 → 查 `references/static-play.md` 或 `npx --no-install garden ui schema`。
+
+## 五、交付报告边界
+
+先测宿主可用宽度与各层 padding，不把主题挤压误诊为原文过长；正文默认继承文章字体/字号/行高。按 `references/mobile-contract.md` 验窄屏/放大正文及完整主题亮暗双色（交互与 `<sandbox>` 另验首页 Link 进入、返回再进、后退/前进与直接链接）。分别报告：结构/解析、渲染、浏览器几何/交互；缺少对应证据就写**未验证**。脚本仅使用本地已安装引擎，不下载包、不默认调用模型。
