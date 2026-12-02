@@ -73,7 +73,15 @@ test("every page in the static export names itself as canonical, with the traili
     }
     if ((html.match(/<link rel="alternate" type="application\/rss\+xml" href="[^"]*\/rss\.xml"/gu) ?? []).length !== 1) noFeed.push(file);
     const href = new URL(links[0]);
-    if (href.pathname !== pageAddress(file) || href.search || href.hash) wrong.push(`${file}: ${links[0]}`);
+    const address = pageAddress(file);
+    const columnArticle = file.startsWith(`columns${path.sep}`) && file !== `columns${path.sep}index.html`;
+    if (columnArticle) {
+      if (!href.pathname.startsWith("/blog/") || href.pathname === address || href.search || href.hash) {
+        wrong.push(`${file}: ${links[0]}`);
+      }
+      continue;
+    }
+    if (href.pathname !== address || href.search || href.hash) wrong.push(`${file}: ${links[0]}`);
   }
   assert.ok(checked > 5, `only ${checked} pages checked`);
   // The internal comparison page is left out as noindex, and names no canonical address.

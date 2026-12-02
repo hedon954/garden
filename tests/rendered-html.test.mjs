@@ -978,6 +978,35 @@ test("article and column article pages link the RSS feed in <head> next to their
   }
 });
 
+test("the blog page is the sole canonical and BlogPosting original", async () => {
+  const blog = await (await render("/blog/building-in-public/ship-with-evidence")).text();
+  const column = await (await render("/columns/building-in-public/ship-with-evidence")).text();
+  const blogHead = blog.slice(0, blog.indexOf("</head>"));
+  const columnHead = column.slice(0, column.indexOf("</head>"));
+  const canonical = (html) => [...html.matchAll(/<link rel="canonical" href="([^"]+)"/gu)].map((match) => match[1]);
+  const blogCanonical = canonical(blogHead);
+  const columnCanonical = canonical(columnHead);
+  assert.equal(blogCanonical.length, 1);
+  assert.equal(columnCanonical.length, 1);
+  assert.match(blogCanonical[0], /\/blog\/building-in-public\/ship-with-evidence\/?$/u);
+  assert.equal(columnCanonical[0], blogCanonical[0]);
+  const jsonLd = [...blog.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/gu)].map((match) => JSON.parse(match[1]));
+  const posting = jsonLd.find((item) => item["@type"] === "BlogPosting");
+  assert.equal(posting["@type"], "BlogPosting");
+  assert.equal(posting.headline, "03 · 带着证据发布");
+  assert.equal(posting.description, "“我改完了”不是完成，“用户可以确认它好了”才是。");
+  assert.equal(posting.datePublished, "2026-07-18");
+  assert.equal(posting.url, blogCanonical[0]);
+  const columnJson = [...column.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/gu)].map((match) => JSON.parse(match[1]));
+  assert.equal(columnJson.filter((item) => item["@type"] === "BlogPosting").length, 0);
+});
+
+test("pages omit the analytics script when NEXT_PUBLIC_ANALYTICS_DOMAIN is unset", async () => {
+  const html = await (await render("/")).text();
+  assert.doesNotMatch(html, /plausible\.io/u);
+  assert.doesNotMatch(html, /data-domain=/u);
+});
+
 test("the 404 page has exactly one robots meta (noindex); ordinary pages write none and keep Google's preview limits", async () => {
   const missing = await render("/no-such-page");
   assert.equal(missing.status, 404);

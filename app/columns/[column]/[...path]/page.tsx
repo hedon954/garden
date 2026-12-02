@@ -6,13 +6,12 @@ import {
   findColumnEntry,
   columnHref,
   columnEntryPath,
+  postHref,
 } from "../../../lib/content";
 import { postWithBody } from "../../../lib/content-body";
 import { PostReadingView } from "../../../components/PostReadingView";
-import {
-  absoluteUrl,
-  getSiteUrl,
-} from "../../../lib/site";
+import { articleCanonical } from "../../../../ui/garden/article-canonical.mjs";
+import { getSiteUrl } from "../../../lib/site";
 import { isStaticPlaceholder, STATIC_PLACEHOLDER, staticParams } from "../../../../ui/garden/static-params.mjs";
 import { columnStatusLabel, ui } from "../../../lib/i18n";
 
@@ -37,15 +36,16 @@ export async function generateMetadata({
   const entry = findColumnEntry(column, path.join("/"));
   if (!entry) return {};
   const baseUrl = await getSiteUrl();
-  const pathname = columnHref(entry);
+  const canonicalPath = postHref(entry);
+  const canonicalUrl = articleCanonical(entry.path, baseUrl);
   const title = stripColumnIndex(entry.title);
   return {
     title,
     description: entry.description,
-    alternates: { canonical: pathname, types: FEED_ALTERNATES },
+    alternates: { canonical: canonicalPath, types: FEED_ALTERNATES },
     openGraph: {
       type: "article",
-      url: absoluteUrl(pathname, baseUrl),
+      url: canonicalUrl,
       title,
       description: entry.description,
       publishedTime: new Date(entry.date).toISOString(),
@@ -83,7 +83,7 @@ export default async function ColumnEntryPage({
   const next = series[currentIndex + 1] ?? null;
   const baseUrl = await getSiteUrl();
   const pathname = columnHref(entry);
-  const canonicalUrl = absoluteUrl(pathname, baseUrl);
+  const canonicalUrl = articleCanonical(entry.path, baseUrl);
   const t = ui();
   const displayTitle = stripColumnIndex(entry.title);
 

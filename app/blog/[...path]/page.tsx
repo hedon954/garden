@@ -8,11 +8,11 @@ import {
 } from "../../lib/content";
 import { postWithBody } from "../../lib/content-body";
 import { PostReadingView } from "../../components/PostReadingView";
+import { BlogPostingJsonLd } from "../../components/BlogPostingJsonLd";
 import { adjacentByDate } from "../../../ui/garden/adjacent.mjs";
-import {
-  absoluteUrl,
-  getSiteUrl,
-} from "../../lib/site";
+import { articleCanonical } from "../../../ui/garden/article-canonical.mjs";
+import { getSiteUrl } from "../../lib/site";
+import { siteConfig } from "../../site.config";
 import { isStaticPlaceholder, STATIC_PLACEHOLDER, staticParams } from "../../../ui/garden/static-params.mjs";
 
 export function generateStaticParams() {
@@ -29,13 +29,14 @@ export async function generateMetadata({
   if (!post) return {};
   const baseUrl = await getSiteUrl();
   const pathname = postHref(post);
+  const canonicalUrl = articleCanonical(post.path, baseUrl);
   return {
     title: post.title,
     description: post.description,
     alternates: { canonical: pathname, types: FEED_ALTERNATES },
     openGraph: {
       type: "article",
-      url: absoluteUrl(pathname, baseUrl),
+      url: canonicalUrl,
       title: post.title,
       description: post.description,
       publishedTime: new Date(post.date).toISOString(),
@@ -68,17 +69,26 @@ export default async function PostPage({
   const post = postWithBody(found);
   const baseUrl = await getSiteUrl();
   const pathname = postHref(post);
-  const canonicalUrl = absoluteUrl(pathname, baseUrl);
+  const canonicalUrl = articleCanonical(post.path, baseUrl);
   const { prev, next } = adjacentByDate(posts, (item: { path: string }) => item.path === post.path);
 
   return (
-    <PostReadingView
-      post={post}
-      pathname={pathname}
-      canonicalUrl={canonicalUrl}
-      commentsSlug={post.path}
-      prev={prev ? { href: postHref(prev), title: prev.title } : null}
-      next={next ? { href: postHref(next), title: next.title } : null}
-    />
+    <>
+      <BlogPostingJsonLd
+        headline={post.title}
+        description={post.description}
+        datePublished={post.date}
+        author={siteConfig.author.name}
+        url={canonicalUrl}
+      />
+      <PostReadingView
+        post={post}
+        pathname={pathname}
+        canonicalUrl={canonicalUrl}
+        commentsSlug={post.path}
+        prev={prev ? { href: postHref(prev), title: prev.title } : null}
+        next={next ? { href: postHref(next), title: next.title } : null}
+      />
+    </>
   );
 }
