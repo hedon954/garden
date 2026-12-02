@@ -142,8 +142,10 @@ function parseAttrs(raw) {
     if(Object.hasOwn(attrs,name))fail(`属性 ${name} 重复。`);
     if(value?.startsWith("{")){
       const expr=value.slice(1,-1).trim();
-      if(!/^-?\d+$/u.test(expr))fail(`属性 ${name} 不支持表达式。`);
-      attrs[name]=expr;
+      if(expr==="true")attrs[name]=true;
+      else if(expr==="false")attrs[name]=false;
+      else if(/^-?\d+$/u.test(expr))attrs[name]=expr;
+      else fail(`属性 ${name} 不支持表达式。`);
     }else attrs[name]=value===undefined?true:unquote(value);
     offset=re.lastIndex;
   }
@@ -279,7 +281,7 @@ function titleNode(attrs, children) {
     type: "title",
     text: inlineText(children),
     align: enumAttr(attrs, "align", ALIGNS, ""),
-    tone: "plain",
+    tone: enumAttr(attrs, "tone", TONES, "plain"),
     size: enumAttr(attrs, "size", SIZES, ""),
   };
 }
@@ -293,24 +295,42 @@ function captionNode(attrs, children) {
   };
 }
 
+function autoNoteId(card, note) {
+  const seed = `${card.title || ""}|${note.text || ""}`;
+  let hash = 2166136261;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash ^= seed.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `n${(hash >>> 0).toString(16).padStart(8, "0")}`;
+}
+
 function finishBox(attrs, children, frame) {
   const note = children.find((child) => child.type === "note");
   const card = boxNode(attrs, children, frame);
-  if (!note || !card.id) return card;
+  if (!note) return card;
+  const noteId = card.id || autoNoteId(card, note);
+  const cardWithId = card.id ? card : { ...card, id: noteId };
   return {
     type: "stack",
     gap: 0,
     align: "",
     justify: "",
     wrap: "",
-    children: [card, { type: "notes", items: [{ for: card.id, text: note.text, title: "" }] }],
+    children: [cardWithId, { type: "notes", items: [{ for: noteId, text: note.text, title: "" }] }],
   };
 }
 
 function boxNode(attrs, children, frame) {
-  const title = children.find((child) => child.type === "title");
-  const badge = children.find((child) => child.type === "badge");
-  // Keep title/badge as face props for disclosure + legacy; also leave non-title children free.
+  // Only hoist leading title/badge before body blocks so <card><svg/><title/></card> keeps authored order.
+  let title = null;
+  let badge = null;
+  for (const child of children) {
+    if (child.type === "note") continue;
+    if (child.type === "title" && !title) { title = child; continue; }
+    if (child.type === "badge" && !badge) { badge = child; continue; }
+    break;
+  }
   const rest = children.filter((child) => child !== title && child !== badge && child.type !== "note");
   const tokens = tokenBag(attrs, { align: frame === "pill" ? "center" : "" });
   return {
@@ -320,9 +340,9 @@ function boxNode(attrs, children, frame) {
     tone: enumAttr(attrs, "tone", TONES, "plain"),
     mark: attrs.mark === "shield" ? "shield" : "",
     title: title?.text || "",
-    titleStyle: title ? { color: title.color, backgroundColor: title.backgroundColor } : null,
+    titleStyle: title ? { color: title.color, backgroundColor: title.backgroundColor, size: title.size || "", align: title.align || "", tone: title.tone || "plain" } : null,
     text: "",
-    badge: badge ? { text: badge.text, tone: badge.tone || "accent", color: badge.color, backgroundColor: badge.backgroundColor } : null,
+    badge: badge ? { text: badge.text, tone: badge.tone || "accent", size: badge.size || "", color: badge.color, backgroundColor: badge.backgroundColor } : null,
     kpi: null,
     children: rest,
     ...tokens,
@@ -336,6 +356,11 @@ function layoutNode(name, attrs, children, defaults = {}) {
     children,
     ...tokens,
   };
+  if (name === "columns" && attrs.min != null && attrs.min !== true && attrs.min !== "") {
+    const min = Number(attrs.min);
+    if (!Number.isFinite(min) || min < 80 || min > 600) fail("columns 的 min 只能是 80 到 600 的像素值。");
+    node.min = Math.round(min);
+  }
   if (name === "grid") {
     const cols = attrs.cols != null ? Number(attrs.cols) : attrs.columns != null ? Number(attrs.columns) : 2;
     if (!Number.isInteger(cols) || cols < 1 || cols > 6) fail("grid 的 cols 只能是 1 到 6。");
@@ -683,7 +708,108 @@ function voidNode(tag) {
 }
 
 const COLOR_TAGS = new Set(["box", "card", "row", "stack", "columns", "grid", "grid-item", "pill", "band", "group", "field", "header", "footer", "figure", "title", "text", "caption", "label", "prose", "badge", "kpi", "stat", "list", "table", "tr", "th", "td", "thead", "tbody"]);
+const TOKEN_ATTRS = ["padding", "gap", "radius", "background", "size", "align", "justify", "border", "wrap"];
+const COLOR_ATTRS = ["color", "backgroundColor"];
+
+export const STATIC_TAG_ATTRS = Object.freeze({
+  stack: [...TOKEN_ATTRS, ...COLOR_ATTRS],
+  row: [...TOKEN_ATTRS, ...COLOR_ATTRS],
+  columns: [...TOKEN_ATTRS, ...COLOR_ATTRS, "min"],
+  grid: [...TOKEN_ATTRS, ...COLOR_ATTRS, "cols", "columns"],
+  "grid-item": [...TOKEN_ATTRS, ...COLOR_ATTRS, "span"],
+  group: [...TOKEN_ATTRS, ...COLOR_ATTRS],
+  field: [...TOKEN_ATTRS, ...COLOR_ATTRS],
+  header: [...TOKEN_ATTRS, ...COLOR_ATTRS],
+  footer: [...TOKEN_ATTRS, ...COLOR_ATTRS],
+  prose: [...TOKEN_ATTRS, ...COLOR_ATTRS],
+  figure: [...TOKEN_ATTRS, ...COLOR_ATTRS, "frame"],
+  card: [...TOKEN_ATTRS, ...COLOR_ATTRS, "id", "frame", "tone", "mark"],
+  box: [...TOKEN_ATTRS, ...COLOR_ATTRS, "id", "frame", "tone", "mark"],
+  pill: [...TOKEN_ATTRS, ...COLOR_ATTRS, "id", "frame", "tone", "mark"],
+  band: [...TOKEN_ATTRS, ...COLOR_ATTRS, "id", "frame", "tone", "mark"],
+  title: ["align", "size", "tone", ...COLOR_ATTRS],
+  text: ["align", "size", "tone", ...COLOR_ATTRS],
+  note: ["align", "size", "tone"],
+  actor: ["align", "size", "tone"],
+  caption: ["align", "size", ...COLOR_ATTRS],
+  label: ["align", "size", ...COLOR_ATTRS],
+  badge: ["tone", "size", ...COLOR_ATTRS],
+  callout: ["tone"],
+  join: [],
+  lanes: [],
+  message: ["from", "to", "tone"],
+  steps: ["dir", "direction"],
+  step: ["id", "tone"],
+  compare: [],
+  item: ["verdict", "tone"],
+  tabs: [],
+  tab: ["title", "active"],
+  list: ["ordered", "type", ...COLOR_ATTRS],
+  "list-item": [],
+  table: [...COLOR_ATTRS],
+  thead: [...COLOR_ATTRS],
+  tbody: [...COLOR_ATTRS],
+  tr: [...COLOR_ATTRS],
+  th: ["align", ...COLOR_ATTRS],
+  td: ["align", ...COLOR_ATTRS],
+  code: ["language", "lang"],
+  pre: ["language", "lang"],
+  kbd: [],
+  link: ["href"],
+  option: ["value", "selected"],
+  markdown: [],
+  html: [],
+  arrow: ["dir", "direction"],
+  fan: ["n", "count"],
+  divider: [],
+  separator: [],
+  spacer: ["size", "gap"],
+  kpi: ["value", "unit", "label", ...COLOR_ATTRS],
+  stat: ["value", "unit", "label", ...COLOR_ATTRS],
+  icon: ["name", "size", "inline"],
+  image: ["src", "alt", "size"],
+  avatar: ["label", "name", "size"],
+  progress: ["value", "max", "label"],
+  meter: ["value", "max", "label"],
+  checkbox: ["checked", "label", "disabled"],
+  radio: ["checked", "label", "disabled"],
+  toggle: ["checked", "on", "label"],
+  switch: ["checked", "on", "label"],
+  input: ["value", "placeholder", "label"],
+  textarea: ["value", "placeholder", "label"],
+  select: ["value", "label", "options"],
+  button: ["label", "value", "tone", "size"],
+  slider: ["value", "min", "max", "label", "unit"],
+  empty: ["label", "text"],
+});
+
+const ATTR_HINTS = {
+  bg: "请使用 background（主题面）或 backgroundColor（字面颜色）",
+  space: "请使用 gap（0–4）",
+  p: "请使用 padding（0–4）",
+  pad: "请使用 padding（0–4）",
+  col: "请使用 cols（1–6）",
+  shadow: "Compose 不支持自定义阴影属性",
+  weight: "加粗请使用正文 **加粗** 或 <title>",
+};
+
+function validateStaticAttrs(tag) {
+  const { name, attrs } = tag;
+  if (FEATURE_TAGS.has(name) || FEATURE_PARTS.has(name) || name === "svg" || name === "intent") return;
+  const list = STATIC_TAG_ATTRS[name];
+  if (!list) return;
+  const allowed = new Set(list);
+  for (const attr of Object.keys(attrs)) {
+    if (allowed.has(attr)) continue;
+    if (name === "stack" && attr === "direction") fail("<stack> 不支持属性 direction；横向排列请使用 <row>。");
+    const hint = ATTR_HINTS[attr];
+    if (hint) fail(`<${name}> 不支持属性 ${attr}；${hint}。`);
+    fail(`<${name}> 不支持属性 ${attr}${list.length ? `（支持：${list.join("、")}）` : "（该标签不接受属性）"}。`);
+  }
+}
+
 function withColors(node, tag) {
+  validateStaticAttrs(tag);
   for (const key of ["color", "backgroundColor"]) {
     if (tag.attrs[key] === undefined) continue;
     if (!COLOR_TAGS.has(tag.name)) fail(`${tag.name} 不支持 ${key}。`);

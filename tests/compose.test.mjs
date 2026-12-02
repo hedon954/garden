@@ -147,10 +147,10 @@ test("the host renders each compose fence as static HTML", () => {
 
 test("the handbook intelligent-ui page documents static, Play, sandbox, and all 21 figures with valid Compose fences", () => {
   const markdown = fs.readFileSync(path.join(root, "docs/handbook/components/intelligent-ui.md"), "utf8");
-  assert.match(markdown, /## 一、基本原理/);
-  assert.match(markdown, /## 二、使用方式/);
-  assert.match(markdown, /## 三、常用图示/);
-  assert.match(markdown, /唯一的结构化内容与交互组件入口/);
+  assert.match(markdown, /## 写文章时你会用到什么/);
+  assert.match(markdown, /## 一、常见写法与页面真实效果/);
+  assert.match(markdown, /## 二、21 种常用图示速查/);
+  assert.match(markdown, /## 三、在线演练场/);
   assert.match(markdown, /\/garden\/components\/diagrams\//);
   const fences = scanFences(markdown).map((fence) => classifyFence(fence)).filter((item) => item.kind === "garden");
   assert.ok(fences.length >= 4);

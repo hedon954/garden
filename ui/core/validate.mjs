@@ -554,6 +554,12 @@ export function checkUiBlock(body, options = {}) {
             add("ui-prop", bodyLine(node.l), "<Diagram> 只支持 graph、flowchart 和 stateDiagram");
           }
           break;
+        case "Svg":
+          if (node.p.source?.k === "expr" && typeof values.source === "string") {
+            try { renderSvgContent(values.source); }
+            catch (error) { add("compose-svg", bodyLine(node.l), error.message); }
+          }
+          break;
         case "Sandbox": {
           for (const kind of ["html", "css", "js"]) {
             const text = values[kind];

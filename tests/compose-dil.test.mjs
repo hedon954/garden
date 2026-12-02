@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { dilToUiSource, looksLikeDilPlay, looksLikePlayCompose, parsePlayCompose } from "../ui/compose/dil.mjs";
 import { compileUiBlock } from "../ui/core/compile.mjs";
+import { renderStatic } from "../ui/core/static.mjs";
 
 test("detects DIL without stealing static scenes", () => {
   assert.equal(looksLikeDilPlay("{@body const [n, setN] = DIL.useState(1)}\n<slider value={n} onChange={setN} />"), true);
@@ -116,4 +117,45 @@ test("DIL lowering preserves literal code braces, markup and Math text", () => {
   const dynamic = dilToUiSource({ id: "template-code", props: {caption:"Templates retain content"}, body: `<code lang="html" code={${template}} />` });
   assert.ok(dynamic.source.includes(template.replace('Math.round(2.2)', 'round(2.2)')), dynamic.source);
   assert.equal(compileUiBlock(dynamic.source).check.ok, true);
+});
+
+test("multi-branch {#if}/{:else if}/{:else} renders strictly one branch", () => {
+  const make = (x) => {
+    const block = parsePlayCompose(
+      { id: "branch" },
+      `caption: tier\n---\n{@body const x = ${x}}\n{#if x < 10}\nLOW\n{:else if x < 20}\nMID\n{:else}\nHIGH\n{/if}`,
+    );
+    const { check, payload } = compileUiBlock(block.uiSource);
+    assert.equal(check.ok, true, JSON.stringify(check.diagnostics));
+    return renderStatic(payload, "html");
+  };
+  const low = make(5);
+  assert.match(low, /LOW/); assert.doesNotMatch(low, /MID|HIGH/);
+  const mid = make(15);
+  assert.match(mid, /MID/); assert.doesNotMatch(mid, /LOW|HIGH/);
+  const high = make(25);
+  assert.match(high, /HIGH/); assert.doesNotMatch(high, /LOW|MID/);
+});
+
+test("single {@body} block parses multiple useState and derived const declarations with parenthesized expressions", () => {
+  const block = parsePlayCompose(
+    { id: "multi-body" },
+    [
+      "caption: multi-stmt",
+      "---",
+      "{@body",
+      "  const [left, setLeft] = DIL.useState(1);",
+      "  const doubled = (left + 1) * 2;",
+      "  const label = left === 0 ? 'zero' : (left === 1 ? 'one' : 'many');",
+      "}",
+      `<slider label="L" value={left} onChange={setLeft} min={0} max={3} />`,
+      `<stat label="val" value={doubled} hint={label} />`,
+    ].join("\n"),
+  );
+  assert.ok(block.uiSource, "should lower multi-statement {@body}");
+  const { check, payload } = compileUiBlock(block.uiSource);
+  assert.equal(check.ok, true, JSON.stringify(check.diagnostics));
+  const html = renderStatic(payload, "html");
+  assert.match(html, /4/);
+  assert.match(html, /one/);
 });

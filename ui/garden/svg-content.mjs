@@ -2,17 +2,18 @@
 import { parseFragment } from 'parse5';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const TEXT_TAGS = new Set(['text', 'tspan', 'title', 'desc']);
-const HREF_TAGS = new Set(['use', 'linearGradient', 'radialGradient', 'pattern']);
-const URL_REF_ATTRS = new Set(['fill', 'stroke', 'clip-path', 'marker-start', 'marker-mid', 'marker-end']);
+const XLINK_NS = 'http://www.w3.org/1999/xlink';
+const TEXT_TAGS = new Set(['text', 'tspan', 'textPath', 'title', 'desc']);
+const HREF_TAGS = new Set(['use', 'linearGradient', 'radialGradient', 'pattern', 'textPath']);
+const URL_REF_ATTRS = new Set(['fill', 'stroke', 'clip-path', 'mask', 'marker-start', 'marker-mid', 'marker-end']);
 const LOCAL_ID_RE = /^[A-Za-z_][\w-]*$/u;
 const LOCAL_HREF_RE = /^#([A-Za-z_][\w-]*)$/u;
 const CSS_FUNCS = new Set(['rgb', 'rgba', 'hsl', 'hsla', 'oklch', 'oklab', 'lab', 'lch', 'color', 'color-mix', 'var', 'calc', 'translate', 'translatex', 'translatey', 'scale', 'scalex', 'scaley', 'rotate', 'skewx', 'skewy', 'matrix']);
 const VOID_SVG_TAGS = new Set(['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'stop', 'use']);
 
 export const SVG_TAGS = new Set([
-  'svg', 'g', 'defs', 'title', 'desc', 'path', 'rect', 'circle', 'ellipse',
-  'line', 'polyline', 'polygon', 'text', 'tspan', 'marker', 'clipPath',
+  'svg', 'g', 'defs', 'symbol', 'title', 'desc', 'path', 'rect', 'circle', 'ellipse',
+  'line', 'polyline', 'polygon', 'text', 'tspan', 'textPath', 'marker', 'clipPath', 'mask',
   'linearGradient', 'radialGradient', 'stop', 'pattern', 'use',
 ]);
 
@@ -25,9 +26,10 @@ export const SVG_ATTRIBUTES = new Set([
   'opacity', 'color', 'vector-effect', 'paint-order', 'shape-rendering', 'visibility', 'display', 'style',
   'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'word-spacing',
   'text-anchor', 'dominant-baseline', 'alignment-baseline', 'baseline-shift', 'text-decoration',
-  'text-rendering', 'direction', 'writing-mode',
+  'text-rendering', 'direction', 'writing-mode', 'startOffset', 'method', 'spacing', 'side',
   'marker-start', 'marker-mid', 'marker-end', 'markerWidth', 'markerHeight', 'markerUnits',
   'refX', 'refY', 'orient', 'clip-path', 'clip-rule', 'clipPathUnits',
+  'mask', 'maskUnits', 'maskContentUnits',
   'gradientUnits', 'gradientTransform', 'spreadMethod', 'offset', 'stop-color', 'stop-opacity',
   'fx', 'fy', 'fr', 'patternUnits', 'patternContentUnits', 'patternTransform', 'href',
 ]);
@@ -38,7 +40,7 @@ export const SVG_CSS_PROPERTIES = new Set([
   'stop-opacity', 'stroke', 'stroke-dasharray', 'stroke-dashoffset', 'stroke-linecap',
   'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity', 'stroke-width', 'text-anchor',
   'text-decoration', 'transform', 'transform-origin', 'vector-effect', 'visibility',
-  'clip-path', 'marker-start', 'marker-mid', 'marker-end',
+  'clip-path', 'mask', 'marker-start', 'marker-mid', 'marker-end',
 ]);
 
 export class SvgContentError extends Error {
@@ -158,16 +160,26 @@ function sanitizeNode(node, depth, prefix) {
   }
 
   const attrs = [];
+  const seenAttr = new Set();
   let hasViewBox = false;
   for (const attr of node.attrs ?? []) {
-    const name = attr.name;
+    const rawName = attr.prefix ? `${attr.prefix}:${attr.name}` : attr.name;
+    let value = String(attr.value ?? '');
+    // Tolerate harmless SVG 1.1 boilerplate emitted by LLMs (still strictly stripped/validated).
+    if (rawName === 'version' && tag === 'svg') continue;
+    if (rawName === 'xmlns:xlink' && tag === 'svg') {
+      if (value.trim() !== XLINK_NS) fail('SVG xmlns:xlink 只能为标准 XLink 命名空间。');
+      continue;
+    }
+    if (rawName === 'class') continue;
+    const name = rawName === 'xlink:href' ? 'href' : rawName;
+    if (seenAttr.has(name)) continue;
     const isAria = /^aria-[a-z0-9-]+$/u.test(name);
     if (!SVG_ATTRIBUTES.has(name) && !isAria) {
-      fail(`SVG <${tag}> 不支持属性 ${name}（事件处理器与外部引用不可用）。`);
+      fail(`SVG <${tag}> 不支持属性 ${rawName}（事件处理器与外部引用不可用）。`);
     }
-    let value = String(attr.value ?? '');
     if (name === 'viewBox') {
-      if (tag !== 'svg' && tag !== 'marker' && tag !== 'pattern') fail(`SVG <${tag}> 不支持 viewBox。`);
+      if (tag !== 'svg' && tag !== 'marker' && tag !== 'pattern' && tag !== 'symbol') fail(`SVG <${tag}> 不支持 viewBox。`);
       value = validateViewBox(value);
       if (tag === 'svg') hasViewBox = true;
     } else if (name === 'id') {
@@ -186,6 +198,7 @@ function sanitizeNode(node, depth, prefix) {
     } else {
       value = validateAndScopeUrlRefs(value, prefix, name);
     }
+    seenAttr.add(name);
     attrs.push([name, value]);
   }
 

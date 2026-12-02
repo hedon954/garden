@@ -9,7 +9,7 @@
  */
 
 import { parse as parseYaml, stringify } from "yaml";
-import { parseExpressionAt, tokenizer } from "acorn";
+import { parse as parseJs, parseExpressionAt, tokenizer } from "acorn";
 import { CATALOG_TAGS } from "./markup.mjs";
 import { COMPONENTS } from "../core/catalog.mjs";
 import { mapNativeScenes } from "./scenes.mjs";
@@ -205,6 +205,48 @@ function extractBodyBlocks(source) {
   return blocks;
 }
 
+function parseBodyBlockStatements(raw, state, lets, errors) {
+  let program;
+  try {
+    program = parseJs(raw, { ecmaVersion: "latest" });
+  } catch {
+    errors.push(`不支持的 {@body}：${raw.slice(0, 80)}`);
+    return;
+  }
+  for (const stmt of program.body) {
+    if (stmt.type === "EmptyStatement") continue;
+    if (stmt.type !== "VariableDeclaration" || (stmt.kind !== "const" && stmt.kind !== "let")) {
+      errors.push(`不支持的 {@body}：${raw.slice(stmt.start, stmt.end).slice(0, 80)}`);
+      continue;
+    }
+    for (const decl of stmt.declarations) {
+      const init = decl.init;
+      if (
+        decl.id.type === "ArrayPattern" &&
+        decl.id.elements.length >= 1 &&
+        decl.id.elements[0]?.type === "Identifier" &&
+        init?.type === "CallExpression" &&
+        init.callee.type === "MemberExpression" &&
+        !init.callee.computed &&
+        init.callee.object.type === "Identifier" &&
+        init.callee.object.name === "DIL" &&
+        init.callee.property.type === "Identifier" &&
+        init.callee.property.name === "useState" &&
+        init.arguments.length >= 1
+      ) {
+        const arg0 = init.arguments[0];
+        state[decl.id.elements[0].name] = rewriteExpr(raw.slice(arg0.start, arg0.end));
+        continue;
+      }
+      if (decl.id.type === "Identifier" && init) {
+        lets.push({ name: decl.id.name, expr: rewriteExpr(raw.slice(init.start, init.end)) });
+        continue;
+      }
+      errors.push(`不支持的 {@body}：${raw.slice(decl.start, decl.end).slice(0, 80)}`);
+    }
+  }
+}
+
 function parseBodies(source) {
   const state = {};
   const lets = [];
@@ -217,28 +259,7 @@ function parseBodies(source) {
       replacements.push(match.full);
       continue;
     }
-    const raw = match.raw.trim().replace(/;?\s*$/u, "");
-    const useState =
-      /^const\s*\[\s*([A-Za-z_]\w*)\s*,\s*([A-Za-z_]\w*)\s*\]\s*=\s*DIL\.useState\(([\s\S]+)\)$/u.exec(raw) ||
-      /^let\s*\[\s*([A-Za-z_]\w*)\s*,\s*([A-Za-z_]\w*)\s*\]\s*=\s*DIL\.useState\(([\s\S]+)\)$/u.exec(raw);
-    if (useState) {
-      const name = useState[1];
-      let initSrc = useState[3].trim();
-      const withKey = /^([\s\S]+?)\s*,\s*\{[\s\S]*\}\s*$/u.exec(initSrc);
-      if (withKey) initSrc = withKey[1].trim();
-      state[name] = rewriteExpr(initSrc);
-      replacements.push(match.full);
-      continue;
-    }
-    const simple =
-      /^const\s+([A-Za-z_]\w*)\s*=\s*([\s\S]+)$/u.exec(raw) ||
-      /^let\s+([A-Za-z_]\w*)\s*=\s*([\s\S]+)$/u.exec(raw);
-    if (simple) {
-      lets.push({ name: simple[1], expr: rewriteExpr(simple[2]) });
-      replacements.push(match.full);
-      continue;
-    }
-    errors.push(`不支持的 {@body}：${raw.slice(0, 80)}`);
+    parseBodyBlockStatements(match.raw.trim(), state, lets, errors);
     replacements.push(match.full);
   }
   for (const chunk of replacements) cleaned = cleaned.replace(chunk, "");
@@ -293,13 +314,17 @@ function expandControl(source) {
       conditions[conditions.length - 1].end = inner.length;
 
       const parts = [];
-      const firstCond = rewriteExpr(cond);
+      const priorConds = [];
       for (const piece of conditions) {
         const body = inner.slice(piece.start, piece.end);
+        const negated = priorConds.map((prev) => `!(${prev})`);
         if (piece.cond == null) {
-          parts.push(`<If test={!(${firstCond})}>${wrapFlowBody(body)}</If>`);
+          const guard = negated.length ? negated.join(" && ") : "false";
+          parts.push(`<If test={${guard}}>${wrapFlowBody(body)}</If>`);
         } else {
-          parts.push(`<If test={${piece.cond}}>${wrapFlowBody(body)}</If>`);
+          const guard = negated.length ? `${negated.join(" && ")} && (${piece.cond})` : piece.cond;
+          parts.push(`<If test={${guard}}>${wrapFlowBody(body)}</If>`);
+          priorConds.push(piece.cond);
         }
       }
       return parts.join("\n");
@@ -425,24 +450,89 @@ function buildUiSource(headerProps, children) {
   };
 }
 
+function svgIslandSourceExpr(source) {
+  const src = String(source ?? "");
+  let tpl = "";
+  let pos = 0;
+  let inTag = false;
+  let quote = "";
+  let hasExpr = false;
+  let rawBefore = "";
+
+  const pushLiteral = (ch) => {
+    rawBefore += ch;
+    if (ch === "\\" || ch === "`") tpl += `\\${ch}`;
+    else if (ch === "$" && src[pos + 1] === "{") tpl += "\\$";
+    else tpl += ch;
+  };
+
+  while (pos < src.length) {
+    if (!inTag && src.startsWith("<!--", pos)) {
+      const end = src.indexOf("-->", pos + 4);
+      const stop = end < 0 ? src.length : end + 3;
+      while (pos < stop) { pushLiteral(src[pos]); pos += 1; }
+      continue;
+    }
+    const ch = src[pos];
+    if (ch === "{") {
+      let depth = 0;
+      let closing;
+      try {
+        for (const token of tokenizer(src.slice(pos), { ecmaVersion: "latest" })) {
+          if (token.type.label === "{" || token.type.label === "${") depth += 1;
+          if (token.type.label === "}" && --depth === 0) {
+            closing = pos + token.start;
+            break;
+          }
+        }
+      } catch { /* fall through to literal brace */ }
+      if (closing !== undefined) {
+        const expr = rewriteExpr(src.slice(pos + 1, closing));
+        if (expr) {
+          hasExpr = true;
+          if (inTag && !quote && /=\s*$/u.test(rawBefore)) {
+            tpl += `"\${${expr}}"`;
+          } else {
+            tpl += `\${${expr}}`;
+          }
+          rawBefore = "";
+          pos = closing + 1;
+          continue;
+        }
+      }
+    }
+    if (inTag) {
+      if (quote) { if (ch === quote) quote = ""; }
+      else if (ch === '"' || ch === "'") quote = ch;
+      else if (ch === ">") inTag = false;
+    } else if (ch === "<") {
+      inTag = true;
+      quote = "";
+    }
+    pushLiteral(ch);
+    pos += 1;
+  }
+  return hasExpr ? `\`${tpl}\`` : JSON.stringify(src);
+}
+
 /** Lower a DIL play body to the `ui` fence source compileUiBlock expects. */
 export function dilToUiSource({ id, props = {}, body = "" }) {
   const { tree } = splitHeader(String(body ?? ""));
   const headerProps = { ...props, id: id || props.id || "compose-play" };
   const islands = [];
-  let masked = tree.replace(/<(markdown|html)>([\s\S]*?)<\/\1>/giu, (_whole, _tag, source) => {
+  let masked = tree.replace(/<(markdown|html)\s*>([\s\S]*?)<\/\1\s*>/giu, (_whole, _tag, source) => {
     const token = `GARDENCONTENTISLAND${islands.length}END`;
-    islands.push({ token, source, component: "Content" });
+    islands.push({ token, expr: JSON.stringify(source), component: "Content" });
     return token;
   });
   masked = replaceSvgIslands(masked, (source) => {
     const token = `GARDENCONTENTISLAND${islands.length}END`;
-    islands.push({ token, source, component: "Svg" });
+    islands.push({ token, expr: svgIslandSourceExpr(source), component: "Svg" });
     return token;
   });
   masked = mapNativeScenes(masked, source => {
     const token = `GARDENCONTENTISLAND${islands.length}END`;
-    islands.push({token, source, component:"Scene"});
+    islands.push({ token, expr: JSON.stringify(source), component: "Scene" });
     return token;
   });
   const { state, lets, errors, rest } = parseBodies(masked);
@@ -452,7 +542,7 @@ export function dilToUiSource({ id, props = {}, body = "" }) {
   const children = [emitDecls(state, lets), rewriteTags(expandControl(rest))]
     .filter((part) => String(part).trim())
     .join("\n\n");
-  const restored = islands.reduce((value, island) => value.replace(island.token, `<${island.component} source={${JSON.stringify(island.source)}} />`), children);
+  const restored = islands.reduce((value, island) => value.replace(island.token, `<${island.component} source={${island.expr}} />`), children);
   return buildUiSource(headerProps, restored);
 }
 

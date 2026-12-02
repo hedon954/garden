@@ -20,9 +20,36 @@ test('real normalized icon rail and Markdown body reach lint without source rewr
  const parsed=parseCompose('<figure frame="none"><stack><row wrap="nowrap"><icon name="users"/><group><title>标题</title><markdown>- 原文甲\n- 原文乙</markdown></group></row></stack></figure>');
  assert.equal(parsed.ok,true,parsed.error?.message); assert.equal(inspectLayout(parsed.doc,{...card,outerFrame:'none'}).ok,true);
 });
-test('ignored static attributes remain an explicit engine gap, not fabricated diagnostics',()=>{
- const parsed=parseCompose('<stack direction="row"><text>甲</text></stack>');assert.equal(parsed.ok,true);assert.equal(parsed.doc.nodes[0].type,'stack');
- const report=inspectLayout(parsed.doc,{...card,layout:'flow-stack'});assert.ok(report.coverage.notChecked.includes('unknown source attributes'));
+test('unknown static attributes are rejected by parser instead of silently dropped',()=>{
+ const parsed=parseCompose('<stack direction="row"><text>甲</text></stack>');
+ assert.equal(parsed.ok,false);
+ assert.equal(parsed.error?.code,'compose-invalid');
+ const badBg=parseCompose('<card bg="subtle"><text>甲</text></card>');
+ assert.equal(badBg.ok,false);
+ assert.equal(badBg.error?.code,'compose-invalid');
+ const boolAttrs=parseCompose('<card border={false}><row wrap={false}><text>甲</text></row></card>');
+ assert.equal(boolAttrs.ok,true,boolAttrs.error?.message);
+ const colsMin=parseCompose('<columns gap={3} min={220}><card><text>A</text></card></columns>');
+ assert.equal(colsMin.ok,true,colsMin.error?.message);
+ assert.equal(colsMin.doc.nodes[0].min,220);
+});
+
+test('card preserves authored order after visual blocks, keeps title size/align, and retains notes without explicit id',()=>{
+ const ordered=parseCompose('<card><svg viewBox="0 0 40 20"><rect x="0" y="0" width="40" height="20"/></svg><title size="xl" align="center">标题</title><text>正文</text></card>');
+ assert.equal(ordered.ok,true,ordered.error?.message);
+ const cardNode=ordered.doc.nodes[0];
+ assert.equal(cardNode.title,'');
+ assert.deepEqual(cardNode.children.map(c=>c.type),['svg','title','text']);
+ const leading=parseCompose('<card><title size="xl" align="center">主标题</title><text>正文</text></card>');
+ assert.equal(leading.ok,true,leading.error?.message);
+ assert.equal(leading.doc.nodes[0].title,'主标题');
+ assert.equal(leading.doc.nodes[0].titleStyle?.size,'xl');
+ assert.equal(leading.doc.nodes[0].titleStyle?.align,'center');
+ const noteNoId=parseCompose('<card><title>步骤</title><note>自动保留说明</note></card>');
+ assert.equal(noteNoId.ok,true,noteNoId.error?.message);
+ assert.equal(noteNoId.doc.nodes[0].type,'stack');
+ assert.equal(noteNoId.doc.nodes[0].children[1].type,'notes');
+ assert.equal(noteNoId.doc.nodes[0].children[1].items[0].text,'自动保留说明');
 });
 
 test('parser-default md icon is not mislabeled as an authored size override',()=>{

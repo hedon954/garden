@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { parseCompose, renderCompose, composeText } from "../ui/compose/index.mjs";
 import { dilToUiSource, looksLikeDilPlay } from "../ui/compose/dil.mjs";
 import { renderSvgContent, SvgContentError } from "../ui/garden/svg-content.mjs";
-import { compileUiBlock } from "../ui/core/index.mjs";
+import { compileUiBlock, renderStatic } from "../ui/core/index.mjs";
 
 test("static compose parses, renders, scopes local ids, and extracts text from <svg> islands", () => {
   const source = `
@@ -110,4 +110,54 @@ test("play compose lowers <svg> islands through the same validator", () => {
   const { check: unsafeCheck } = compileUiBlock(unsafeLowered.source);
   assert.equal(unsafeCheck.ok, false);
   assert.equal(unsafeCheck.diagnostics.some((d) => d.code === "compose-svg"), true);
+});
+
+test("<svg> supports mask/symbol/textPath and normalizes harmless SVG 1.1 xlink:href & boilerplate", () => {
+  const svg = `<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 100" class="diagram">
+    <defs>
+      <symbol id="dot" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="currentColor"/></symbol>
+      <mask id="m"><rect x="0" y="0" width="200" height="100" fill="white"/></mask>
+      <path id="arc" d="M 20 80 Q 100 10 180 80"/>
+    </defs>
+    <use xlink:href="#dot" x="10" y="10" width="10" height="10"/>
+    <rect x="0" y="0" width="200" height="100" mask="url(#m)" class="box"/>
+    <text><textPath href="#arc" startOffset="50%" text-anchor="middle">curved label</textPath></text>
+  </svg>`;
+  const out = renderSvgContent(svg, { scope: "s1" });
+  assert.match(out, /id="s1-dot"/);
+  assert.match(out, /href="#s1-dot"/);
+  assert.match(out, /mask="url\(#s1-m\)"/);
+  assert.match(out, /href="#s1-arc"/);
+  assert.doesNotMatch(out, /class=/);
+  assert.doesNotMatch(out, /xlink:href/);
+
+  assert.throws(
+    () => renderSvgContent(`<svg viewBox="0 0 20 20"><use xlink:href="https://evil.test/x.svg#a"/></svg>`),
+    SvgContentError,
+  );
+});
+
+test("play compose supports reactive <svg> attribute and text interpolation with full sanitization", () => {
+  const playBody = `
+{@body const [left, setLeft] = DIL.useState(2)}
+{@body const arr = [2, 1, 5, 1, 3, 2, 4, 1]}
+{@body const winSum = arr[left] + arr[left + 1] + arr[left + 2]}
+{@body const winX = 30 + left * 74}
+
+<slider bind="left" label="左边界 L" min={0} max={5} step={1} />
+<svg viewBox="0 0 650 120" role="img" aria-label="交互滑动窗口">
+  <rect x={winX} y="24" width="222" height="60" rx="10" fill="color-mix(in srgb, #c85a32 12%, var(--paper))" stroke="#c85a32" />
+  <path d="M {winX} 96 L {winX + 222} 96" stroke="#c85a32" />
+  <text x={winX + 111} y="16" text-anchor="middle">sum = {winSum}</text>
+</svg>
+`;
+  const lowered = dilToUiSource({ id: "reactive-svg", props: { caption: "Sliding window" }, body: playBody });
+  assert.equal(lowered.ok, true);
+  const { check, payload } = compileUiBlock(lowered.source);
+  assert.equal(check.ok, true, JSON.stringify(check.diagnostics));
+  assert.ok(payload);
+  const html = renderStatic(payload, "html");
+  assert.match(html, /x="178"/);
+  assert.match(html, /M 178 96 L 400 96/);
+  assert.match(html, /sum = 9/);
 });

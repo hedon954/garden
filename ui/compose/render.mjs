@@ -95,6 +95,9 @@ function tokenStyle(node) {
   if (node.gap != null && SPACING_PX[node.gap] != null) {
     parts.push(`--gc-gap:${SPACING_PX[node.gap]}px`);
   }
+  if (node.type === "columns" && typeof node.min === "number" && Number.isFinite(node.min)) {
+    parts.push(`--gc-col-min:${node.min}px`);
+  }
   return parts.length ? ` style="${parts.join(";")}"` : "";
 }
 
@@ -179,7 +182,7 @@ function renderNodeContent(node, ctx) {
     case "footer":
     case "figure":
     case "prose":
-      return `<div class="g-compose-${node.type === "columns" ? "row" : node.type === "stack" ? "stack" : node.type}"${node.type === "columns" ? ` data-wrap="wrap"` : ""}${tokenData(node)}${tokenStyle(node)}>${renderChildren(node.children, ctx)}</div>`;
+      return `<div class="g-compose-${node.type === "columns" ? "row" : node.type === "stack" ? "stack" : node.type}"${node.type === "columns" ? ` data-wrap="wrap"${node.min ? ' data-columns-min="true"' : ""}` : ""}${tokenData(node)}${tokenStyle(node)}>${renderChildren(node.children, ctx)}</div>`;
     case "row":
       return `<div class="g-compose-row"${tokenData(node)}${tokenStyle(node)}>${renderChildren(node.children, ctx)}</div>`;
     case "grid":
@@ -344,10 +347,13 @@ function faceOf(node, ctx, phrasing) {
   const titleClass = node.type === "card" ? "g-compose-card-title" : "g-compose-step-title";
   const textClass = node.type === "card" ? "g-compose-card-text" : "g-compose-step-text";
   const mark = node.mark === "shield" ? SHIELD : "";
-  const title = node.title ? paintHtml(`<span class="${titleClass}">${mark}${textHtml(node.title)}</span>`, node.titleStyle || {}) : "";
+  const ts = node.titleStyle || {};
+  const tAttrs = `${ts.size ? ` data-size="${esc(ts.size)}"` : ""}${ts.align === "center" || ts.align === "start" || ts.align === "end" ? ` data-align="${ts.align}"` : ""}${attrIf("tone", ts.tone, "plain")}`;
+  const title = node.title ? paintHtml(`<span class="${titleClass}"${tAttrs}>${mark}${textHtml(node.title)}</span>`, ts) : "";
   const text = node.text ? `<span class="${textClass}">${textHtml(node.text)}</span>` : "";
+  const lineAlign = ts.align === "center" || ts.align === "end" ? ` data-align="${ts.align}"` : "";
   const head = badgeHtml(node.badge) || title
-    ? `<span class="g-compose-card-line">${badgeHtml(node.badge)}${title}</span>`
+    ? `<span class="g-compose-card-line"${lineAlign}>${badgeHtml(node.badge)}${title}</span>`
     : "";
   const children = (node.children ?? []).map((child) => renderNode(child, { ...ctx, phrasing })).join("");
   return `${head}${kpiHtml(node.kpi)}${text}${children}`;
