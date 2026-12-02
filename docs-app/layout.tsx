@@ -87,7 +87,7 @@ export default function DocsRootLayout({
         )}
       </head>
       <body>
-        <SiteChrome docsMode>{children}</SiteChrome>
+        <SiteChrome docsMode analytics={Boolean(analyticsDomain)}>{children}</SiteChrome>
       </body>
     </html>
   );

@@ -94,7 +94,7 @@ export default function RootLayout({
         )}
       </head>
       <body>
-        <SiteChrome>{children}</SiteChrome>
+        <SiteChrome analytics={Boolean(analyticsDomain)}>{children}</SiteChrome>
       </body>
     </html>
   );

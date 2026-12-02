@@ -88,7 +88,7 @@ Folder: /(root)
 | `GISCUS_REPO`、`GISCUS_REPO_ID`、`GISCUS_CATEGORY`、`GISCUS_CATEGORY_ID` | 发布前必填 | 见[外部集成](integrations.md) |
 | `GISCUS_DISABLED` | 明确关闭评论时设为 `1` | `1` |
 | `WEBMENTION_IO_DOMAIN` | 启用 Webmentions 时 | `blog.example.com` |
-| `ANALYTICS_DOMAIN`、`ANALYTICS_SCRIPT` | 使用无 Cookie 统计时 | `blog.example.com`、脚本 URL |
+| `ANALYTICS_DOMAIN`、`ANALYTICS_SCRIPT` | 使用无 Cookie 统计时 | `blog.example.com`、脚本 URL。PV/UV 按路径出现在 Plausible；阅读时长以 `reading-time` 自定义事件上报，不进 Garden 管理页。未设置时页面不加载统计脚本。 |
 | `PAGES_REPOSITORY` | GitHub Free 私有源码双仓 | `owner/owner.github.io` |
 
 `SITE_URL` 应为最终公开地址，不要带结尾 `/`。当前版本以根域名 Pages 站点或自定义域名为标准路径，避免项目子路径破坏动态文章路由。

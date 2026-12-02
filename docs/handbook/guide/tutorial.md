@@ -181,7 +181,7 @@ references:
 | `GISCUS_DISABLED` | Actions Variable / 构建 | 设为 `1` 时明确关闭评论系统并放行无 Giscus 配置的构建 |
 | `ADMIN_URL` | Actions Variable | 独立管理后台地址；设置后静态站访问 `/admin` 会给出跳转入口 |
 | `WEBMENTION_IO_DOMAIN` | Actions Variable / `.env.local` | 接入 `webmention.io` 的域名，开启开放网络提及展示与接收 |
-| `ANALYTICS_DOMAIN`、`ANALYTICS_SCRIPT` | Actions Variable | 无 Cookie 访问统计域名与脚本地址（默认兼容 Plausible） |
+| `ANALYTICS_DOMAIN`、`ANALYTICS_SCRIPT` | Actions Variable | 无 Cookie 访问统计域名与脚本地址（默认兼容 Plausible）。设置后 Plausible 按路径给出 PV/UV；页面可见期间还会发送 `reading-time` 自定义事件（秒数，单次访问有上限）。未设置时页面不发任何统计请求。 |
 | `CONTENT_INCLUDE_DRAFTS` | 本地命令环境变量 | `make dev` 默认设为 `1`；想在本地预览不含草稿的正式效果可执行 `CONTENT_INCLUDE_DRAFTS=0 make dev` |
 | `GARDEN_OFFLINE` | 本地 / CI 构建环境变量 | 设为 `1` 时跳过外链 Favicon/OG 抓取、远程图片尺寸探测与远程文件体积探测，纯用本地缓存离线构建 |
 | `NEXT_PUBLIC_BASE_PATH` | 子路径构建环境变量 | 当站点挂载在子路径（如 `/garden`）时统一为路由、静态资源与搜索索引添加前缀 |
