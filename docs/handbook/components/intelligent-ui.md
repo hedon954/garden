@@ -22,7 +22,8 @@ order: 35
 `garden compose` 在引擎内部自动分为**静态说明树（Diagram 模式）**与**响应式交互运行时（Play 模式）**两条编译链路，同时共享同一套主题令牌与移动端自适应规则：
 
 1. **静态说明树（无 `{@body}` 状态时）**：
-   - 围栏内的 `<row>`、`<stack>`、`<grid>`、`<band>`、`<box>`、`<compare>`、`<steps>`、`<lanes>`、`<tabs>`、`<timeline>`、`<relations>`、`<icon-list>`、`<choices>`、`<plot>` 以及 `<markdown>` / `<html>` 内容岛，在构建期直接归一化为干净的语义 HTML；
+   - 围栏内的 `<row>`、`<stack>`、`<grid>`、`<band>`、`<box>`、`<compare>`、`<steps>`、`<lanes>`、`<tabs>`、`<timeline>`、`<relations>`、`<icon-list>`、`<choices>`、`<plot>` 以及 `<markdown>` / `<html>` / `<svg>` 内容岛，在构建期直接归一化为干净的语义 HTML 与内联矢量；
+   - 其中 `<svg viewBox="...">...</svg>` 为**安全静态矢量内容岛**，专用于普通盒模型难以表达的 2D 几何概念图、等轴测分层、跨层轨迹与盒内机制示意图：强制正数 `viewBox` 实现桌面与手机等比自适应，自动为同页多个 `<svg>` 隔离 `<defs>` / `<marker>` / `<clipPath>` / 渐变的局部 `#id`，支持 `var(--ink)` / `var(--paper)` / `color-mix(...)` 自动跟随明暗主题，并提取 `<title>` / `<text>` / `<tspan>` 供全文搜索索引；构建期基于白名单 AST 校验，严格拒绝 `<script>`、`<foreignObject>`、`<image>`、`<style>`、事件属性、动画与外链 URL；
    - 最外层默认采用透明底色贴合文章暖白纸面（传入 `<figure frame="none">` 可完全隐去外框线），禁用浏览器 JavaScript 依然完整可读。
 2. **Play 响应式运行时（含 `{@body}` 或交互控件时）**：
    - 使用与 ChatGPT Intelligent UI（DIL）同款的声明式语法：`{@body const [x, setX] = DIL.useState(初始值)}` 声明状态，`{@body const y = ...}` 声明派生计算，`{expr}` 完成属性与正文插值，`{#if}...{:else}...{/if}` 与 `{#each items as item, i}...{/each}` 控制分支与循环；
@@ -162,7 +163,95 @@ frame: none
 
 ---
 
-### 形态 3：分步状态网格与离线 `<sandbox>` 画布
+### 形态 3：自定义静态矢量示意图（`<svg>` 安全矢量岛）
+
+当图示的核心语义依赖等轴测透视、圆孔对齐、跨层虚线轨迹或弧线等自由 2D 几何图形时，可直接在 `garden compose` 中嵌入 `<svg viewBox="...">...</svg>`（既可独立成图，也可嵌在 `<card>` / `<grid>` / `<row>` 内）。颜色优先使用 `var(--ink)`、`var(--paper)` 与 `color-mix(...)`，同一份矢量图自动适配亮色与暗色主题：
+
+````markdown
+```garden compose
+<figure>
+  <stack gap={1}>
+    <title size="xl">多层防线，而非单一关卡</title>
+    <text tone="muted">三层检查叠放，底部保留快速回滚兜底</text>
+    <svg viewBox="0 0 640 280" role="img" aria-label="三层检查与快速回滚示意图">
+      <title>三层检查与快速回滚示意图</title>
+      <text x="38" y="24" font-size="13.5" fill="var(--ink, #1c1b18)">问题流入</text>
+      <polygon points="72,54 360,54 322,82 34,82" fill="color-mix(in srgb, var(--ink, #1c1b18) 11%, var(--paper, #faf9f5))" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+      <ellipse cx="122" cy="68" rx="15" ry="5" fill="var(--paper, #faf9f5)" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+      <ellipse cx="198" cy="68" rx="15" ry="5" fill="var(--paper, #faf9f5)" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+      <text x="384" y="73" font-size="14.5" fill="var(--ink, #1c1b18)">自动校验与 CI</text>
+      <polygon points="72,118 360,118 322,146 34,146" fill="color-mix(in srgb, var(--ink, #1c1b18) 11%, var(--paper, #faf9f5))" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+      <ellipse cx="198" cy="132" rx="15" ry="5" fill="var(--paper, #faf9f5)" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+      <ellipse cx="288" cy="132" rx="15" ry="5" fill="var(--paper, #faf9f5)" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+      <text x="384" y="137" font-size="14.5" fill="var(--ink, #1c1b18)">AI 与安全审查</text>
+      <polygon points="72,182 360,182 322,210 34,210" fill="color-mix(in srgb, var(--ink, #1c1b18) 11%, var(--paper, #faf9f5))" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+      <ellipse cx="198" cy="196" rx="15" ry="5" fill="var(--paper, #faf9f5)" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+      <text x="384" y="201" font-size="14.5" fill="var(--ink, #1c1b18)">合并队列与灰度开关</text>
+      <g stroke="#c85a32" stroke-width="1.25" stroke-dasharray="3.5 3.5" opacity="0.72">
+        <line x1="78" y1="32" x2="78" y2="63"/>
+        <line x1="122" y1="73" x2="122" y2="127"/>
+        <line x1="288" y1="137" x2="288" y2="191"/>
+      </g>
+      <line x1="198" y1="32" x2="198" y2="246" stroke="#c85a32" stroke-width="1.55" stroke-dasharray="4.5 3.5"/>
+      <g fill="#c85a32" stroke="var(--paper, #faf9f5)" stroke-width="2">
+        <circle cx="78" cy="68" r="5"/>
+        <circle cx="122" cy="132" r="5"/>
+        <circle cx="288" cy="196" r="5"/>
+      </g>
+      <path d="M 150 238 Q 198 264 246 238" fill="none" stroke="#c85a32" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="198" cy="252" r="5.5" fill="#c85a32" stroke="var(--paper, #faf9f5)" stroke-width="2.5"/>
+      <text x="384" y="257" font-size="14.5" font-weight="600" fill="#c85a32">快速回滚</text>
+    </svg>
+  </stack>
+</figure>
+```
+````
+
+<div data-doc-showcase="自定义静态矢量岛（<svg>）真实渲染（支持亮暗主题自动切换与窄屏自适应）">
+
+```garden compose
+<figure>
+  <stack gap={1}>
+    <title size="xl">多层防线，而非单一关卡</title>
+    <text tone="muted">三层检查叠放，底部保留快速回滚兜底</text>
+    <svg viewBox="0 0 640 280" role="img" aria-label="三层检查与快速回滚示意图">
+      <title>三层检查与快速回滚示意图</title>
+      <text x="38" y="24" font-size="13.5" fill="var(--ink, #1c1b18)">问题流入</text>
+      <polygon points="72,54 360,54 322,82 34,82" fill="color-mix(in srgb, var(--ink, #1c1b18) 11%, var(--paper, #faf9f5))" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+      <ellipse cx="122" cy="68" rx="15" ry="5" fill="var(--paper, #faf9f5)" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+      <ellipse cx="198" cy="68" rx="15" ry="5" fill="var(--paper, #faf9f5)" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+      <text x="384" y="73" font-size="14.5" fill="var(--ink, #1c1b18)">自动校验与 CI</text>
+      <polygon points="72,118 360,118 322,146 34,146" fill="color-mix(in srgb, var(--ink, #1c1b18) 11%, var(--paper, #faf9f5))" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+      <ellipse cx="198" cy="132" rx="15" ry="5" fill="var(--paper, #faf9f5)" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+      <ellipse cx="288" cy="132" rx="15" ry="5" fill="var(--paper, #faf9f5)" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+      <text x="384" y="137" font-size="14.5" fill="var(--ink, #1c1b18)">AI 与安全审查</text>
+      <polygon points="72,182 360,182 322,210 34,210" fill="color-mix(in srgb, var(--ink, #1c1b18) 11%, var(--paper, #faf9f5))" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+      <ellipse cx="198" cy="196" rx="15" ry="5" fill="var(--paper, #faf9f5)" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+      <text x="384" y="201" font-size="14.5" fill="var(--ink, #1c1b18)">合并队列与灰度开关</text>
+      <g stroke="#c85a32" stroke-width="1.25" stroke-dasharray="3.5 3.5" opacity="0.72">
+        <line x1="78" y1="32" x2="78" y2="63"/>
+        <line x1="122" y1="73" x2="122" y2="127"/>
+        <line x1="288" y1="137" x2="288" y2="191"/>
+      </g>
+      <line x1="198" y1="32" x2="198" y2="246" stroke="#c85a32" stroke-width="1.55" stroke-dasharray="4.5 3.5"/>
+      <g fill="#c85a32" stroke="var(--paper, #faf9f5)" stroke-width="2">
+        <circle cx="78" cy="68" r="5"/>
+        <circle cx="122" cy="132" r="5"/>
+        <circle cx="288" cy="196" r="5"/>
+      </g>
+      <path d="M 150 238 Q 198 264 246 238" fill="none" stroke="#c85a32" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="198" cy="252" r="5.5" fill="#c85a32" stroke="var(--paper, #faf9f5)" stroke-width="2.5"/>
+      <text x="384" y="257" font-size="14.5" font-weight="600" fill="#c85a32">快速回滚</text>
+    </svg>
+  </stack>
+</figure>
+```
+
+</div>
+
+---
+
+### 形态 4：分步状态网格与离线 `<sandbox>` 画布
 
 用 `<steps bind="step">` 搭配 `<grid>` 可以逐帧高亮缓存/加密块状态变化；遇到完全自定义的图形演示则可使用 `<sandbox>`：
 
@@ -222,7 +311,7 @@ caption: 隔离离线 Sandbox 画布示例：点击按钮切换采样点密度�
 | **代码、状态与清单** | **[路径标注图](/garden/components/diagrams/trace/)** | 沿着状态机或握手流程逐步标出各方当前所处状态 |
 | **代码、状态与清单** | **[步骤清单](/garden/components/diagrams/plan/)** | 供读者边操作边打勾核对进度的可执行检查表 |
 | **代码、状态与清单** | **[格子图](/garden/components/diagrams/inspect-grid/)** | 在二维数组、数据块或频控窗口中标出特殊格子及原因 |
-| **自由组合** | **[其他](/garden/components/diagrams/other/)** | 现成模板无法覆盖时，自由混排 Markdown、HTML 与布局原语 |
+| **自由组合** | **[其他](/garden/components/diagrams/other/)** | 现成模板无法覆盖时，自由混排 Markdown、HTML、SVG 矢量与布局原语 |
 
 ---
 
@@ -249,6 +338,11 @@ caption: 隔离离线 Sandbox 画布示例：点击按钮切换采样点密度�
       "id": "step-grid",
       "label": "步进状态格子",
       "code": "```garden compose #pg-ecb-cbc\ncaption: 切换加密分组模式，观察相同明文块 A 是否产生重复密文块。\n---\n{@body const [mode, setMode] = DIL.useState(\"ecb\")}\n\n<choice bind=\"mode\" label=\"分组模式\" options={[{ value: \"ecb\", label: \"ECB 电码本\" }, { value: \"cbc\", label: \"CBC 密码分组链接\" }]} />\n<grid cols={[\"块 1\", \"块 2\", \"块 3\", \"块 4\"]} legend={{ same: \"密文块重复（泄露纹理特征）\" }}>\n  <row label=\"明文输入\" cells={[\"A\", \"B\", \"A\", \"A\"]} />\n  <row label=\"密文输出\" cells={mode == \"ecb\" ? [\"X9\", \"K2\", \"X9\", \"X9\"] : [\"P4\", \"Q8\", \"R1\", \"S7\"]}\n       tones={mode == \"ecb\" ? [\"same\", \"plain\", \"same\", \"same\"] : \"plain\"} />\n</grid>\n```"
+    },
+    {
+      "id": "vector-svg",
+      "label": "自定义 SVG 矢量图",
+      "code": "```garden compose\n<stack gap={1}>\n  <title>纵深防御（SVG 安全矢量岛）</title>\n  <text tone=\"muted\" size=\"sm\">修改坐标、颜色或文案后点击「更新渲染」</text>\n  <svg viewBox=\"0 0 560 190\" role=\"img\" aria-label=\"两层纵深防御示意图\">\n    <polygon points=\"60,36 320,36 286,62 26,62\" fill=\"color-mix(in srgb, var(--ink, #1c1b18) 11%, var(--paper, #faf9f5))\" stroke=\"color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))\"/>\n    <ellipse cx=\"174\" cy=\"49\" rx=\"14\" ry=\"4.5\" fill=\"var(--paper, #faf9f5)\" stroke=\"color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))\"/>\n    <text x=\"344\" y=\"54\" font-size=\"14\" fill=\"var(--ink, #1c1b18)\">自动化检查</text>\n    <polygon points=\"60,96 320,96 286,122 26,122\" fill=\"color-mix(in srgb, var(--ink, #1c1b18) 11%, var(--paper, #faf9f5))\" stroke=\"color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))\"/>\n    <ellipse cx=\"174\" cy=\"109\" rx=\"14\" ry=\"4.5\" fill=\"var(--paper, #faf9f5)\" stroke=\"color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))\"/>\n    <text x=\"344\" y=\"114\" font-size=\"14\" fill=\"var(--ink, #1c1b18)\">人工与安全评审</text>\n    <line x1=\"174\" y1=\"14\" x2=\"174\" y2=\"162\" stroke=\"#c85a32\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\"/>\n    <path d=\"M 130 156 Q 174 178 218 156\" fill=\"none\" stroke=\"#c85a32\" stroke-width=\"1.5\"/>\n    <circle cx=\"174\" cy=\"168\" r=\"5\" fill=\"#c85a32\" stroke=\"var(--paper, #faf9f5)\" stroke-width=\"2\"/>\n    <text x=\"344\" y=\"172\" font-size=\"14\" font-weight=\"600\" fill=\"#c85a32\">快速回滚</text>\n  </svg>\n</stack>\n```"
     }
   ]
 }

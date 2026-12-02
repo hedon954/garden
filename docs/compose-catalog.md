@@ -5,7 +5,7 @@
 
 属性里的 token 见 [compose-tokens](./compose-tokens.md)。图标名见 [compose-icons](./compose-icons.md)。
 
-当前 **diagram 静态目录 68** 个小写标签（`CATALOG_TAGS`）。另有 play 路径把 `slider` / `button` / `choice` 等降到 `ui/core` 交互件（见 [compose-dil](./compose-dil.md)）；静态围栏里同名标签会画成可见默认态快照。
+当前 **diagram 静态目录 89** 个小写标签（`CATALOG_TAGS`）。另有 play 路径把 `slider` / `button` / `choice` 等降到 `ui/core` 交互件（见 [compose-dil](./compose-dil.md)）；静态围栏里同名标签会画成可见默认态快照。
 
 ## 布局原子
 
@@ -86,3 +86,12 @@ HTML is allowlisted article content, not arbitrary HTML execution: links, images
 In Play, content islands compile to the same shared renderer and coexist with stateful controls. Ordinary inline underline and GFM deletion also work. HTML attributes/content and whole content islands are static: expressions are not executed inside them; place live interpolation beside the island. Existing legacy fences remain compatible and are not automatically migrated.
 
 Body text and readable lists inherit the actual surrounding article family/size. Explicit text/title `size="sm"`, `lg`, `xl` scale to .875em, 1.125em, 1.25em; semantic captions, controls and numeric displays retain their distinct scale. These are relative roles, not a universal article pixel size.
+
+## Safe static SVG vector island
+
+Inside either static Compose or Play Compose, `<svg viewBox="...">…</svg>` is a first-class static vector island for custom 2D geometry, isometric/layered schematics, cross-layer paths, and conceptual illustrations that box-model HTML layouts cannot express cleanly.
+
+- **Responsive scaling**: A valid positive `viewBox` (`minX minY width height`) is required. Rendered SVGs scale cleanly to the container width while preserving aspect ratio (if an explicit `width` attribute is provided, it caps at `max-width: 100%`).
+- **Strict static allowlist**: Parsed and re-serialized from a validated `parse5` AST (`ui/garden/svg-content.mjs`). Only static presentation geometry, typography, `<defs>`, `<marker>`, `<clipPath>`, `<linearGradient>`, `<radialGradient>`, `<pattern>`, and local-only `<use href="#...">` are allowed. `<script>`, `<foreignObject>`, `<image>`, `<style>`, `<a>`, animation tags, nested `<svg>`, `on*` handlers, and external/`javascript:`/`data:` URLs fail with `compose-svg`.
+- **Automatic ID scoping**: Every `id`, `href="#..."`, and `url(#...)` reference is automatically prefixed per block and per SVG instance so multiple diagrams on the same page never collide.
+- **Theme adaptation & search text**: `var(--ink)`, `var(--paper)`, and `color-mix(...)` are allowed in paint attributes and allowlisted `style` declarations so vector diagrams adapt automatically to light and dark modes. Visible text in `<title>`, `<desc>`, `<text>`, and `<tspan>` is extracted by `composeText()` for search and static fallbacks.

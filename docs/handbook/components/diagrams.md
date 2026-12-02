@@ -545,7 +545,7 @@ caption: 对比电码本（ECB）与密码分组链接（CBC）下重复明文�
     </box>
   </row>
   <markdown>
-当内置的 20 种预设图示都不完全贴合时，选择 **「其他」** 即可像上面这样在同一 `garden compose` 围栏内自由组合 `<row>`、`<box>`、`<icon>` 与 `<markdown>` 内容岛。
+当内置的 20 种预设图示都不完全贴合时，选择 **「其他」** 即可像上面这样在同一 `garden compose` 围栏内自由组合 `<row>`、`<box>`、`<icon>`、`<markdown>` / `<html>` 内容岛，以及用于自定义 2D 几何示意图的安全 `<svg viewBox="...">` 矢量岛。
   </markdown>
 </stack>
 ```

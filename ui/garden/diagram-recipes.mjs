@@ -500,7 +500,7 @@ const OTHER = {
   hint: "适合现成图形无法表达、需要自由组合图文的内容",
   when: "现成图形无法表达，或需要把图文自由组合在一起",
   whenNot: "不要把列表里的常用图示当成合法白名单，也不要为此学习新语法",
-  searchText: "其他 other 任意 灵活 开放 组合 自由组合 图文 无现成 无法表达 markdown html 基础块",
+  searchText: "其他 other 任意 灵活 开放 组合 自由组合 图文 无现成 无法表达 markdown html svg 矢量 几何 示意图 基础块",
   open: true,
   guide: [
     "- 要呈现的原文内容或数据：",

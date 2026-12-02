@@ -44,7 +44,7 @@ order: 121
     </box>
   </row>
   <markdown>
-当内置的 20 种预设图示都不完全贴合时，选择 **「其他」** 即可像上面这样在同一 `garden compose` 围栏内自由组合 `<row>`、`<box>`、`<icon>` 与 `<markdown>` 内容岛。
+当内置的 20 种预设图示都不完全贴合时，选择 **「其他」** 即可像上面这样在同一 `garden compose` 围栏内自由组合 `<row>`、`<box>`、`<icon>`、`<markdown>` / `<html>` 内容岛，以及用于自定义 2D 几何示意图的安全 `<svg viewBox="...">` 矢量岛。
   </markdown>
 </stack>
 ```
@@ -100,7 +100,7 @@ order: 121
     </box>
   </row>
   <markdown>
-当内置的 20 种预设图示都不完全贴合时，选择 **「其他」** 即可像上面这样在同一 `garden compose` 围栏内自由组合 `<row>`、`<box>`、`<icon>` 与 `<markdown>` 内容岛。
+当内置的 20 种预设图示都不完全贴合时，选择 **「其他」** 即可像上面这样在同一 `garden compose` 围栏内自由组合 `<row>`、`<box>`、`<icon>`、`<markdown>` / `<html>` 内容岛，以及用于自定义 2D 几何示意图的安全 `<svg viewBox="...">` 矢量岛。
   </markdown>
 </stack>
 ```
@@ -114,6 +114,6 @@ order: 121
 {
   "title": "其他实时演练场",
   "description": "修改上方 Compose 代码，点击「更新渲染」，并在下方切换 Web 端（740px 阅读列）与移动端（375px）查看实际排版。",
-  "code": "```garden compose\n<stack gap={3}>\n  <row justify=\"between\" align=\"center\">\n    <title>单用户 4 日消息触达频控窗口</title>\n    <badge tone=\"tip\">自由组合基础块示例</badge>\n  </row>\n  <row gap={2} align=\"stretch\" wrap=\"nowrap\">\n    <box padding={2} gap={1} radius=\"md\" background=\"surface-tip\" border=\"subtle\" align=\"center\" size=\"sm\">\n      <icon name=\"check-circle\" size=\"sm\" />\n      <text size=\"sm\" align=\"center\">11/01</text>\n      <caption size=\"sm\" align=\"center\">已触达</caption>\n    </box>\n    <box padding={2} gap={1} radius=\"md\" border=\"subtle\" align=\"center\" size=\"sm\">\n      <icon name=\"lock\" size=\"sm\" />\n      <text size=\"sm\" align=\"center\">11/02</text>\n      <caption size=\"sm\" align=\"center\">冷却期</caption>\n    </box>\n    <box padding={2} gap={1} radius=\"md\" border=\"subtle\" align=\"center\" size=\"sm\">\n      <icon name=\"lock\" size=\"sm\" />\n      <text size=\"sm\" align=\"center\">11/03</text>\n      <caption size=\"sm\" align=\"center\">冷却期</caption>\n    </box>\n    <box padding={2} gap={1} radius=\"md\" background=\"surface-accent\" border=\"subtle\" align=\"center\" size=\"sm\">\n      <icon name=\"lock-open\" size=\"sm\" />\n      <text size=\"sm\" align=\"center\">11/04</text>\n      <caption size=\"sm\" align=\"center\">重新可推</caption>\n    </box>\n  </row>\n  <markdown>\n当内置的 20 种预设图示都不完全贴合时，选择 **「其他」** 即可像上面这样在同一 `garden compose` 围栏内自由组合 `<row>`、`<box>`、`<icon>` 与 `<markdown>` 内容岛。\n  </markdown>\n</stack>\n```"
+  "code": "```garden compose\n<stack gap={3}>\n  <row justify=\"between\" align=\"center\">\n    <title>单用户 4 日消息触达频控窗口</title>\n    <badge tone=\"tip\">自由组合基础块示例</badge>\n  </row>\n  <row gap={2} align=\"stretch\" wrap=\"nowrap\">\n    <box padding={2} gap={1} radius=\"md\" background=\"surface-tip\" border=\"subtle\" align=\"center\" size=\"sm\">\n      <icon name=\"check-circle\" size=\"sm\" />\n      <text size=\"sm\" align=\"center\">11/01</text>\n      <caption size=\"sm\" align=\"center\">已触达</caption>\n    </box>\n    <box padding={2} gap={1} radius=\"md\" border=\"subtle\" align=\"center\" size=\"sm\">\n      <icon name=\"lock\" size=\"sm\" />\n      <text size=\"sm\" align=\"center\">11/02</text>\n      <caption size=\"sm\" align=\"center\">冷却期</caption>\n    </box>\n    <box padding={2} gap={1} radius=\"md\" border=\"subtle\" align=\"center\" size=\"sm\">\n      <icon name=\"lock\" size=\"sm\" />\n      <text size=\"sm\" align=\"center\">11/03</text>\n      <caption size=\"sm\" align=\"center\">冷却期</caption>\n    </box>\n    <box padding={2} gap={1} radius=\"md\" background=\"surface-accent\" border=\"subtle\" align=\"center\" size=\"sm\">\n      <icon name=\"lock-open\" size=\"sm\" />\n      <text size=\"sm\" align=\"center\">11/04</text>\n      <caption size=\"sm\" align=\"center\">重新可推</caption>\n    </box>\n  </row>\n  <markdown>\n当内置的 20 种预设图示都不完全贴合时，选择 **「其他」** 即可像上面这样在同一 `garden compose` 围栏内自由组合 `<row>`、`<box>`、`<icon>`、`<markdown>` / `<html>` 内容岛，以及用于自定义 2D 几何示意图的安全 `<svg viewBox=\"...\">` 矢量岛。\n  </markdown>\n</stack>\n```"
 }
 ```

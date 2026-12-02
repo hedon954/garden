@@ -1,7 +1,7 @@
 ---
 title: AI 协作
 navTitle: AI 协作
-description: 从最简指标卡到可调参数图表、代码演进对比，以及任意 HTML 与 Markdown 自由组合的 8 个真实样例，完整演示「自然语言 → 发布检查 → AI 重写 → 部署」协作流。
+description: 从最简指标卡到可调参数图表、代码演进对比，以及 HTML / Markdown / SVG 矢量自由组合的 9 个真实样例，完整演示「自然语言 → 发布检查 → AI 重写 → 部署」协作流。
 section: guide
 order: 12
 ---
@@ -34,7 +34,7 @@ order: 12
 
 人与 AI Agent 共用同一组权威 CLI（`garden ui scan`、`garden ui prompt`、`garden ui apply`、`garden ui check`）。AI 只替换目标围栏本身，**围栏外的你的每一个字、标点和空行都逐字节保持不变**。
 
-下面用 **8 个由简到繁的真实写作样例** 走完这一能力链路，最后展示「内置图示都不合适时，如何把 `<html>` 与 `<markdown>` 块自由混排进同一组件」。
+下面用 **9 个由简到繁的真实写作样例** 走完这一能力链路，最后展示「内置图示都不合适时，如何把 `<html>`、`<markdown>` 与 `<svg>` 矢量内容岛自由混排进同一组件」。
 
 ---
 
@@ -393,6 +393,66 @@ func openStore(path string) (*Store, error) {
     </box>
   </row>
 </stack>
+```
+
+---
+
+## 9. 自定义几何示意图（`<svg>` 安全矢量内容岛）
+
+当你要画瑞士奶酪式纵深防御、等轴测分层、滑动窗口或跨层轨迹这类**盒模型难以表达的 2D 几何概念图**时，直接描述空间结构和路径关系，AI 会使用 `garden compose` 内的安全静态 `<svg viewBox="...">` 内容岛渲染，既能等比缩放又自动跟随明暗主题。
+
+**提示词**
+
+````markdown
+```garden compose
+画一张瑞士奶酪式纵深防御示意图：
+- 标题：Layers, not one gate；副标题：多层防线，底部兜底快速回滚
+- 三层带椭圆孔洞的灰色斜面：verification、AI review、merge queue + flags
+- 部分问题被各层橙色圆点截停，中轴一条虚线穿透三层对齐孔洞后，被底部橙色弧线「fast rollback」接住
+```
+````
+
+**渲染图**
+
+```garden compose #ai-demo-svg-defense
+<intent>
+画一张瑞士奶酪式纵深防御示意图：三层带椭圆孔洞的灰色斜面（verification、AI review、merge queue + flags），部分问题被各层橙色圆点截停，中轴一条虚线穿透三层对齐孔洞后由底部橙色弧线 fast rollback 接住。
+</intent>
+<figure>
+<stack gap={1}>
+  <title size="xl">Layers, not one gate</title>
+  <text tone="muted">多层防线，底部兜底快速回滚</text>
+  <svg viewBox="0 0 640 280" role="img" aria-label="Layers, not one gate">
+    <title>Layers, not one gate</title>
+    <text x="38" y="24" font-size="14" fill="var(--ink, #1c1b18)">problems in</text>
+    <polygon points="72,54 360,54 322,82 34,82" fill="color-mix(in srgb, var(--ink, #1c1b18) 11%, var(--paper, #faf9f5))" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+    <ellipse cx="122" cy="68" rx="15" ry="5" fill="var(--paper, #faf9f5)" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+    <ellipse cx="198" cy="68" rx="15" ry="5" fill="var(--paper, #faf9f5)" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+    <text x="384" y="73" font-size="15" fill="var(--ink, #1c1b18)">verification</text>
+    <polygon points="72,118 360,118 322,146 34,146" fill="color-mix(in srgb, var(--ink, #1c1b18) 11%, var(--paper, #faf9f5))" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+    <ellipse cx="198" cy="132" rx="15" ry="5" fill="var(--paper, #faf9f5)" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+    <ellipse cx="288" cy="132" rx="15" ry="5" fill="var(--paper, #faf9f5)" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+    <text x="384" y="137" font-size="15" fill="var(--ink, #1c1b18)">AI review</text>
+    <polygon points="72,182 360,182 322,210 34,210" fill="color-mix(in srgb, var(--ink, #1c1b18) 11%, var(--paper, #faf9f5))" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+    <ellipse cx="198" cy="196" rx="15" ry="5" fill="var(--paper, #faf9f5)" stroke="color-mix(in srgb, var(--ink, #1c1b18) 28%, var(--paper, #faf9f5))" stroke-width="1"/>
+    <text x="384" y="201" font-size="15" fill="var(--ink, #1c1b18)">merge queue + flags</text>
+    <g stroke="#c85a32" stroke-width="1.25" stroke-dasharray="3.5 3.5" opacity="0.72">
+      <line x1="78" y1="32" x2="78" y2="63"/>
+      <line x1="122" y1="73" x2="122" y2="127"/>
+      <line x1="288" y1="137" x2="288" y2="191"/>
+    </g>
+    <line x1="198" y1="32" x2="198" y2="246" stroke="#c85a32" stroke-width="1.55" stroke-dasharray="4.5 3.5"/>
+    <g fill="#c85a32" stroke="var(--paper, #faf9f5)" stroke-width="2">
+      <circle cx="78" cy="68" r="5"/>
+      <circle cx="122" cy="132" r="5"/>
+      <circle cx="288" cy="196" r="5"/>
+    </g>
+    <path d="M 150 238 Q 198 264 246 238" fill="none" stroke="#c85a32" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="198" cy="252" r="5.5" fill="#c85a32" stroke="var(--paper, #faf9f5)" stroke-width="2.5"/>
+    <text x="384" y="257" font-size="15" font-weight="600" fill="#c85a32">fast rollback</text>
+  </svg>
+</stack>
+</figure>
 ```
 
 ---
