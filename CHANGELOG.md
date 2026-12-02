@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.6
+
+- 专栏页的 canonical 改成对应博文地址，博文输出 BlogPosting 结构化数据，避免同一篇被当成两个原文。
+- 文章目录底部给出阅读进度和预计时长，按每 400 字约 1 分钟估算。
+- 每张 garden compose 图可以导出为 PNG。
+- 设置了 `ANALYTICS_DOMAIN` 之后，页面可见期间会向 Plausible 发送 `reading-time` 秒数；没配则不发统计请求。
+
 ## 0.15.5
 
 - Compose 里的 `<svg>` 可以跟着 Play 滑杆实时重绘。同页多张图的箭头、裁剪 ID 会自动隔离；用 `var(--ink)`、`var(--paper)` 和 `color-mix(...)` 配色即可同时适配亮色和暗色。
