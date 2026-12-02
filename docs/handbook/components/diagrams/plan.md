@@ -33,7 +33,7 @@ caption: 数据库字段非空迁移上线核对清单（读者可直接点击�
 
 ## 怎么写（阶段一：`/garden` 插入的极简填写指引）
 
-在 Typora 或 VS Code / Cursor 中输入 `/garden` 并选中「步骤清单」，会直接插入下面这段极简 `garden compose` 指引。插件只插入针对「步骤清单」的最小填写提示（语法、移动端适配与不编造事实等工程约束已全部内置在 `garden-compose` skill 中，无需在文稿里重复交代）。你既可以按行填空，也可以删掉提示直接写一两句自然语言：
+在 Typora 或 VS Code / Cursor 中输入 `/garden` 并选中「步骤清单」，会直接插入下面这段极简 `garden compose` 指引。你可以按「步骤清单」的提示逐行填空，也可以删掉提示，直接写一两句自然语言：
 
 ````markdown
 ```garden compose

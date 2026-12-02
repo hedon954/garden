@@ -55,7 +55,7 @@ order: 121
 
 ## 怎么写（阶段一：`/garden` 插入的极简填写指引）
 
-在 Typora 或 VS Code / Cursor 中输入 `/garden` 并选中「其他」，会直接插入下面这段极简 `garden compose` 指引。不展示冗长的 AI 规则说教（不编造事实、移动端适配、语法校验等要求均已内置在站点的 `garden-compose` skill 中）。你只需把核心材料、阅读方式与重点填进下面几行，或直接换成你习惯的一两句自然语言。
+在 Typora 或 VS Code / Cursor 中输入 `/garden` 并选中「其他」，会直接插入下面这段极简 `garden compose` 指引。你可以按下面几行填进核心材料和想要的效果，也可以删掉提示，直接写一两句自然语言。
 
 ````markdown
 ```garden compose

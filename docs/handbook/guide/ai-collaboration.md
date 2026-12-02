@@ -1,40 +1,40 @@
 ---
 title: AI 协作
 navTitle: AI 协作
-description: 从最简指标卡到可调参数图表、代码演进对比，以及 HTML / Markdown / SVG 矢量自由组合的 9 个真实样例，完整演示「自然语言 → 发布检查 → AI 重写 → 部署」协作流。
+description: 用 9 个真实写作样例演示如何只写自然语言想法，交给 AI 编译为结构图、参数交互、代码演进对比以及 HTML / Markdown / SVG 混排图。
 section: guide
 order: 12
 ---
 
-在 Garden 中表达结构图、数据对比或交互控件，**不需要作者背诵标签目录或手写前端代码**。整个 AI 协作流程固定为四步闭环：
+在 Garden 里画结构图、数据对比或交互控件，**不需要你背标签名，也不用自己写前端代码**。日常写作只需要走四步：
 
 ```garden compose
 <row align="center">
   <box padding="3" radius="md" background="surface-secondary" border="subtle">
-    <title>1. 自然语言</title>
-    <text>在 garden compose 围栏内写清材料与表达意图</text>
+    <title>1. 写想法</title>
+    <text>在 garden compose 围栏里用中文写清材料和想要的效果</text>
   </box>
   <arrow />
   <box padding="3" radius="md" background="surface-secondary" border="subtle">
-    <title>2. 发布检查</title>
-    <text>make check diff 或提交钩子定位未编译块</text>
+    <title>2. 跑检查</title>
+    <text>运行 make check diff 找出还没编译的块</text>
   </box>
   <arrow />
   <band tone="accent">
-    <title>3. AI 重写</title>
-    <text>Agent 扫描哈希、编译组件并单块精准写回</text>
+    <title>3. AI 编译</title>
+    <text>Agent 读取哈希、生成组件并只替换这一个块</text>
   </band>
   <arrow />
   <box padding="3" radius="md" background="surface-secondary" border="subtle">
-    <title>4. 部署上线</title>
-    <text>复检零错误后运行 make update 自动发布</text>
+    <title>4. 发上线</title>
+    <text>复检通过后运行 make update 发布</text>
   </box>
 </row>
 ```
 
-人与 AI Agent 共用同一组权威 CLI（`garden ui scan`、`garden ui prompt`、`garden ui apply`、`garden ui check`）。AI 只替换目标围栏本身，**围栏外的你的每一个字、标点和空行都逐字节保持不变**。
+这套流程背后是一组固定命令（`garden ui scan`、`garden ui prompt`、`garden ui apply`、`garden ui check`）。AI 只会改写目标围栏，不会动到文章里的其他段落。
 
-下面用 **9 个由简到繁的真实写作样例** 走完这一能力链路，最后展示「内置图示都不合适时，如何把 `<html>`、`<markdown>` 与 `<svg>` 矢量内容岛自由混排进同一组件」。
+下面按由简到繁的顺序，给出 **9 个真实写作样例**——从三个数字的指标卡，一路到交互图表，以及自定义 HTML / Markdown / `<svg>` 混排。
 
 ---
 
@@ -147,7 +147,7 @@ order: 12
 
 ## 4. 多列架构关联图（附完整 CLI 协作步骤）
 
-前面三个小例子展示了 `garden compose` 的轻量写法；下面用一张三列关联图，完整走一遍 **「写意图 → 检查拦截 → AI 写回 → 复检上线」** 的工程闭环。
+前面三个例子都是轻量写法；下面用一张三列关联图，走一遍「写想法 → 检查定位 → AI 写回 → 复检发布」的完整步骤。
 
 **提示词**
 
@@ -397,9 +397,9 @@ func openStore(path string) (*Store, error) {
 
 ---
 
-## 9. 自定义几何示意图（`<svg>` 安全矢量内容岛）
+## 9. 自定义 2D 几何图（`<svg>` 矢量岛）
 
-当你要画瑞士奶酪式纵深防御、等轴测分层、滑动窗口或跨层轨迹这类**盒模型难以表达的 2D 几何概念图**时，直接描述空间结构和路径关系，AI 会使用 `garden compose` 内的安全静态 `<svg viewBox="...">` 内容岛渲染，既能等比缩放又自动跟随明暗主题。
+画多层防线、滑动窗口、内存指针或弧线状态机这类盒模型排不出来的 2D 示意图时，直接描述空间结构就行。AI 会用 `garden compose` 里的安全 `<svg viewBox="...">` 画出来，自动适配亮暗主题和手机宽度；如果还要拖动滑杆联动图形，同样可以放进 Play 模式。滑动窗口、内存指针、环形缓冲区、状态机弧线和纵轴时间轨的成品见 [智能 UI · 自定义 2D 矢量图](/garden/components/intelligent-ui/)。
 
 **提示词**
 

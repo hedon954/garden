@@ -51,9 +51,9 @@ flowchart LR
 作者虽然只写同一种 `garden compose` 围栏，底层渲染器会根据内容自动走两条最优路径：
 
 - **静态说明模式（零额外客户端运行时开销）**：
-  当围栏内不包含 `{@body}` 状态声明时，`ui/compose` 在服务端直接把 `<row>`、`<stack>`、`<band>`、`<compare>`、`<steps>`、`<timeline>`、`<relations>`、`<icon-list>`、`<choices>`、`<plot>` 及安全 `<markdown>` / `<html>` / `<svg>` 内容岛归一化并输出语义 HTML（仅在包含点击交互的原生语义组件如 `<steps>` / `<choices>` / `<relations>` 上挂载极轻量的交互岛；`<svg>` 岛经 `parse5` AST 白名单校验并自动隔离局部 `#id`，同时提取可见文字进入搜索索引），禁用 JavaScript 时依然 100% 可读。
+  当围栏内不包含 `{@body}` 状态声明时，`ui/compose` 对标签与静态属性做严格校验（未知属性直接报 `compose-invalid` 并提示替换项），在服务端直接输出语义 HTML（仅在 `<steps>` / `<choices>` / `<relations>` 上挂载极轻量的交互岛；`<svg>` 岛经 `parse5` AST 白名单校验并自动隔离局部 `#id`，同时提取可见文字进入搜索索引），禁用 JavaScript 时依然 100% 可读。
 - **Play 响应式交互模式（受控表达式引擎 + 静态快照回退）**：
-  当围栏包含 `{@body const [x, setX] = DIL.useState(...)}` 时，`ui/compose/dil.mjs` 与 `ui/core/compile.mjs` 将作者编写的小写标签与插值表达式编译为类型安全的 **UI Payload IR**（内置白名单数学函数与受限 AST 求值器，不执行任意 `eval`）。构建期同时由 `renderStatic` 生成默认状态下的可读静态快照，客户端水合后接管滑杆、单选器与图表重绘。
+  当围栏包含 `{@body const [x, setX] = DIL.useState(...)}` 时，`ui/compose/dil.mjs`（支持单个 `{@body}` 内多条声明与互斥 `{:else if}` 分支）与 `ui/core/compile.mjs` 将作者编写的小写标签、插值表达式与响应式 `<svg>` 编译为类型安全的 **UI Payload IR**（内置白名单数学函数与受限 AST 求值器，不执行任意 `eval`）。构建期同时由 `renderStatic` 生成默认状态下的可读静态快照，客户端水合后接管滑杆、单选器、图表与动态矢量重绘。
 
 ---
 
