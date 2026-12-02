@@ -34,7 +34,52 @@
 }
 
 .g-compose-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 12px;
   margin: 0 0 14px;
+}
+
+.g-compose-head .g-compose-title,
+.g-compose-head .g-compose-caption {
+  grid-column: 1;
+}
+
+.g-compose-head .g-compose-export {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.g-compose-export {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--rule-strong) 72%, var(--paper));
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font: 600 11px/1.4 var(--sans);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.g-compose-export:hover,
+.g-compose-export:focus-visible {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--ink) 28%, var(--paper));
+}
+
+.g-compose-export:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ink) 28%, transparent);
+  outline-offset: 2px;
+}
+
+.g-compose > .g-compose-export {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
 }
 
 .g-compose-title {
