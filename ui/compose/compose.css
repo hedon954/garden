@@ -28,6 +28,18 @@
   display: contents;
 }
 
+/* PNG export lays the diagram out again, without the page card. */
+.g-compose-export-sheet {
+  container-type: inline-size;
+  container-name: g-compose;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--paper);
+  overflow: visible;
+}
+
 .g-compose p,
 .markdown-body .g-compose p {
   margin: 0;

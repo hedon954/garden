@@ -1,5 +1,7 @@
 export const EXPORT_BUTTON_CLASS = "g-compose-export";
 export const DEFAULT_EXPORT_NAME = "garden-compose.png";
+const FILE_SELECTOR = "[data-garden-file]";
+const HEAD_SELECTOR = ".g-compose-head";
 
 /** File name for a Compose PNG. Path characters are stripped. */
 export function exportName(title) {
@@ -10,20 +12,23 @@ export function exportName(title) {
   return safe ? `${safe}.png` : DEFAULT_EXPORT_NAME;
 }
 
-/**
- * Clone of the figure that will be drawn. Export buttons are not part of the
- * picture. Callers pass a real Element; this does not create a document.
- */
-export function exportRoot(node) {
+function figureOf(node) {
   if (!node) return null;
-  const figure =
-    typeof node.matches === "function" && node.matches("figure.g-compose")
-      ? node
-      : node.querySelector?.("figure.g-compose");
-  if (!figure || typeof figure.cloneNode !== "function") return null;
-  const copy = figure.cloneNode(true);
-  for (const button of copy.querySelectorAll?.(`button.${EXPORT_BUTTON_CLASS}`) ?? []) {
-    button.remove();
-  }
-  return copy;
+  if (typeof node.matches === "function" && node.matches("figure.g-compose")) return node;
+  return node.querySelector?.("figure.g-compose") ?? null;
+}
+
+/**
+ * What a PNG click draws. File cards are not diagrams. The picture is the
+ * compose body with the title row and export button removed, not the page figure.
+ */
+export function exportPlan(node) {
+  const figure = figureOf(node);
+  const body = figure?.querySelector?.(".g-compose-body");
+  if (!figure || !body || typeof body.cloneNode !== "function") return { export: false };
+  if (figure.querySelector?.(FILE_SELECTOR)) return { export: false };
+  const root = body.cloneNode(true);
+  for (const head of [...(root.querySelectorAll?.(HEAD_SELECTOR) ?? [])]) head.remove();
+  for (const button of [...(root.querySelectorAll?.(`button.${EXPORT_BUTTON_CLASS}`) ?? [])]) button.remove();
+  return { export: true, root };
 }
