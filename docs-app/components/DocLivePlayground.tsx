@@ -303,7 +303,6 @@ function PlaygroundLinkCard({
             {icon ? <img className="fav" src={icon} alt="" width={14} height={14} loading="lazy" decoding="async" /> : null}
             <span className="lc-sitename" data-field="siteName">{meta?.siteName || host}</span>
             {meta?.siteName && meta.siteName.toLowerCase() !== host ? <span className="lc-host">{host}</span> : null}
-            <span className="lc-arrow" aria-hidden="true" />
           </span>
           <span className="lc-title" data-field="title">{title}</span>
           {meta?.description ? <span className="lc-desc" data-field="description">{meta.description}</span> : null}
