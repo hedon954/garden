@@ -26,6 +26,7 @@ export function exportPlan(node) {
   const figure = figureOf(node);
   const body = figure?.querySelector?.(".g-compose-body");
   if (!figure || !body || typeof body.cloneNode !== "function") return { export: false };
+  if (figure.matches?.('[data-frame="none"]')) return { export: false };
   if (figure.querySelector?.(FILE_SELECTOR)) return { export: false };
   const root = body.cloneNode(true);
   for (const head of [...(root.querySelectorAll?.(HEAD_SELECTOR) ?? [])]) head.remove();

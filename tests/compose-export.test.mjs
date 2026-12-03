@@ -43,6 +43,11 @@ test("exportPlan skips file cards and draws the diagram without its title row", 
   ]);
   assert.deepEqual(exportPlan(file), { export: false });
 
+  const frameless = node(["figure.g-compose", '[data-frame="none"]'], [
+    node([".g-compose-body"], [node([".g-compose-card"])]),
+  ]);
+  assert.deepEqual(exportPlan(frameless), { export: false });
+
   const card = node([".g-compose-card"]);
   const figure = node(["figure.g-compose"], [
     node([".g-compose-body"], [
