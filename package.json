@@ -92,7 +92,7 @@
     "html-to-image": "^1.11.13",
     "image-size": "^2.0.4",
     "katex": "^0.16.47",
-    "marked": "^16.4.2",
+    "marked": "^18.3.0",
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-mdx-expression": "^2.0.1",
     "mdast-util-mdx-jsx": "^3.2.0",
