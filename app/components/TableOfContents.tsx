@@ -462,8 +462,29 @@ function ContentsSession({
 
   const activeHeading = headings.find((heading) => heading.id === activeId);
 
+  const progress = wordCount != null ? (
+    <div className="toc-progress">
+      <div
+        className="toc-progress-row"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-valuetext={`${t.wordCount(wordCount)} | ${t.readingMinutes(minutes)}`}
+      >
+        <span className="toc-progress-bar" aria-hidden="true">
+          <span className="toc-progress-marks">{PROGRESS_MARKS}</span>
+          <span className="toc-progress-fill" style={{ width: `${percent}%` }}>{PROGRESS_MARKS}</span>
+        </span>
+        <span className="toc-progress-pct">{percent === 100 ? "100" : String(percent).padStart(2, "0")}%</span>
+      </div>
+      <p className="toc-progress-minutes">{t.wordCount(wordCount)} | {t.readingMinutes(minutes)}</p>
+    </div>
+  ) : null;
+
   return (
     <>
+      {progress}
       {controlHost ? createPortal(<button
         ref={mobileTriggerRef}
         className="toc-mobile-trigger"
@@ -526,25 +547,6 @@ function ContentsSession({
         <ol id={listId} ref={listRef} className="toc-list" role="list">
           {tree.map((node, index) => renderNode(node, [index]))}
         </ol>
-        {wordCount != null ? (
-          <div className="toc-progress">
-            <div
-              className="toc-progress-row"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={percent}
-              aria-valuetext={`${t.wordCount(wordCount)} | ${t.readingMinutes(minutes)}`}
-            >
-              <span className="toc-progress-bar" aria-hidden="true">
-                <span className="toc-progress-marks">{PROGRESS_MARKS}</span>
-                <span className="toc-progress-fill" style={{ width: `${percent}%` }}>{PROGRESS_MARKS}</span>
-              </span>
-              <span className="toc-progress-pct">{percent === 100 ? "100" : String(percent).padStart(2, "0")}%</span>
-            </div>
-            <p className="toc-progress-minutes">{t.wordCount(wordCount)} | {t.readingMinutes(minutes)}</p>
-          </div>
-        ) : null}
       </aside>
     </>
   );

@@ -1756,9 +1756,14 @@ button {
 }
 
 .toc-progress {
-  flex: 0 0 auto;
-  margin: 26px 0 0;
+  position: fixed;
+  z-index: 30;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(200px, calc(100vw - 32px));
+  margin: 0;
   font-family: var(--mono);
+  pointer-events: none;
 }
 
 .toc-progress-row {
@@ -4005,8 +4010,7 @@ html[data-theme="dark"] .search-footer {
      panel, because the post layout's desktop rule overrides the panel's
      padding on post pages but not on column pages. */
   .toc .toc-header,
-  .toc .toc-list,
-  .toc .toc-progress {
+  .toc .toc-list {
     padding-left: max(20px, env(safe-area-inset-left));
     padding-right: max(20px, env(safe-area-inset-right));
   }
