@@ -328,6 +328,7 @@ export function SiteHeader() {
             {brand.logo ? <span className="sh-mark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: brand.logo }} /> : null}
             {siteConfig.name}
           </Link>
+          <div className="sh-progress-slot" id="sh-progress-slot" />
           <nav className="sh-nav" aria-label={t.siteNav}>
             {nav.map((item) => (
               <Link key={item.href} href={item.href} aria-current={current(item.href) ? "page" : undefined}>

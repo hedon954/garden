@@ -112,6 +112,8 @@ const scrollToHeading = (id: string) => {
 // The server-rendered header owns the slot; this component owns one drawer/control.
 // Observe slot replacement during client navigation, never poll or duplicate the TOC.
 const readControlHost = () => document.getElementById(TOC_CONTROL_ID);
+const PROGRESS_SLOT_ID = "sh-progress-slot";
+const readProgressHost = () => document.getElementById(PROGRESS_SLOT_ID);
 
 /** Post pages drop the side rail below 1200px. Other pages keep the 900px drawer. */
 function drawerMedia(panel: HTMLElement | null) {
@@ -119,15 +121,19 @@ function drawerMedia(panel: HTMLElement | null) {
   return window.matchMedia(query);
 }
 const serverControlHost = () => null;
-function subscribeControlHost(changed: () => void) {
-  let host = readControlHost();
-  const observer = new MutationObserver(() => {
-    const next = readControlHost();
-    if (next !== host) { host = next; changed(); }
-  });
-  observer.observe(document.body, { childList: true, subtree: true });
-  return () => observer.disconnect();
+function subscribeHost(read: () => HTMLElement | null) {
+  return (changed: () => void) => {
+    let host = read();
+    const observer = new MutationObserver(() => {
+      const next = read();
+      if (next !== host) { host = next; changed(); }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  };
 }
+const subscribeControlHost = subscribeHost(readControlHost);
+const subscribeProgressHost = subscribeHost(readProgressHost);
 
 function ContentsSession({
   headings,
@@ -144,6 +150,7 @@ function ContentsSession({
   const [mobileOpen, setMobileOpen] = useState(false);
   const panelId = TOC_PANEL_ID;
   const controlHost = useSyncExternalStore(subscribeControlHost, readControlHost, serverControlHost);
+  const progressHost = useSyncExternalStore(subscribeProgressHost, readProgressHost, serverControlHost);
   const listId = useId();
   const listRef = useRef<HTMLOListElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -458,33 +465,84 @@ function ContentsSession({
     );
   };
 
+  const progressRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = progressRef.current;
+    if (!node) return;
+    const place = () => {
+      const column = document.querySelector(".article-reading-column");
+      const bar = document.querySelector(".sh-bar");
+      if (!column || !bar) return;
+      const col = column.getBoundingClientRect();
+      const center = col.left + col.width / 2;
+      const width = node.getBoundingClientRect().width;
+      const half = width / 2;
+      const logo = bar.querySelector(".sh-word")?.getBoundingClientRect();
+      const nav = bar.querySelector(".sh-nav");
+      const navVisible = !!nav && getComputedStyle(nav).display !== "none";
+      const right = (navVisible ? nav : bar.querySelector(".sh-tools"))?.getBoundingClientRect();
+      const gap = 16;
+      let x = center;
+      if (logo && right) {
+        const minX = logo.right + gap + half;
+        const maxX = right.left - gap - half;
+        if (maxX >= minX) x = Math.min(Math.max(center, minX), maxX);
+      }
+      node.style.left = `${x}px`;
+    };
+    place();
+    const column = document.querySelector(".article-reading-column");
+    const observer = new ResizeObserver(place);
+    if (column) observer.observe(column);
+    window.addEventListener("resize", place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+    };
+  }, [progressHost, percent]);
+
   if (!headings.length) return null;
 
   const activeHeading = headings.find((heading) => heading.id === activeId);
 
   const progress = wordCount != null ? (
-    <div className="toc-progress">
-      <div
-        className="toc-progress-row"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        aria-valuetext={`${t.wordCount(wordCount)} | ${t.readingMinutes(minutes)}`}
-      >
+    <div
+      ref={progressRef}
+      className="toc-progress"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent}
+      aria-valuetext={`${percent}%`}
+    >
+      <div className="toc-progress-ring" aria-hidden="true">
+        <svg viewBox="0 0 36 36">
+          <circle className="toc-progress-ring-track" cx="18" cy="18" r="14" />
+          <circle
+            className="toc-progress-ring-arc"
+            cx="18"
+            cy="18"
+            r="14"
+            pathLength={100}
+            strokeDasharray={`${percent} 100`}
+            style={{ stroke: `color-mix(in srgb, var(--ink) ${35 + percent * 0.65}%, var(--muted))` }}
+          />
+        </svg>
+        <span className="toc-progress-ring-num">{percent}</span>
+      </div>
+      <div className="toc-progress-row">
         <span className="toc-progress-bar" aria-hidden="true">
           <span className="toc-progress-marks">{PROGRESS_MARKS}</span>
           <span className="toc-progress-fill" style={{ width: `${percent}%` }}>{PROGRESS_MARKS}</span>
         </span>
         <span className="toc-progress-pct">{percent === 100 ? "100" : String(percent).padStart(2, "0")}%</span>
       </div>
-      <p className="toc-progress-minutes">{t.wordCount(wordCount)} | {t.readingMinutes(minutes)}</p>
     </div>
   ) : null;
 
   return (
     <>
-      {progress}
+      {progress && progressHost ? createPortal(progress, progressHost) : null}
       {controlHost ? createPortal(<button
         ref={mobileTriggerRef}
         className="toc-mobile-trigger"

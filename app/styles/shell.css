@@ -40,7 +40,8 @@ img,svg{max-width:100%}
 .sh-word{display:inline-flex;align-items:center;gap:10px;font:600 var(--fs-lead)/1 var(--serif);color:var(--ink);text-decoration:none;white-space:normal;overflow-wrap:anywhere;min-width:0;flex:0 1 auto;line-height:1.2;padding:8px 0}
 .sh-mark{display:inline-flex;flex:none}
 .sh-mark svg{display:block;height:26px;width:auto}
-.sh-nav{display:flex;flex-shrink:0;gap:4px;margin-left:auto}
+.sh-progress-slot{flex:1 1 auto;min-width:0;display:flex;justify-content:center;align-items:center;padding-inline:20px;pointer-events:none}
+.sh-nav{display:flex;flex-shrink:0;gap:4px}
 .sh-nav a{font-size:15px;color:var(--soft);text-decoration:none;padding:8px 12px;border-radius:var(--r);transition:color .15s ease,background-color .15s ease}
 .sh-nav a:hover{color:var(--ink);background:var(--tint)}
 .sh-nav a[aria-current="page"],.sh-nav a[aria-current="true"]{color:var(--blue);font-weight:600}

@@ -2841,10 +2841,6 @@ html[data-theme="dark"] .ref-demo { --rd-s: #262624; --rd-p: #1f1e1d; --rd-i: #e
 /* SeriesEdgeNav: fixed to viewport left on column posts that share PostReadingView.
    post-reading-page already lays out article + TOC; ticks are position:fixed so
    they do not need a grid track. */
-.post-reading-page:has(> .series-edge) .toc-progress {
-  left: max(52px, calc(env(safe-area-inset-left) + 36px));
-}
-
 .post-reading-page > .series-edge {
   --edge-window-inset: 12px;
   position: fixed;
