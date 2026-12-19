@@ -4,7 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { managedSkillBundle } from '../scripts/managed-skills.mjs';
 import { buildSrcdoc } from '../ui/host.mjs';
-import { probeBrowser, removeFixtureDir } from './browser-fixture.mjs';
+import { mapConcurrent, probeBrowser, removeFixtureDir } from './browser-fixture.mjs';
 const root = path.resolve(import.meta.dirname, '..');
 const chrome = [process.env.CHROME_BIN, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium'].find(p => p && fs.existsSync(p));
 test('measured connector recipe keeps text in DOM and endpoints on actual resized node boundaries', { skip: !chrome, timeout: 90000 }, async () => {
@@ -30,7 +30,7 @@ test('measured connector recipe keeps text in DOM and endpoints on actual resize
     const file = path.join(dir, 'fixture.html');
     fs.writeFileSync(file, `<!doctype html><meta name="viewport" content="width=device-width"><style>body{margin:20px}iframe{width:100%;height:1800px;border:0}</style><script>addEventListener('message',e=>{if(e.data?.source==='connector-test')window.__gardenProbeResult=e.data})</script><iframe sandbox="allow-scripts" srcdoc="${srcdoc.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"></iframe>`);
     const onBoundary = (point, rect) => point.x >= rect.left - 1 && point.x <= rect.right + 1 && point.y >= rect.top - 1 && point.y <= rect.bottom + 1 && Math.min(Math.abs(point.x - rect.left), Math.abs(point.x - rect.right), Math.abs(point.y - rect.top), Math.abs(point.y - rect.bottom)) < 1;
-    for (const width of [300, 344, 375, 430, 820, 1200]) {
+    await mapConcurrent([300, 344, 375, 430, 820, 1200], 4, async (width) => {
       const result = await probeBrowser({ chrome, url: 'file://' + file, profileDir: path.join(dir, 'profile-' + width), width, height: 2200 });
       assert.equal(result.disposed, true);
       assert.equal(result.enlarged.font, 21);
@@ -60,7 +60,7 @@ test('measured connector recipe keeps text in DOM and endpoints on actual resize
           assert.equal(inside(line.beforeEnd,line.to),false,'Last segment enters its target node');
         }
       }
-    }
+    });
   } finally { await removeFixtureDir(dir); }
 });
 

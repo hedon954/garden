@@ -4,7 +4,7 @@ import http from "node:http";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import test from "node:test";
-import { probeBrowser, removeFixtureDir, waitForBrowserCondition } from "./browser-fixture.mjs";
+import { mapConcurrent, probeBrowser, removeFixtureDir, waitForBrowserCondition } from "./browser-fixture.mjs";
 import { writeReadingNavigationFixture } from "./reading-navigation-fixture.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -39,8 +39,11 @@ test("long-article contents stays reachable through the sticky header at every r
     });
     await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
     const base = `http://127.0.0.1:${server.address().port}/`;
-    for (const width of [300, 344, 375, 430, 900, 1200]) {
-      const driver = `${waitForBrowserCondition}
+    const jsTasks = [300, 344, 375, 430, 900, 1200].map((width) => ({ kind: "js", width }));
+    const noJsTasks = [300, 344, 375, 430].map((width) => ({ kind: "nojs", width }));
+    await mapConcurrent([...jsTasks, ...noJsTasks], 4, async ({ kind, width }) => {
+      if (kind === "js") {
+        const driver = `${waitForBrowserCondition}
       addEventListener('DOMContentLoaded',()=>{(async()=>{
         await waitFor(()=>window.__VINEXT_RSC_PREFETCH_CACHE__?.size>0,'homepage hydration');
         document.querySelector('a[href*="/blog/rendering-fixture"]').click();
@@ -70,19 +73,19 @@ test("long-article contents stays reachable through the sticky header at every r
         }else{check(getComputedStyle(button).display==='none','mobile control leaked onto desktop');check(getComputedStyle(panel).position==='sticky','desktop contents no longer sticky')}
         window.__gardenProbeResult={positions,mobile,viewport:innerWidth,headerPaddingLeft:getComputedStyle(document.querySelector('.sh-bar')).paddingLeft,headerPaddingRight:getComputedStyle(document.querySelector('.sh-bar')).paddingRight};
       })().catch(error=>{window.__gardenProbeResult={probeError:error.stack}})},{once:true});`;
-      const result = await probeBrowser({ chrome, url: base, profileDir: path.join(dir, `profile-${width}`), width, height: 812,
-        safeAreaInsets: { top: 0, bottom: 34, left: 24, right: 24 }, initScript: driver, timeoutMs: 45_000 });
-      fs.writeFileSync(path.join(evidence, `${width}-js.json`), JSON.stringify(result, null, 2));
-      assert.equal(result.positions.length, width <= 900 ? 6 : 4);
-      if (width <= 900) { assert.ok(parseFloat(result.headerPaddingLeft) >= 24); assert.ok(parseFloat(result.headerPaddingRight) >= 24); }
-    }
-    for (const width of [300,344,375,430]) {
+        const result = await probeBrowser({ chrome, url: base, profileDir: path.join(dir, `profile-${width}`), width, height: 812,
+          safeAreaInsets: { top: 0, bottom: 34, left: 24, right: 24 }, initScript: driver, timeoutMs: 45_000 });
+        fs.writeFileSync(path.join(evidence, `${width}-js.json`), JSON.stringify(result, null, 2));
+        assert.equal(result.positions.length, width <= 900 ? 6 : 4);
+        if (width <= 900) { assert.ok(parseFloat(result.headerPaddingLeft) >= 24); assert.ok(parseFloat(result.headerPaddingRight) >= 24); }
+        return;
+      }
       const result = await probeBrowser({ chrome, url: base + "blog/rendering-fixture/", profileDir: path.join(dir, `profile-nojs-${width}`), width, height: 812, scriptingEnabled: false,
         probeExpression: `(()=>{if(document.readyState!=='complete')return;const s=window.__tocTest??={phase:0,time:0};if(Date.now()-s.time<800)return;const button=document.querySelector('.toc-header-nojs'),panel=document.querySelector('.toc'),header=document.querySelector('.sh-header');if(!button||!panel)return;function fail(message){return{probeError:message}}if(!s.phase){scrollTo(0,document.documentElement.scrollHeight*.6);s.phase=1;s.time=Date.now();return}if(s.phase===1){const b=button.getBoundingClientRect(),h=header.getBoundingClientRect();if(b.width<44||b.height<44||b.top<h.top||b.bottom>h.bottom)return fail('no-JS persistent touch entry');if(!button.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)))return fail('no-JS header entry not hit-testable');button.click();s.phase=2;s.time=Date.now();return}if(s.phase===2){if(getComputedStyle(panel).visibility!=='visible')return fail('no-JS contents did not open');const link=panel.querySelector('a[href="#reading-section-32"]');if(!link)return fail('no-JS missing chapter link');link.click();s.phase=3;s.time=Date.now();return}if(s.phase===3){if(location.hash!=='#reading-section-32')return fail('no-JS chapter hash '+location.hash);if(getComputedStyle(panel).visibility!=='hidden')return fail('no-JS chapter did not close');s.selectedY=scrollY;button.click();s.phase=4;s.time=Date.now();return}if(s.phase===4){panel.querySelector('.toc-nojs-close').click();s.phase=5;s.time=Date.now();return}return{noScripting:matchMedia('(scripting:none)').matches,selectedY:s.selectedY,closedY:scrollY,closed:getComputedStyle(panel).visibility==='hidden',duplicateButtons:document.querySelectorAll('.toc-mobile-trigger').length,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth,headerTop:header.getBoundingClientRect().top}})()` });
       fs.writeFileSync(path.join(evidence, `${width}-nojs.json`), JSON.stringify(result, null, 2));
       assert.equal(result.noScripting, true); assert.equal(result.closed, true); assert.equal(result.duplicateButtons, 0); assert.equal(result.overflow, false);
       assert.ok(result.selectedY > 1000); assert.ok(Math.abs(result.selectedY - result.closedY) < 2, JSON.stringify(result));
-    }
+    });
   } finally {
     if (server) await new Promise(resolve => server.close(resolve));
     await removeFixtureDir(dir);

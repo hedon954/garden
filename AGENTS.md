@@ -18,7 +18,7 @@ Node `>= 22.13.0`。首次 `npm ci`。
 
 `npm test` 会先整站构建，只在要交 `main` 时跑。日常改一块就跑上表那一条。
 
-浏览器测试走 `tests/browser-fixture.mjs`，需要本机 Chrome。文件名带 `browser` 的测试默认不在 `npm test` 里，改到视口或点击时要单独跑。
+浏览器测试走 `tests/browser-fixture.mjs`（单 worker 复用 headless Chrome + 独立无痕上下文），需要本机 Chrome。`npm test` 会运行全套测试；日常按需可单独跑 `npm run test:unit` 或 `npm run test:browser`。
 
 ## 代理会猜错的地方
 

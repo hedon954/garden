@@ -4,7 +4,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import test from 'node:test';
-import { probeBrowser, removeFixtureDir, waitForBrowserCondition } from './browser-fixture.mjs';
+import { mapConcurrent, probeBrowser, removeFixtureDir, waitForBrowserCondition } from './browser-fixture.mjs';
 import { writeRenderingFixture } from './rendering-fixture.mjs';
 const root = path.resolve(import.meta.dirname, '..');
 const chrome = [process.env.CHROME_BIN, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium'].find(p => p && fs.existsSync(p));
@@ -33,8 +33,12 @@ test('real exported theme executes sandbox through normal Links, re-entry, histo
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const base = `http://127.0.0.1:${server.address().port}/`;
-    for (const width of [300, 344, 375, 430, 1200]) for (const mode of ['link', 'direct']) {
-      const driver = `
+    const navCases = [300, 344, 375, 430, 1200].flatMap((width) => ['link', 'direct'].map((mode) => ({ kind: 'nav', width, mode })));
+    const noJsCases = [375, 1200].map((width) => ({ kind: 'nojs', width }));
+    await mapConcurrent([...navCases, ...noJsCases], 4, async (item) => {
+      const { kind, width, mode } = item;
+      if (kind === 'nav') {
+        const driver = `
         const events=[];let clicked=0;const snapshots=[];const readyWindows=new WeakSet();
         const emptyDocumentMounts=[];
         new MutationObserver(records=>{for(const record of records){if(record.type==='attributes'&&record.target instanceof HTMLIFrameElement&&record.oldValue==='')emptyDocumentMounts.push('updated-an-empty-srcdoc');for(const node of record.addedNodes??[]){if(!(node instanceof Element))continue;for(const frame of[node,...node.querySelectorAll('iframe')])if(frame instanceof HTMLIFrameElement&&!frame.srcdoc)emptyDocumentMounts.push('inserted-an-empty-srcdoc')}}}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['srcdoc'],attributeOldValue:true});
@@ -59,29 +63,29 @@ test('real exported theme executes sandbox through normal Links, re-entry, histo
           await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));await exercise('reserved-scrollbar-gutter');
           window.__gardenProbeResult={pieStress,snapshots,events,clicked,emptyDocumentMounts,userAgent:navigator.userAgent,initialDocument:performance.getEntriesByType('navigation')[0].name};
         })().catch(error=>{const f=document.querySelector('iframe[title="Navigation fixture"]');window.__gardenProbeResult={failure:error.message,events,snapshots,frame:f?{height:f.getBoundingClientRect().height,srcdocLength:f.srcdoc.length}:null}})},{once:true});`;
-      const result = await probeBrowser({ chrome, url: base + (mode === 'direct' ? 'blog/rendering-fixture/' : ''), profileDir: path.join(dir, `profile-${width}-${mode}`), width, height: 1800, initScript: driver });
-      fs.writeFileSync(path.join(evidence, `${width}-${mode}.json`), JSON.stringify(result, null, 2));
-      assert.equal(result.failure, undefined, JSON.stringify(result));
-      assert.equal(result.snapshots.length, mode === 'link' ? 4 : 2);
-      assert.deepEqual(result.emptyDocumentMounts, [], 'A sandbox must mount one prepared document, not navigate an empty frame first.');
-      for (const pie of [...result.snapshots.map(snapshot=>snapshot.pie),result.pieStress]) {
-        assert.deepEqual(pie.values,['2','3','5']);
-        assert.equal(pie.overflow,false);
-        assert.ok(pie.pieBottom >= pie.legendBottom-.5, JSON.stringify({width,pie,reason:'legend escapes pie flow'}));
-        assert.ok(pie.captionTop >= pie.legendBottom-.5, JSON.stringify({width,pie,reason:'legend overlaps caption'}));
+        const result = await probeBrowser({ chrome, url: base + (mode === 'direct' ? 'blog/rendering-fixture/' : ''), profileDir: path.join(dir, `profile-${width}-${mode}`), width, height: 1800, initScript: driver });
+        fs.writeFileSync(path.join(evidence, `${width}-${mode}.json`), JSON.stringify(result, null, 2));
+        assert.equal(result.failure, undefined, JSON.stringify(result));
+        assert.equal(result.snapshots.length, mode === 'link' ? 4 : 2);
+        assert.deepEqual(result.emptyDocumentMounts, [], 'A sandbox must mount one prepared document, not navigate an empty frame first.');
+        for (const pie of [...result.snapshots.map(snapshot=>snapshot.pie),result.pieStress]) {
+          assert.deepEqual(pie.values,['2','3','5']);
+          assert.equal(pie.overflow,false);
+          assert.ok(pie.pieBottom >= pie.legendBottom-.5, JSON.stringify({width,pie,reason:'legend escapes pie flow'}));
+          assert.ok(pie.captionTop >= pie.legendBottom-.5, JSON.stringify({width,pie,reason:'legend overlaps caption'}));
+        }
+        for (const snapshot of result.snapshots) {
+          assert.equal(snapshot.sandbox, 'allow-scripts');
+          assert.equal(snapshot.overflow, false);
+          // Classic Linux scrollbars consume layout width; overlay macOS scrollbars do not.
+          // Judge reading-column allocation against the actual content viewport, not the requested window.
+          assert.ok(snapshot.viewportWidth > 0 && snapshot.viewportWidth <= width);
+          assert.ok(snapshot.columnWidth >= Math.min(740, snapshot.viewportWidth - 40) - 1, JSON.stringify({ width, snapshot }));
+          assert.ok(snapshot.height > 20 && snapshot.srcdocLength > 100);
+        }
+        if (mode === 'link') assert.equal(result.initialDocument, base);
+        return;
       }
-      for (const snapshot of result.snapshots) {
-        assert.equal(snapshot.sandbox, 'allow-scripts');
-        assert.equal(snapshot.overflow, false);
-        // Classic Linux scrollbars consume layout width; overlay macOS scrollbars do not.
-        // Judge reading-column allocation against the actual content viewport, not the requested window.
-        assert.ok(snapshot.viewportWidth > 0 && snapshot.viewportWidth <= width);
-        assert.ok(snapshot.columnWidth >= Math.min(740, snapshot.viewportWidth - 40) - 1, JSON.stringify({ width, snapshot }));
-        assert.ok(snapshot.height > 20 && snapshot.srcdocLength > 100);
-      }
-      if (mode === 'link') assert.equal(result.initialDocument, base);
-    }
-    for (const width of [375, 1200]) {
       const noJs = await probeBrowser({ chrome, url: base, profileDir: path.join(dir, `profile-nojs-${width}`), width, height: 1800, scriptingEnabled: false,
         probeExpression: `(()=>{if(document.readyState!=='complete')return;if(location.pathname==='/'){const a=document.querySelector('a[href*=\"/blog/rendering-fixture\"]');if(a&&!window.__gardenNoJsLinkClicked){window.__gardenNoJsLinkClicked=true;a.click()}return}return{text:document.querySelector('.g-compose-card')?.textContent,noScripting:matchMedia('(scripting:none)').matches,tocButton:document.querySelector('.toc-mobile-trigger')?getComputedStyle(document.querySelector('.toc-mobile-trigger')).display:'none',tocLink:getComputedStyle(document.querySelector('.toc-header-nojs')).display,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth,documentUrl:performance.getEntriesByType('navigation')[0].name}})()` });
       fs.writeFileSync(path.join(evidence, `${width}-nojs.json`), JSON.stringify(noJs, null, 2));
@@ -90,7 +94,7 @@ test('real exported theme executes sandbox through normal Links, re-entry, histo
       assert.equal(noJs.documentUrl, base + 'blog/rendering-fixture/');
       assert.equal(noJs.overflow, false);
       if (width < 900) { assert.equal(noJs.tocButton, 'none'); assert.notEqual(noJs.tocLink, 'none'); }
-    }
+    });
     fs.writeFileSync(path.join(evidence, 'fixture-path.txt'), dir + '\n');
   } finally {
     if (server) await new Promise(resolve => server.close(resolve));

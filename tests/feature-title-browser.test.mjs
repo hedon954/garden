@@ -4,7 +4,7 @@ import http from "node:http";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import test from "node:test";
-import { probeBrowser, removeFixtureDir, waitForBrowserCondition } from "./browser-fixture.mjs";
+import { mapConcurrent, probeBrowser, removeFixtureDir, waitForBrowserCondition } from "./browser-fixture.mjs";
 import { assertLayoutViewport } from "./browser-viewport.mjs";
 import { titleCases, writeFeatureTitleFixture } from "./feature-title-fixture.mjs";
 
@@ -82,7 +82,7 @@ test('featured title measures real text, keeps a readable summary-relative floor
       if(!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404).end();return}
       res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html','.txt':'text/plain','.woff2':'font/woff2'})[path.extname(file)]??'application/octet-stream');res.end(fs.readFileSync(file));
     });await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const url=`http://127.0.0.1:${server.address().port}/`;
-    for(const width of [300,344,375,430,1200,1920]){
+    await mapConcurrent([300,344,375,430,1200,1920],4,async(width)=>{
       const result=await probeBrowser({chrome,url,profileDir:path.join(dir,`profile-${width}`),width,height:900,mobile:width<1200,cpuThrottlingRate:width===300?4:undefined,initScript:driver,includeDiagnostics:true,timeoutMs:45_000});
       fs.writeFileSync(path.join(evidence,`${width}.json`),JSON.stringify(result,null,2));
       assert.ok(result.first.mounted,'first visible heading must already be fitted');
@@ -99,7 +99,7 @@ test('featured title measures real text, keeps a readable summary-relative floor
       assertReadable(result.largerSummary,width);assertReadable(result.largerRoot,width);assertReadable(result.theme,width);
       assert.ok(result.largerRoot.size>=result.largerSummary.size*1.5-.05,'root text preference must not be counter-shrunk');
       assert.deepEqual(result.browserDiagnostics.logs.filter(entry=>entry.level==='error'),[]);
-    }
+    });
     const fontDriver=`${measure};${hydratedHome};addEventListener('load',async()=>{try{await document.fonts.ready;await settle();await visitHydratedHome();
       const article=document.querySelector('.sh-feature'),host=document.querySelector('#ft').parentElement;article.querySelector('.cover')?.remove();host.style.maxWidth='700px';
       host.style.maxWidth='280px';await settle();const legacyMediumAt280=measure();
@@ -109,19 +109,23 @@ test('featured title measures real text, keeps a readable summary-relative floor
       const font=new FontFace('FeatureFixture','url(/feature-test-font.woff2)');document.fonts.add(font);await font.load();await document.fonts.ready;await settle();const after=measure();
       window.__gardenProbeResult={legacyMediumAt280,widths,before,after,fontLoaded:document.fonts.check('20px FeatureFixture')};
     }catch(error){window.__gardenProbeResult={probeError:String(error)}}},{once:true});`;
-    const font=await probeBrowser({chrome,url,profileDir:path.join(dir,'profile-font'),width:1200,height:900,initScript:fontDriver});
-    fs.writeFileSync(path.join(evidence,'font-container.json'),JSON.stringify(font,null,2));
-    assert.ok(font.fontLoaded);assert.ok(Math.abs(font.before.size-font.after.size)>.1,'real loaded font metrics must trigger refit');
-    for(const sample of [...font.widths,font.after])assertReadable(sample,1200);
-    assert.ok(Math.abs(font.widths[0].size-font.widths[0].maximum)<.02,'700px content preserves maximum where the string fits');
-    assert.equal(font.widths[2].text,titleCases.long,'narrow container preserves the complete long title');
-    assert.ok(font.widths[2].lines>1,'the established long sample must wrap in the narrow container');
-    assert.ok(Math.abs(font.widths[2].size-font.widths[2].summary*1.125)<.03,'narrow wrapping stops at the readable floor');
-    for(const fallback of ['nojs','no-resize-observer']){
-      const result=await probeBrowser({chrome,url,profileDir:path.join(dir,`profile-${fallback}`),width:300,height:900,mobile:true,
-        scriptingEnabled:fallback!=='nojs',initScript:fallback==='no-resize-observer'?'window.ResizeObserver=undefined':undefined,
-        probeExpression:`(()=>{${measure};if(document.readyState!=='complete')return;return measure()})()`});
-      fs.writeFileSync(path.join(evidence,`${fallback}.json`),JSON.stringify(result,null,2));assertReadable(result,300);assert.equal(result.size,result.maximum);assert.ok(!result.mounted);
-    }
+    await Promise.all([
+      (async()=>{
+        const font=await probeBrowser({chrome,url,profileDir:path.join(dir,'profile-font'),width:1200,height:900,initScript:fontDriver});
+        fs.writeFileSync(path.join(evidence,'font-container.json'),JSON.stringify(font,null,2));
+        assert.ok(font.fontLoaded);assert.ok(Math.abs(font.before.size-font.after.size)>.1,'real loaded font metrics must trigger refit');
+        for(const sample of [...font.widths,font.after])assertReadable(sample,1200);
+        assert.ok(Math.abs(font.widths[0].size-font.widths[0].maximum)<.02,'700px content preserves maximum where the string fits');
+        assert.equal(font.widths[2].text,titleCases.long,'narrow container preserves the complete long title');
+        assert.ok(font.widths[2].lines>1,'the established long sample must wrap in the narrow container');
+        assert.ok(Math.abs(font.widths[2].size-font.widths[2].summary*1.125)<.03,'narrow wrapping stops at the readable floor');
+      })(),
+      ...['nojs','no-resize-observer'].map(async(fallback)=>{
+        const result=await probeBrowser({chrome,url,profileDir:path.join(dir,`profile-${fallback}`),width:300,height:900,mobile:true,
+          scriptingEnabled:fallback!=='nojs',initScript:fallback==='no-resize-observer'?'window.ResizeObserver=undefined':undefined,
+          probeExpression:`(()=>{${measure};if(document.readyState!=='complete')return;return measure()})()`});
+        fs.writeFileSync(path.join(evidence,`${fallback}.json`),JSON.stringify(result,null,2));assertReadable(result,300);assert.equal(result.size,result.maximum);assert.ok(!result.mounted);
+      }),
+    ]);
   }finally{if(server)await new Promise(resolve=>server.close(resolve));if(owned)await removeFixtureDir(dir)}
 });

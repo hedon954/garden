@@ -5,7 +5,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import test from "node:test";
 import { assertLayoutViewport } from "./browser-viewport.mjs";
-import { probeBrowser, removeFixtureDir } from "./browser-fixture.mjs";
+import { mapConcurrent, probeBrowser, removeFixtureDir } from "./browser-fixture.mjs";
 import { writePunctuationFixture } from "./punctuation-fixture.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -70,7 +70,7 @@ test("inline math keeps punctuation, bounds long formulas locally and never expa
         isolated,scrolling,glueCount:glued.length,mathmlCount:host.querySelectorAll('.katex-mathml math').length};
     }`;
     const driver = `${measure};addEventListener('load',async()=>{await document.fonts.ready;window.__gardenProbeResult=measure()},{once:true});`;
-    for (const width of [300,344,375,430,1200]) {
+    await mapConcurrent([300,344,375,430,1200],4,async(width)=>{
       const result = await probeBrowser({ chrome, url: base, profileDir: path.join(dir, `profile-${width}`), width, height: 900,
         mobile: width < 1200, initScript: driver, timeoutMs: 45_000 });
       fs.writeFileSync(path.join(evidence, `${width}.json`), JSON.stringify(result, null, 2));
@@ -80,21 +80,29 @@ test("inline math keeps punctuation, bounds long formulas locally and never expa
       assert.ok(result.mathmlCount>result.glueCount,'bare formulas must retain MathML too');
       assert.ok(result.scrolling.length>=2,'long formulas, both with and without punctuation, must scroll locally');
       for(const box of result.scrolling){assert.ok(box.focusable&&box.moved&&box.endVisible,JSON.stringify(box));}
-    }
-    const sweep = await probeBrowser({ chrome, url: base, profileDir: path.join(dir,'profile-sweep'),width:1200,height:900,
-      initScript:`${measure};addEventListener('load',async()=>{await document.fonts.ready;const host=document.querySelector('.markdown-body'),failures=[];for(let width=180;width<=430;width++){host.style.width=width+'px';const result=measure();if(result.isolated.length||result.scrollWidth>result.clientWidth)failures.push({width,...result})}window.__gardenProbeResult={failures}},{once:true});` });
-    fs.writeFileSync(path.join(evidence,'sweep.json'),JSON.stringify(sweep,null,2));
-    assert.deepEqual(sweep.failures,[],'fine-width punctuation/overflow regression');
-    // Negative control: removing only the viewport reproduces the old failure
-    // on this exact fixture and mobile layout; do not hide the long paragraph.
-    const unbounded = await probeBrowser({ chrome,url:base,profileDir:path.join(dir,'profile-unbounded'),width:300,height:900,mobile:true,
-      initScript:`${measure};addEventListener('load',async()=>{await document.fonts.ready;const style=document.createElement('style');style.textContent='.markdown-body :is(.g-keep-punct,.g-inline-math){display:inline;max-width:none;overflow:visible;padding:0}';document.head.append(style);window.__gardenProbeResult=measure()},{once:true});` });
-    fs.writeFileSync(path.join(evidence,'unbounded-control.json'),JSON.stringify(unbounded,null,2));
-    assert.ok(unbounded.scrollWidth>unbounded.clientWidth,'control must expose the long formula, not silently hide it');
-    const nojs=await probeBrowser({chrome,url:base,profileDir:path.join(dir,'profile-nojs'),width:300,height:900,mobile:true,scriptingEnabled:false,
-      probeExpression:`(()=>{${measure};return measure()})()`});
-    fs.writeFileSync(path.join(evidence,'300-nojs.json'),JSON.stringify(nojs,null,2));
-    assert.ok(nojs.scrollWidth<=nojs.clientWidth);assert.deepEqual(nojs.isolated,[]);
+    });
+    await Promise.all([
+      (async()=>{
+        const sweep = await probeBrowser({ chrome, url: base, profileDir: path.join(dir,'profile-sweep'),width:1200,height:900,
+          initScript:`${measure};addEventListener('load',async()=>{await document.fonts.ready;const host=document.querySelector('.markdown-body'),failures=[];for(let width=180;width<=430;width++){host.style.width=width+'px';const result=measure();if(result.isolated.length||result.scrollWidth>result.clientWidth)failures.push({width,...result})}window.__gardenProbeResult={failures}},{once:true});` });
+        fs.writeFileSync(path.join(evidence,'sweep.json'),JSON.stringify(sweep,null,2));
+        assert.deepEqual(sweep.failures,[],'fine-width punctuation/overflow regression');
+      })(),
+      (async()=>{
+        // Negative control: removing only the viewport reproduces the old failure
+        // on this exact fixture and mobile layout; do not hide the long paragraph.
+        const unbounded = await probeBrowser({ chrome,url:base,profileDir:path.join(dir,'profile-unbounded'),width:300,height:900,mobile:true,
+          initScript:`${measure};addEventListener('load',async()=>{await document.fonts.ready;const style=document.createElement('style');style.textContent='.markdown-body :is(.g-keep-punct,.g-inline-math){display:inline;max-width:none;overflow:visible;padding:0}';document.head.append(style);window.__gardenProbeResult=measure()},{once:true});` });
+        fs.writeFileSync(path.join(evidence,'unbounded-control.json'),JSON.stringify(unbounded,null,2));
+        assert.ok(unbounded.scrollWidth>unbounded.clientWidth,'control must expose the long formula, not silently hide it');
+      })(),
+      (async()=>{
+        const nojs=await probeBrowser({chrome,url:base,profileDir:path.join(dir,'profile-nojs'),width:300,height:900,mobile:true,scriptingEnabled:false,
+          probeExpression:`(()=>{${measure};return measure()})()`});
+        fs.writeFileSync(path.join(evidence,'300-nojs.json'),JSON.stringify(nojs,null,2));
+        assert.ok(nojs.scrollWidth<=nojs.clientWidth);assert.deepEqual(nojs.isolated,[]);
+      })(),
+    ]);
   } finally {
     if (server) await new Promise(resolve => server.close(resolve));
     await removeFixtureDir(dir);
