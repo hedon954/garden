@@ -1,6 +1,13 @@
 import { resolveSidecarPath } from "../../../ui/core/fence.mjs";
 import { assetsDirFromText, DEFAULT_ASSETS_DIR } from "../../../ui/garden/asset-dir.mjs";
 import { pickerItems } from "../../../ui/garden/snippets.mjs";
+import {
+  collapseGardenFence,
+  focusGardenFence,
+  isGardenDiagramLang,
+  shouldOpenSourceOnClick,
+  upgradeGardenFenceElement,
+} from "../../../ui/garden/typora-diagram-contract.mjs";
 import { render } from "../../../ui/preview/index";
 import { GardenSlashSuggest } from "./slash-suggest";
 
@@ -8,7 +15,6 @@ import { GardenSlashSuggest } from "./slash-suggest";
 type Dispose = () => void;
 type Command = { id: string; title: string; scope: "global" | "editor"; hotkey?: string | null; callback: () => void };
 type QuickPickItem = { label: string };
-type PickerItem = ReturnType<typeof pickerItems>[number];
 type Core = {
   Plugin: new (...args: never[]) => {
     app: {
@@ -30,14 +36,25 @@ type Core = {
   openQuickPick<I extends QuickPickItem>(items: I[], options?: { placeholder?: string }): Promise<I | undefined>;
   fs: { readText(path: string): Promise<string> };
 };
+type CodeMirrorLike = { getValue(): string; refresh(): void; focus(): void; getInputField?(): HTMLElement | null };
 type DiagramType = ((lang: string) => boolean) & { garden?: boolean };
+type TyporaEditor = {
+  focusCid?: string | null;
+  refocus?(cid: string): void;
+  fences?: { getCm?(cid: string): CodeMirrorLike | null | undefined; syncToNode?(cid: string): void };
+  diagrams?: {
+    constructor?: { isDiagramType?: DiagramType };
+    updateDiagram?(cid: string, ...rest: unknown[]): unknown;
+  };
+  UserOp?: { pasteHandler(editor: unknown, content: string, isMarkdown?: boolean): void };
+};
 type TyporaGlobals = {
   File?: {
     bundle?: { filePath?: string };
     filePath?: string;
-    editor?: { diagrams?: { constructor?: { isDiagramType?: DiagramType } } };
+    editor?: TyporaEditor;
   };
-  editor?: { UserOp?: { pasteHandler(editor: unknown, content: string, isMarkdown?: boolean): void } };
+  editor?: TyporaEditor;
   CodeMirror?: { getMode(config: unknown, spec: unknown): unknown };
 };
 type Mounted = { host: HTMLElement; handle: { update(source: string, options: object): void; destroy(): void }; created: number };
@@ -48,6 +65,10 @@ let assetsDir = DEFAULT_ASSETS_DIR;
 const typora = window as unknown as TyporaGlobals;
 const isMac = /mac/iu.test(navigator.platform);
 const STALE_MS = 2000;
+
+function activeEditor(): TyporaEditor | undefined {
+  return typora.File?.editor ?? typora.editor;
+}
 
 /** Typora themes are arbitrary CSS, so judge darkness from the first opaque background behind the text. */
 function theme(): "light" | "dark" {
@@ -108,26 +129,52 @@ function codeMode(config: unknown) {
   }
 }
 
-const LIVE_CONTROLS = "input, select, textarea, [role='slider']";
+/** Clear inline marginBottom set by Typora/core.js for absolutely positioned Mermaid panels. */
+function clearFenceMargin(fence: HTMLElement | null) {
+  if (fence && fence.style.marginBottom) fence.style.marginBottom = "";
+}
 
-/** Typora hides a diagram's source until the fence is focused, and treats a click inside the drawing as an edit of the preview. */
-function openSourceOnPreviewClick(host: HTMLElement) {
+/** Clicking the rendered preview reveals the source above via Typora's own refocus() lifecycle; clicking controls stays interactive. */
+function bindPreviewSourceToggle(host: HTMLElement, body: HTMLElement, toggleButton: HTMLButtonElement) {
   host.contentEditable = "false";
-  const reveal = (event: Event) => {
-    const target = event.target;
-    if (!(target instanceof Element) || target.closest(LIVE_CONTROLS)) return;
-    const fence = host.closest(".md-fences");
-    if (!(fence instanceof HTMLElement)) return;
+  const reveal = (fence: HTMLElement) => {
+    focusGardenFence({ fence, editor: activeEditor() });
+    requestAnimationFrame(() => clearFenceMargin(fence));
+  };
+  toggleButton.addEventListener("mousedown", (event) => {
     event.preventDefault();
     event.stopPropagation();
-    fence.classList.add("md-focus");
-    const cmHost = fence.querySelector(".CodeMirror") as (HTMLElement & { CodeMirror?: { refresh(): void; focus(): void } }) | null;
-    const cm = cmHost?.CodeMirror;
-    cm?.refresh();
-    cm?.focus();
-  };
-  host.addEventListener("mousedown", reveal, true);
-  host.addEventListener("click", reveal, true);
+  });
+  toggleButton.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const fence = host.closest<HTMLElement>(".md-fences");
+    if (!fence) return;
+    if (fence.classList.contains("md-focus")) {
+      collapseGardenFence({ fence, editor: activeEditor() });
+    } else {
+      reveal(fence);
+    }
+  });
+  body.addEventListener("mousedown", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (!shouldOpenSourceOnClick(target, { root: body })) return;
+    event.preventDefault();
+  });
+  body.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (!shouldOpenSourceOnClick(target, { root: body })) {
+      event.stopPropagation();
+      return;
+    }
+    const fence = host.closest<HTMLElement>(".md-fences");
+    if (!fence) return;
+    event.preventDefault();
+    event.stopPropagation();
+    reveal(fence);
+  });
 }
 
 function sourceKey(code: string) {
@@ -139,34 +186,45 @@ function sourceKey(code: string) {
   return (hash >>> 0).toString(16);
 }
 
-/** Typora matches a diagram language exactly, while the fence lang is the whole info string. */
-function enableComposeDiagrams() {
-  const ctor = typora.File?.editor?.diagrams?.constructor;
+/** Typora matches a diagram language exactly, while the fence lang is the whole info string (`garden compose #id`). */
+function enableComposeDiagrams(): Dispose {
+  const ctor = activeEditor()?.diagrams?.constructor;
   const current = ctor?.isDiagramType;
-  if (!ctor || typeof current !== "function" || current.garden) return;
+  if (!ctor || typeof current !== "function" || current.garden) return () => {};
   const previous = current;
   const next: DiagramType = function gardenDiagram(this: unknown, lang: string) {
-    const name = String(lang ?? "").toLowerCase().trim();
-    if (name === "garden" || name.startsWith("garden compose")) return true;
+    if (isGardenDiagramLang(lang)) return true;
     return previous.call(this, lang);
   };
   next.garden = true;
   try {
     ctor.isDiagramType = next;
   } catch {
-    // An exact registered language still previews when the host method cannot be wrapped.
+    return () => {};
   }
+  return () => {
+    try {
+      if (ctor.isDiagramType === next) ctor.isDiagramType = previous;
+    } catch {
+      // Ignore read-only restore failure during teardown.
+    }
+  };
 }
 
 export default class GardenTyporaPlugin extends core.Plugin {
   private readonly mounted = new Set<Mounted>();
   private readonly previews = new WeakMap<HTMLElement, PreviewEntry>();
+  private readonly watchedFences = new WeakSet<HTMLElement>();
+  private readonly fenceObservers = new Set<MutationObserver>();
+  private upgradeTimer: number | null = null;
 
   onload() {
     const { codeblock } = this.app.features.markdownEditor;
-    const render = (code: string) => this.mount(code);
-    for (const lang of ["garden compose", "garden"]) this.register(codeblock.registerMode({ lang, mode: codeMode, render }));
-    enableComposeDiagrams();
+    const renderBlock = (code: string) => this.mount(code);
+    for (const lang of ["garden compose", "garden"]) this.register(codeblock.registerMode({ lang, mode: codeMode, render: renderBlock }));
+    this.register(enableComposeDiagrams());
+    this.register(this.watchGardenFences());
+    this.scheduleUpgrade();
     this.registerCommand({
       id: "insert-intent",
       title: "插入 Garden 块",
@@ -179,9 +237,72 @@ export default class GardenTyporaPlugin extends core.Plugin {
     const registerSuggest = this.registerMarkdownSuggest?.bind(this) ?? this.registerMarkdownSugguest?.bind(this);
     if (registerSuggest) registerSuggest(new GardenSlashSuggest(this.app.features.markdownEditor));
     this.register(() => {
+      if (this.upgradeTimer !== null) {
+        clearTimeout(this.upgradeTimer);
+        this.upgradeTimer = null;
+      }
+      for (const observer of this.fenceObservers) observer.disconnect();
+      this.fenceObservers.clear();
       for (const entry of this.mounted) entry.handle.destroy();
       this.mounted.clear();
     });
+  }
+
+  /** Upgrade pre-existing or newly opened Garden fences so they start collapsed to preview-only, matching Mermaid. */
+  private scheduleUpgrade() {
+    if (this.upgradeTimer !== null) return;
+    this.upgradeTimer = window.setTimeout(() => {
+      this.upgradeTimer = null;
+      this.upgradeGardenFences();
+    }, 30);
+  }
+
+  private watchGardenFences(): Dispose {
+    const root = document.getElementById("write") ?? document.body;
+    if (!root || typeof MutationObserver === "undefined") return () => {};
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (!(node instanceof Element)) continue;
+          if (node.matches(".md-fences[lang]") || node.querySelector(".md-fences[lang]")) {
+            this.scheduleUpgrade();
+            return;
+          }
+        }
+      }
+    });
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }
+
+  private observeFenceStyle(fence: HTMLElement) {
+    if (this.watchedFences.has(fence) || typeof MutationObserver === "undefined") return;
+    this.watchedFences.add(fence);
+    const observer = new MutationObserver(() => {
+      clearFenceMargin(fence);
+      if (isGardenDiagramLang(fence.getAttribute("lang") ?? "")) {
+        if (!fence.classList.contains("md-diagram") || !fence.classList.contains("md-fences-advanced")) {
+          upgradeGardenFenceElement(fence);
+        }
+      }
+    });
+    observer.observe(fence, { attributes: true, attributeFilter: ["style", "class"] });
+    this.fenceObservers.add(observer);
+  }
+
+  private upgradeGardenFences() {
+    const editor = activeEditor();
+    const fences = document.querySelectorAll<HTMLElement>("#write pre.md-fences[lang], pre.md-fences[lang]");
+    for (const fence of fences) {
+      if (!upgradeGardenFenceElement(fence)) continue;
+      this.observeFenceStyle(fence);
+      const hasPreview = Boolean(fence.querySelector(".md-diagram-panel-preview .garden-ui-typora"));
+      const cid = fence.getAttribute("cid");
+      if (!hasPreview && cid && editor?.diagrams?.updateDiagram) {
+        editor.fences?.getCm?.(cid);
+        void editor.diagrams.updateDiagram(cid, true, false, true);
+      }
+    }
   }
 
   /** Typora calls `render` again after each edit and swaps the element in; drop roots whose element left the page. */
@@ -195,14 +316,14 @@ export default class GardenTyporaPlugin extends core.Plugin {
   }
 
   private fenceValue(fence: Element) {
-    const host = fence.querySelector(".CodeMirror") as (HTMLElement & { CodeMirror?: { getValue(): string } }) | null;
+    const host = fence.querySelector(".CodeMirror") as (HTMLElement & { CodeMirror?: CodeMirrorLike }) | null;
     const value = host?.CodeMirror?.getValue();
     return typeof value === "string" ? value : null;
   }
 
   /** Same source and theme keep the existing root. Typora asks again on focus, scroll, and blur. */
   private reuse(code: string, currentTheme: "light" | "dark") {
-    const fences = [...document.querySelectorAll(".md-fences")].filter((fence) => this.fenceValue(fence) === code);
+    const fences = [...document.querySelectorAll<HTMLElement>(".md-fences")].filter((fence) => this.fenceValue(fence) === code);
     const hosts = (fences.length === 1
       ? [...fences[0].querySelectorAll(".garden-ui-typora")]
       : [...document.querySelectorAll(".garden-ui-typora")].filter((node) => node instanceof HTMLElement && node.dataset.gardenSource === sourceKey(code))
@@ -210,6 +331,12 @@ export default class GardenTyporaPlugin extends core.Plugin {
     if (hosts.length !== 1) return null;
     const entry = this.previews.get(hosts[0]);
     if (!entry) return null;
+    const fence = hosts[0].closest<HTMLElement>(".md-fences");
+    if (fence) {
+      upgradeGardenFenceElement(fence);
+      this.observeFenceStyle(fence);
+      requestAnimationFrame(() => clearFenceMargin(fence));
+    }
     if (entry.source === code && entry.theme === currentTheme) return hosts[0];
     entry.source = code;
     entry.theme = currentTheme;
@@ -238,10 +365,25 @@ export default class GardenTyporaPlugin extends core.Plugin {
     const host = document.createElement("div");
     host.className = "garden-ui-typora";
     host.dataset.gardenSource = sourceKey(code);
-    const handle = render(host, code, this.previewOptions());
-    openSourceOnPreviewClick(host);
+    const toggleButton = document.createElement("button");
+    toggleButton.type = "button";
+    toggleButton.className = "garden-typora-source-btn";
+    toggleButton.title = "点击查看或收起 Garden Compose 源码";
+    toggleButton.innerHTML = `<span class="garden-typora-btn-open">源码</span><span class="garden-typora-btn-close">收起源码</span>`;
+    const body = document.createElement("div");
+    body.className = "garden-ui-typora-body";
+    host.append(toggleButton, body);
+    const handle = render(body, code, this.previewOptions());
+    bindPreviewSourceToggle(host, body, toggleButton);
     this.mounted.add({ host, handle, created: Date.now() });
     this.previews.set(host, { handle, source: code, theme: currentTheme });
+    requestAnimationFrame(() => {
+      const fence = host.closest<HTMLElement>(".md-fences");
+      if (fence) {
+        upgradeGardenFenceElement(fence);
+        this.observeFenceStyle(fence);
+      }
+    });
     return host;
   }
 
@@ -271,7 +413,7 @@ export default class GardenTyporaPlugin extends core.Plugin {
     const items = pickerItems().map((item) => ({ label: item.label, text: item.body, prompt: item.prompt }));
     const picked = await core.openQuickPick(items, { placeholder: "插入 Garden 块" });
     if (!picked) return;
-    const editor = typora.editor;
+    const editor = activeEditor();
     editor?.UserOp?.pasteHandler(editor, `\n${picked.text}\n`, true);
   }
 

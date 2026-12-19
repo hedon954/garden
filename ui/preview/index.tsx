@@ -28,13 +28,14 @@ export type PreviewOptions = {
   fenceLine?: number;
 };
 
-const CONTROLS = "input, button, select, textarea, a, [role='button'], [role='slider'], [role='tab'], [role='checkbox'], [tabindex]";
+const CONTROLS = "input, button, select, textarea, a, summary, label, iframe, [role='button'], [role='slider'], [role='tab'], [role='switch'], [role='checkbox'], [role='radio'], [role='option'], [tabindex]:not([tabindex='-1'])";
 const ISOLATED_EVENTS = ["pointerdown", "mousedown", "mouseup", "click", "keydown", "keyup", "keypress", "input", "beforeinput"];
 
 function isolate(element: HTMLElement) {
   const stop = (event: Event) => {
     const target = event.target;
-    if (target instanceof Element && target.closest(CONTROLS)) event.stopPropagation();
+    const hit = target instanceof Element ? target.closest(CONTROLS) : null;
+    if (hit && element.contains(hit)) event.stopPropagation();
   };
   for (const type of ISOLATED_EVENTS) element.addEventListener(type, stop);
   return () => {
