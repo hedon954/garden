@@ -2454,7 +2454,7 @@ html[data-theme="dark"] .gf-scrim { background: rgb(0 0 0 / 45%); }
 .g-ic { flex: none; color: var(--soft); }
 
 /* Source chip: a small pill with the site's icon (or its first letter) and host. */
-.g-srcs { display: inline-flex; align-items: center; gap: 4px; vertical-align: 1px; white-space: nowrap; }
+.g-srcs { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; white-space: nowrap; }
 .markdown-body a.ext.g-src,
 .markdown-body a.ext.g-src-chip {
   display: inline-flex;
@@ -2472,7 +2472,7 @@ html[data-theme="dark"] .gf-scrim { background: rgb(0 0 0 / 45%); }
   text-overflow: ellipsis;
 }
 .markdown-body a.ext.g-src,
-.markdown-body a.ext.g-src-chip { background-image: none; padding-right: 8px; vertical-align: 1px; }
+.markdown-body a.ext.g-src-chip { background-image: none; padding-right: 8px; vertical-align: middle; }
 .markdown-body a.ext.g-src-chip img.fav { margin: 0; vertical-align: 0; }
 .markdown-body a.ext.g-src:hover,
 .markdown-body a.ext.g-src-chip:hover { background: var(--rule); color: var(--ink); text-decoration: none; }
