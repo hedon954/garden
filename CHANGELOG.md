@@ -1,8 +1,14 @@
 # Changelog
 
-## 0.15.10
+## 0.16.0
 
-- 没有图题的 Compose 图也会给 PNG 按钮留出标题行位置，按钮不再盖住图内文字或徽标。
+- 全面升级 `garden compose` 静态原语与排雷：`<table>` 默认改为无竖线横分隔线的清爽表格（`variant="clean"`，保留 `variant="grid"`）；`<icon>` 支持 `color`；修复 `<row>` 短文本竖向挤折与标点邻接加粗（如 `**¥3680**`）；显式 `width` 的 `<svg>` 自动行内尺寸；`<grid>` 内的图廊自动紧凑对齐；最大嵌套深度提升到 16 层；`<html>` 安全岛自动剥离缩进，不再误判为代码块。
+- 升级 Play 编译器与表达层：修复内容岛 `$&` 占位符泄漏与 `{#if}`/`{#each}` 内直接承载 `<html>`/`<svg>` 岛；`<Pie>` 改走纯 AST 求值；表达式白名单新增 `duration`（`mm:ss` / `h:mm:ss`）以及 `.map`/`.filter`/`.find`/`.slice`/`.toFixed` 等安全纯方法与单表达式箭头函数；`<choice>` / `<stat>` 的 `label` 改为可选；`<slider>` 新增 `ticks` 刻度条；`<chart>` 新增 `selected` 双圈高亮；Play 组件的 `color` / `backgroundColor` 支持动态表达式。
+- 将 `<sandbox>` 升级为一等离线交互画布：支持多行 `<template>` / `<style>` / `<script>` / `<fallback>`（兼容旧单行属性），内置 `preset="editorial"` 透明纸面语义基座（单层贴边外框、相对色阶功能区、亮暗同步与窄屏自动堆叠），双向自适应高度更稳定，单页多沙箱自动按视口懒加载，`<fallback>` 摘要纳入静态快照与搜索索引；同步提供 VS Code / Cursor 片段与重编编辑器预览产物。
+- 新增托管技能 `gpt-picture-to-garden`（中英文模板同步纳入 `garden skill` 与站点 `AGENTS.md`），系统规范 ChatGPT 截图与交互卡片向 Garden Compose 的三档分流与对照验收流程。
+- 用户手册「智能 UI」新增两篇完整实景合集：**OpenAI Intelligent UI 全部 14 组示例**与**上下文工程 11 组交互实例**（纯 Garden Compose 实现），并同步更新底层原理、AI 协作、组件规格与提示词目录。
+- 统一编辑器预览渲染与样式层叠，并修复 Typora 插件与 Mermaid 对齐：Typora 与 Obsidian 改为复用 `editors/shared/preview.tsx`（与真实博客和 VS Code 共用同一套 `<GardenBlock>` 渲染管线）；修正 `scripts/editor-preview-css.mjs` 样式顺序（`tokens` → `:where(.garden-ui-preview)` 零权重 `a2.css` → `ui.css` → `compose.css`）及暗色选择器映射，消除编辑器内 `<p>` 被撑出 22px 间距与标题错位的问题；Typora 端补齐 `#id` 围栏渲染接管、默认仅展示预览图示、中间区点击展开与顶部独立微栏「源码 / 收起源码」按钮，彻底去除展开收起的多余空白。
+- 没有图题的 Compose 图仍把 PNG 按钮放在右上角，但层级低于图示内容；偶发重叠时文字和图画在按钮上面，不再挡住图。
 - 来源胶囊改为与前后文字垂直居中，不再偏上。
 
 ## 0.15.9
