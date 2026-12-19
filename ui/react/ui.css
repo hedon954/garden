@@ -469,6 +469,9 @@
   width: 100%;
   height: 38px;
   margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
   background: transparent;
   cursor: ew-resize;
   -webkit-appearance: none;

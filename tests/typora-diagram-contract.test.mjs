@@ -4,6 +4,9 @@ import {
   collapseGardenFence,
   focusGardenFence,
   isGardenDiagramLang,
+  patchDiagramRenderer,
+  resolveDiagramFenceLang,
+  resolveDiagramFenceSource,
   shouldOpenSourceOnClick,
   upgradeGardenFenceElement,
 } from "../ui/garden/typora-diagram-contract.mjs";
@@ -95,22 +98,71 @@ describe("Typora Garden diagram Mermaid-parity contract", () => {
     assert.equal(shouldOpenSourceOnClick(plainTextTarget, { root }), true);
   });
 
-  test("collapseGardenFence blurs CodeMirror, syncs node, clears md-focus and marginBottom", () => {
+  test("collapseGardenFence blurs CodeMirror, refocuses a non-fence neighbor, and clears md-focus and marginBottom", () => {
     const calls = [];
     const cm = {
       getInputField() {
         return { blur() { calls.push("blur"); } };
       },
     };
+    const neighborFence = makeFence({ cid: "n43", classes: ["md-fences"] });
+    const neighborProse = {
+      classList: makeClassList(["md-end-block"]),
+      getAttribute(name) { return name === "cid" ? "n44" : null; },
+      nextElementSibling: null,
+    };
+    neighborFence.nextElementSibling = neighborProse;
     const fence = makeFence({ cid: "n42", classes: ["md-fences", "md-fences-advanced", "md-focus"], marginBottom: "200px", cm });
+    fence.nextElementSibling = neighborFence;
     const editor = {
       focusCid: "n42",
       fences: { syncToNode(cid) { calls.push(`sync:${cid}`); } },
+      refocus(cid) {
+        calls.push(`refocus:${cid}`);
+        this.focusCid = cid;
+      },
     };
     assert.equal(collapseGardenFence({ fence, editor }), true);
-    assert.deepEqual(calls, ["sync:n42", "blur"]);
+    assert.deepEqual(calls, ["sync:n42", "blur", "refocus:n44"]);
     assert.equal(fence.classList.contains("md-focus"), false);
     assert.equal(fence.style.marginBottom, "");
-    assert.equal(editor.focusCid, null);
+    assert.equal(editor.focusCid, "n44");
+  });
+
+  test("patchDiagramRenderer routes `garden compose #id` updateDiagram calls to Garden renderer while passing mermaid through", () => {
+    const calls = [];
+    class FakeDiagrams {
+      updateDiagram(cid) {
+        calls.push(`native:${cid}`);
+      }
+    }
+    FakeDiagrams.isDiagramType = (lang) => lang === "mermaid";
+    const nodes = new Map([
+      ["n1", { get(k) { return k === "lang" ? "garden compose #fig-four-parts" : "<card><text>ok</text></card>"; } }],
+      ["n2", { get(k) { return k === "lang" ? "mermaid" : "graph LR; A-->B"; } }],
+    ]);
+    const editor = {
+      diagrams: new FakeDiagrams(),
+      getNode(cid) { return nodes.get(cid); },
+    };
+
+    const dispose = patchDiagramRenderer({
+      editor,
+      renderFence(cid) { calls.push(`garden:${cid}`); },
+    });
+
+    assert.equal(FakeDiagrams.isDiagramType("garden compose #fig-four-parts"), true);
+    assert.equal(FakeDiagrams.isDiagramType("mermaid"), true);
+    assert.equal(resolveDiagramFenceLang({ cid: "n1", editor }), "garden compose #fig-four-parts");
+    assert.equal(resolveDiagramFenceSource({ cid: "n1", editor }), "<card><text>ok</text></card>");
+
+    editor.diagrams.updateDiagram("n1");
+    editor.diagrams.updateDiagram("n2");
+    assert.deepEqual(calls, ["garden:n1", "native:n2"]);
+
+    dispose();
+    assert.equal(FakeDiagrams.isDiagramType("garden compose #fig-four-parts"), false);
+    editor.diagrams.updateDiagram("n1");
+    assert.deepEqual(calls, ["garden:n1", "native:n2", "native:n1"]);
   });
 });

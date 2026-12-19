@@ -18,6 +18,89 @@ export function shouldOpenSourceOnClick(target, { root = null, selector = TYPORA
   return false;
 }
 
+/** Resolve the full fence info string (including `#id` suffixes like `garden compose #fig-four-parts`). */
+export function resolveDiagramFenceLang({ cid, editor, fence = null } = {}) {
+  const nodeLang = cid && typeof editor?.getNode === "function" ? editor.getNode(cid)?.get?.("lang") : "";
+  if (typeof nodeLang === "string" && nodeLang.trim()) return nodeLang;
+  const attrLang = typeof fence?.getAttribute === "function" ? fence.getAttribute("lang") : "";
+  if (typeof attrLang === "string" && attrLang.trim()) return attrLang;
+  const cm = cid && typeof editor?.fences?.getCm === "function" ? editor.fences.getCm(cid) : null;
+  const mode = typeof cm?.getOption === "function" ? cm.getOption("mode") : "";
+  return typeof mode === "string" ? mode : "";
+}
+
+/** Read fence source from live CodeMirror when mounted, falling back to Typora's node model. */
+export function resolveDiagramFenceSource({ cid, editor, fence = null } = {}) {
+  const cmFromDom = typeof fence?.querySelector === "function" ? fence.querySelector(".CodeMirror")?.CodeMirror : null;
+  const cm = cmFromDom || (cid && typeof editor?.fences?.getCm === "function" ? editor.fences.getCm(cid) : null);
+  const cmVal = typeof cm?.getValue === "function" ? cm.getValue() : null;
+  if (typeof cmVal === "string") return cmVal;
+  const nodeVal = cid && typeof editor?.getNode === "function" ? editor.getNode(cid)?.get?.("text") : null;
+  return typeof nodeVal === "string" ? nodeVal : "";
+}
+
+/**
+ * Intercept both `Diagrams.isDiagramType` and `diagrams.updateDiagram` so fenced blocks with
+ * `#id` info strings (e.g. `garden compose #fig-four-parts`) render instead of stalling on
+ * `Painting Diagram...` when typora-community-plugin does exact-string Map lookup.
+ */
+export function patchDiagramRenderer({ editor, renderFence, findFence = null }) {
+  const diagrams = editor?.diagrams;
+  if (!diagrams) return () => {};
+  const restores = [];
+
+  const ctor = diagrams.constructor;
+  const prevIsDiagram = ctor?.isDiagramType;
+  if (ctor && typeof prevIsDiagram === "function" && !prevIsDiagram.garden) {
+    const nextIsDiagram = function gardenDiagram(lang) {
+      if (isGardenDiagramLang(lang)) return true;
+      return prevIsDiagram.call(this, lang);
+    };
+    nextIsDiagram.garden = true;
+    try {
+      ctor.isDiagramType = nextIsDiagram;
+      restores.push(() => {
+        try {
+          if (ctor.isDiagramType === nextIsDiagram) ctor.isDiagramType = prevIsDiagram;
+        } catch {
+          // Ignore read-only teardown.
+        }
+      });
+    } catch {
+      // Fall back to exact registered modes if host property is non-writable.
+    }
+  }
+
+  const prevUpdate = diagrams.updateDiagram;
+  if (typeof prevUpdate === "function" && !prevUpdate.garden) {
+    const nextUpdate = function gardenUpdateDiagram(cid, ...rest) {
+      const fence = typeof findFence === "function" ? findFence(cid) : null;
+      const lang = resolveDiagramFenceLang({ cid, editor, fence });
+      if (isGardenDiagramLang(lang)) {
+        return renderFence(cid);
+      }
+      return prevUpdate.call(this, cid, ...rest);
+    };
+    nextUpdate.garden = true;
+    try {
+      diagrams.updateDiagram = nextUpdate;
+      restores.push(() => {
+        try {
+          if (diagrams.updateDiagram === nextUpdate) diagrams.updateDiagram = prevUpdate;
+        } catch {
+          // Ignore read-only teardown.
+        }
+      });
+    } catch {
+      // Ignore non-writable method.
+    }
+  }
+
+  return () => {
+    for (const restore of restores) restore();
+  };
+}
+
 /** Ensure a Typora fence element carries Mermaid-equivalent diagram classes and no stale bottom gap. */
 export function upgradeGardenFenceElement(fence) {
   if (!fence || !fence.classList) return false;
@@ -49,6 +132,19 @@ export function focusGardenFence({ fence, editor }) {
   return Boolean(cm || cid);
 }
 
+function findNonFenceNeighborCid(fence) {
+  for (const dir of ["nextElementSibling", "previousElementSibling"]) {
+    let cur = fence?.[dir] ?? null;
+    for (let steps = 0; cur && steps < 6; steps += 1) {
+      const cid = typeof cur.getAttribute === "function" ? cur.getAttribute("cid") : null;
+      const isFence = Boolean(cur.classList?.contains?.("md-fences"));
+      if (cid && !isFence) return cid;
+      cur = cur[dir] ?? null;
+    }
+  }
+  return null;
+}
+
 /** Collapse an open Garden fence back to preview-only and sync Typora's focus state. */
 export function collapseGardenFence({ fence, editor }) {
   if (!fence || !fence.classList) return false;
@@ -60,8 +156,13 @@ export function collapseGardenFence({ fence, editor }) {
   const cm = cmEl?.CodeMirror || (cid && editor?.fences?.getCm ? editor.fences.getCm(cid) : null);
   const input = typeof cm?.getInputField === "function" ? cm.getInputField() : null;
   input?.blur?.();
+  const neighborCid = findNonFenceNeighborCid(fence);
+  if (neighborCid && typeof editor?.refocus === "function") {
+    editor.refocus(neighborCid);
+  } else if (editor && editor.focusCid === cid) {
+    editor.focusCid = null;
+  }
   fence.classList.remove("md-focus");
   if (fence.style && fence.style.marginBottom) fence.style.marginBottom = "";
-  if (editor && editor.focusCid === cid) editor.focusCid = null;
   return true;
 }

@@ -12,7 +12,8 @@ import {
 } from "obsidian";
 import { resolveSidecarPath } from "../../../ui/core/fence.mjs";
 import { assetsDirFromText, DEFAULT_ASSETS_DIR } from "../../../ui/garden/asset-dir.mjs";
-import { composeFence, render, renderCatalog, starters } from "../../../ui/preview/index";
+import { composeFence, starters } from "../../../ui/preview/index";
+import { render, renderCatalog } from "../../shared/preview";
 
 declare const __GARDEN_RECIPES__: { file: string; markdown: string }[];
 
