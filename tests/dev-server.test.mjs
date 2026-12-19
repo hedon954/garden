@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { spawn } from "node:child_process";
-import { startDev } from "../scripts/dev-server.mjs";
+import { isExpectedVinextDevCommand, startDev } from "../scripts/dev-server.mjs";
 
 test("same-runtime replacement exits old server and serves HTTP from new PID", async (t) => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "garden-dev-replace-"));
@@ -101,4 +101,50 @@ test("unrelated live PID cannot be killed through a fabricated dev lock", async 
   fs.writeFileSync(path.join(cwd, ".vinext/dev/lock.json"), JSON.stringify({ pid: unrelated.pid, cwd, startedAt: Date.now(), port: 1 }));
   await assert.rejects(startDev({ cwd, executable: process.execPath, stdio: "ignore" }), /not the expected Vinext dev process/);
   assert.equal(unrelated.exitCode, null);
+});
+
+test("isExpectedVinextDevCommand accepts upgraded or sibling-linked Vinext CLI paths and rejects arbitrary scripts", () => {
+  const newExe = "/Users/dev/blog/node_modules/vinext/dist/cli.js";
+  const oldExe = "/Users/dev/garden/node_modules/vinext/dist/cli.js";
+  const spaceExe = "/Users/dev/My Code/garden/node_modules/vinext/dist/cli.js";
+  const comm = "/opt/homebrew/bin/node";
+
+  // macOS ps command matching
+  assert.equal(isExpectedVinextDevCommand({ command: `${comm} ${oldExe} dev --port 5173`, comm, executable: newExe }), true);
+  assert.equal(isExpectedVinextDevCommand({ command: `${comm} ${spaceExe} dev`, comm, executable: newExe }), true);
+  assert.equal(isExpectedVinextDevCommand({ command: `${comm} ${oldExe} build`, comm, executable: newExe }), false);
+  assert.equal(isExpectedVinextDevCommand({ command: `${comm} -e "${oldExe} dev"`, comm, executable: newExe }), false);
+  assert.equal(isExpectedVinextDevCommand({ command: `${comm} /tmp/evil.js ${oldExe} dev`, comm, executable: newExe }), false);
+  assert.equal(isExpectedVinextDevCommand({ command: `${comm} /tmp/other.js dev`, comm, executable: newExe }), false);
+
+  // Linux /proc/pid/cmdline matching
+  assert.equal(isExpectedVinextDevCommand({ args: [comm, oldExe, "dev", "--port", "5173"], executable: newExe }), true);
+  assert.equal(isExpectedVinextDevCommand({ args: [comm, oldExe, "build"], executable: newExe }), false);
+  assert.equal(isExpectedVinextDevCommand({ args: [comm, "-e", `${oldExe} dev`], executable: newExe }), false);
+});
+
+test("same-site replacement succeeds after engine upgrade moves vinext from a sibling repo to site node_modules", async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "garden-dev-upgrade-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const cwd = path.join(root, "site-runtime");
+  const oldExe = path.join(root, "local-garden/node_modules/vinext/dist/cli.js");
+  const newExe = path.join(root, "site/node_modules/vinext/dist/cli.js");
+  fs.mkdirSync(cwd, { recursive: true });
+  fs.mkdirSync(path.dirname(oldExe), { recursive: true });
+  fs.mkdirSync(path.dirname(newExe), { recursive: true });
+  const body = serverScript("process.on('SIGTERM',()=>s.close(()=>process.exit(0)));");
+  fs.writeFileSync(oldExe, body);
+  fs.writeFileSync(newExe, body);
+
+  const first = await startDev({ cwd, executable: oldExe, stdio: "ignore" });
+  t.after(() => first.child.kill("SIGKILL"));
+  const oldPid = first.child.pid;
+
+  const second = await startDev({ cwd, executable: newExe, stdio: "ignore" });
+  t.after(() => second.child.kill("SIGKILL"));
+  await first.finished;
+  assert.notEqual(second.child.pid, oldPid);
+  assert.equal(second.child.exitCode, null);
+  second.child.kill("SIGTERM");
+  await second.finished;
 });

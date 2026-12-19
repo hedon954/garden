@@ -43,6 +43,40 @@ function stopProven(pid) {
   signalTree(pid, "SIGTERM");
 }
 
+const VINEXT_CLI_PATH = /(?:^|\/)node_modules\/(?:vinext\/dist\/cli\.m?js|\.bin\/vinext)$/u;
+
+export function isVinextCliPath(filePath) {
+  if (typeof filePath !== "string" || !filePath || !path.isAbsolute(filePath)) return false;
+  return VINEXT_CLI_PATH.test(filePath.replaceAll("\\", "/"));
+}
+
+/**
+ * Verify a live PID is a Vinext `dev` server rather than an unrelated Node process.
+ * Accepts exact `executable` match, or another absolute `node_modules/vinext/dist/cli.(m)js`
+ * path when `executable` itself is Vinext (covering engine upgrades and `file:` <-> npm switches).
+ */
+export function isExpectedVinextDevCommand({ args = null, command = "", comm = "", executable }) {
+  const matchesScript = (script) => {
+    if (!script) return false;
+    if (script === executable) return true;
+    return isVinextCliPath(executable) && isVinextCliPath(script);
+  };
+  if (Array.isArray(args)) {
+    return matchesScript(args[1]) && args[2] === "dev";
+  }
+  if (!comm || !command.startsWith(`${comm} `)) return false;
+  const rest = command.slice(comm.length + 1);
+  if (rest.startsWith(`${executable} dev`) && /^(?:\s|$)/u.test(rest.slice(`${executable} dev`.length))) {
+    return true;
+  }
+  if (!isVinextCliPath(executable) || !rest.startsWith("/")) return false;
+  const match = /^(\/(?:[^\n]*?\/)?node_modules\/(?:vinext\/dist\/cli\.m?js|\.bin\/vinext))\s+dev(?:\s|$)/u.exec(rest);
+  if (!match) return false;
+  const script = match[1];
+  if (/\s--?\S/u.test(script) || /\.(?:m|c)?js\s/u.test(script)) return false;
+  return isVinextCliPath(script);
+}
+
 function identity(pid, executable) {
   if (process.platform !== "linux" && process.platform !== "darwin") throw new Error("Automatic dev replacement requires Linux or macOS process inspection.");
   if (Number(ps(pid, "uid")) !== process.getuid()) throw new Error("Dev process belongs to another user; nothing was stopped.");
@@ -52,14 +86,14 @@ function identity(pid, executable) {
   if (process.platform === "linux") {
     cwd = fs.realpathSync(`/proc/${pid}/cwd`);
     const args = fs.readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0");
-    matches = args[1] === executable && args[2] === "dev";
+    matches = isExpectedVinextDevCommand({ args, executable });
   } else {
     const entries = execFileSync("lsof", ["-a", "-p", String(pid), "-d", "cwd", "-Fn"], { encoding: "utf8" });
     cwd = fs.realpathSync(entries.split("\n").find((line) => line.startsWith("n"))?.slice(1) ?? "");
     const command = ps(pid, "command");
-    // Exact script path and subcommand, not a substring such as `node -e ...`.
+    // Exact script path (or upgraded Vinext CLI path) and `dev` subcommand, never `node -e ...`.
     const node = ps(pid, "comm");
-    matches = command.startsWith(`${node} ${executable} dev`) && /^(?:\s|$)/u.test(command.slice(`${node} ${executable} dev`.length));
+    matches = isExpectedVinextDevCommand({ command, comm: node, executable });
   }
   if (!matches || !Number.isFinite(start)) throw new Error(`PID ${pid} is not the expected Vinext dev process.`);
   return { cwd, start };
