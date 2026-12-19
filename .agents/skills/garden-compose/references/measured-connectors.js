@@ -72,23 +72,34 @@ function mountMeasuredConnectors(root, edges) {
       paths[index].setAttribute('d', points.map((point, i) => `${i ? 'L' : 'M'}${point.x},${point.y}`).join(' '));
     }
   }
+  function drawNow() {
+    if (scheduled) {
+      cancelAnimationFrame(scheduled);
+      scheduled = 0;
+    }
+    draw();
+  }
   function schedule() { if (active && !scheduled) scheduled = requestAnimationFrame(draw); }
-  const observer = new ResizeObserver(schedule);
+  // ResizeObserver fires post-layout and pre-paint in the same frame: draw synchronously
+  // so connectors never lag one frame behind resized nodes (SVG path writes do not resize nodes).
+  const observer = new ResizeObserver(drawNow);
   observer.observe(root);
   for (const node of nodes.values()) observer.observe(node);
   const changes = new MutationObserver(schedule);
   // Position-only style/class changes do not trigger ResizeObserver.
   // Do not observe path `d` writes: measurement must not reschedule itself.
   changes.observe(root, { attributes: true, attributeFilter: ['style', 'class'], subtree: true });
-  window.addEventListener('resize', schedule);
-  document.fonts?.ready.then(schedule);
-  schedule();
+  window.addEventListener('resize', drawNow);
+  window.addEventListener('load', drawNow);
+  document.fonts?.ready.then(drawNow);
+  drawNow();
   return () => {
     active = false;
     cancelAnimationFrame(scheduled);
     observer.disconnect();
     changes.disconnect();
-    window.removeEventListener('resize', schedule);
+    window.removeEventListener('resize', drawNow);
+    window.removeEventListener('load', drawNow);
     svg.remove();
   };
 }

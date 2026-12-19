@@ -220,7 +220,7 @@ export function buildSrcdoc({ html = "", css = "", js = "", preset = "none", can
     };
     addEventListener("load", () => { report(); setTimeout(report, 60); });
     if (window.ResizeObserver) new ResizeObserver(report).observe(document.body);
-    if (window.MutationObserver) new MutationObserver(() => requestAnimationFrame(report)).observe(document.body, { childList: true, subtree: true, attributes: true });
+    if (window.MutationObserver) new MutationObserver(() => requestAnimationFrame(report)).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", "open", "hidden", "aria-expanded", "aria-checked"] });
   `;
   const presetCss = preset === "editorial" ? EDITORIAL_PRESET_CSS : "";
   const safeCss = keepInside(css, "</style");
