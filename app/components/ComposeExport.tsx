@@ -52,24 +52,12 @@ async function downloadFigure(figure: HTMLElement) {
   }
 }
 
-function exportHead(figure: HTMLElement) {
-  const existing = figure.querySelector<HTMLElement>(".g-compose-head");
-  if (existing) return existing;
-  const body = figure.querySelector<HTMLElement>(".g-compose-body");
-  const head = figure.ownerDocument.createElement("header");
-  head.className = "g-compose-head";
-  head.setAttribute("data-export-head", "");
-  (body ?? figure).prepend(head);
-  return head;
-}
-
 function paintButtons(root: ParentNode, lang: UiLang) {
   const t = ui(lang);
   for (const figure of root.querySelectorAll<HTMLElement>("figure.g-compose")) {
     const existing = figure.querySelector<HTMLButtonElement>(`button.${EXPORT_BUTTON_CLASS}`);
     if (!exportPlan(figure).export) {
       existing?.remove();
-      figure.querySelector("header.g-compose-head[data-export-head]")?.remove();
       continue;
     }
     if (existing) continue;
@@ -83,7 +71,8 @@ function paintButtons(root: ParentNode, lang: UiLang) {
       event.stopPropagation();
       void downloadFigure(figure).catch(() => {});
     });
-    exportHead(figure).append(button);
+    const head = figure.querySelector(".g-compose-head");
+    (head ?? figure).append(button);
   }
 }
 
