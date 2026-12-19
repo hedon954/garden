@@ -12,6 +12,7 @@ import { parse as parseYaml, stringify } from "yaml";
 import { parse as parseJs, parseExpressionAt, tokenizer } from "acorn";
 import { CATALOG_TAGS } from "./markup.mjs";
 import { COMPONENTS } from "../core/catalog.mjs";
+import { analyzeExpr, createBudget, evaluate, pruneExpr } from "../core/expr.mjs";
 import { mapNativeScenes } from "./scenes.mjs";
 import { replaceSvgIslands, stripComposeIslands } from "../garden/svg-content.mjs";
 
@@ -274,7 +275,7 @@ function parseBodies(source) {
 function wrapFlowBody(body) {
   const text = String(body ?? "");
   if (!text.trim()) return text;
-  if (/<[A-Za-z][\w-]*/u.test(text)) return text;
+  if (/<[A-Za-z][\w-]*/u.test(text) || /GARDENCONTENTISLAND\d+END/u.test(text)) return text;
   // Preserve leading/trailing newlines for readability in lowered source.
   const lead = text.match(/^\s*/u)?.[0] ?? "";
   const trail = text.match(/\s*$/u)?.[0] ?? "";
@@ -404,7 +405,9 @@ function rewriteTagsUnmasked(source) {
   // <Pie slices={[{label, value}, ...]} /> → <Pie><Slice …/></Pie> (after tag rename)
   text = text.replace(/<Pie\b([^>]*?)\bslices=\{(\[[\s\S]*?\])\}([^>]*)\/\s*>/gu, (_full, pre, arrSrc, post) => {
     try {
-      const items = Function(`"use strict"; return (${arrSrc});`)();
+      const expr = pruneExpr(parseExpressionAt(arrSrc, 0, { ecmaVersion: "latest" }));
+      if (analyzeExpr(expr).problems.length) return _full;
+      const items = evaluate(expr, () => ({ found: false, value: undefined }), createBudget(2000));
       if (!Array.isArray(items)) return _full;
       const kids = items.map((item) => {
         const label = item?.label ?? item?.name ?? "";
@@ -515,24 +518,68 @@ function svgIslandSourceExpr(source) {
   return hasExpr ? `\`${tpl}\`` : JSON.stringify(src);
 }
 
+function parseSandboxAttrs(raw) {
+  const attrs = {};
+  const re = /([A-Za-z][\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/gu;
+  let m;
+  while ((m = re.exec(String(raw ?? "")))) attrs[m[1]] = m[2] ?? m[3] ?? "";
+  return attrs;
+}
+
+function maskSandboxBlocks(source, islands) {
+  return String(source ?? "").replace(/<sandbox\b([^>]*)>([\s\S]*?)<\/sandbox\s*>/giu, (whole, attrRaw, inner) => {
+    if (/\/\s*$/u.test(attrRaw)) return whole;
+    const attrs = parseSandboxAttrs(attrRaw);
+    let rest = inner;
+    const take = (tags) => {
+      for (const tag of tags) {
+        const re = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}\\s*>`, "iu");
+        const match = re.exec(rest);
+        if (match) {
+          rest = rest.slice(0, match.index) + rest.slice(match.index + match[0].length);
+          return match[1].replace(/^\r?\n/u, "").replace(/\s+$/u, "");
+        }
+      }
+      return null;
+    };
+    const html = take(["template", "html"]);
+    const css = take(["style", "css"]);
+    const js = take(["script", "js"]);
+    const fallback = take(["fallback"]);
+    const resolvedHtml = html !== null ? html : rest.trim();
+    const parts = [];
+    if (attrs.title) parts.push(`title={${JSON.stringify(attrs.title)}}`);
+    if (attrs.preset) parts.push(`preset={${JSON.stringify(attrs.preset)}}`);
+    parts.push(`html={${JSON.stringify(resolvedHtml)}}`);
+    if (css !== null) parts.push(`css={${JSON.stringify(css)}}`);
+    if (js !== null) parts.push(`js={${JSON.stringify(js)}}`);
+    if (fallback !== null) parts.push(`fallback={${JSON.stringify(fallback)}}`);
+    const token = `GARDENCONTENTISLAND${islands.length}END`;
+    islands.push({ token, props: parts.join(" "), component: "Sandbox" });
+    return token;
+  });
+}
+
 /** Lower a DIL play body to the `ui` fence source compileUiBlock expects. */
 export function dilToUiSource({ id, props = {}, body = "" }) {
   const { tree } = splitHeader(String(body ?? ""));
   const headerProps = { ...props, id: id || props.id || "compose-play" };
   const islands = [];
-  let masked = tree.replace(/<(markdown|html)\s*>([\s\S]*?)<\/\1\s*>/giu, (_whole, _tag, source) => {
+  let masked = maskSandboxBlocks(tree, islands);
+  masked = masked.replace(/<(markdown|html)\s*>([\s\S]*?)<\/\1\s*>/giu, (_whole, tag, source) => {
     const token = `GARDENCONTENTISLAND${islands.length}END`;
-    islands.push({ token, expr: JSON.stringify(source), component: "Content" });
+    const isHtml = tag.toLowerCase() === "html";
+    islands.push({ token, props: `source={${JSON.stringify(source)}}${isHtml ? ' format="html"' : ""}`, component: "Content" });
     return token;
   });
   masked = replaceSvgIslands(masked, (source) => {
     const token = `GARDENCONTENTISLAND${islands.length}END`;
-    islands.push({ token, expr: svgIslandSourceExpr(source), component: "Svg" });
+    islands.push({ token, props: `source={${svgIslandSourceExpr(source)}}`, component: "Svg" });
     return token;
   });
   masked = mapNativeScenes(masked, source => {
     const token = `GARDENCONTENTISLAND${islands.length}END`;
-    islands.push({ token, expr: JSON.stringify(source), component: "Scene" });
+    islands.push({ token, props: `source={${JSON.stringify(source)}}`, component: "Scene" });
     return token;
   });
   const { state, lets, errors, rest } = parseBodies(masked);
@@ -542,7 +589,7 @@ export function dilToUiSource({ id, props = {}, body = "" }) {
   const children = [emitDecls(state, lets), rewriteTags(expandControl(rest))]
     .filter((part) => String(part).trim())
     .join("\n\n");
-  const restored = islands.reduce((value, island) => value.replace(island.token, `<${island.component} source={${island.expr}} />`), children);
+  const restored = islands.reduce((value, island) => value.replace(island.token, () => `<${island.component} ${island.props} />`), children);
   return buildUiSource(headerProps, restored);
 }
 

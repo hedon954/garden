@@ -19,9 +19,10 @@ function Stat({ node, env }: { node: UiNode; env: Env }) {
   const hint = propValue(runtime, node, "hint", env);
   const size = asString(propValue(runtime, node, "size", env), "md");
   const tone = toneOf(propValue(runtime, node, "tone", env));
+  const label = asString(propValue(runtime, node, "label", env));
   return (
     <div className={`garden-ui-stat garden-ui-stat-${size} garden-ui-tone-${tone}`}>
-      <span className="garden-ui-stat-label">{asString(propValue(runtime, node, "label", env))}</span>
+      {label ? <span className="garden-ui-stat-label">{label}</span> : null}
       <span className="garden-ui-stat-value" aria-live="polite">
         {formatValue(propValue(runtime, node, "value", env), format)}
         {unit !== undefined ? <small>{` ${asString(unit)}`}</small> : null}
@@ -257,8 +258,16 @@ function Grid({ node, env }: { node: UiNode; env: Env }) {
 }
 
 function Caption({ node, env }: { node: UiNode; env: Env }) {
+  const runtime = useRuntime();
+  const align = asString(propValue(runtime, node, "align", env), "");
+  const size = asString(propValue(runtime, node, "size", env), "");
+  const tone = toneOf(propValue(runtime, node, "tone", env), "muted");
   return (
-    <p className="garden-ui-caption">
+    <p
+      className={`garden-ui-caption${tone !== "muted" ? ` garden-ui-tone-${tone}` : ""}`}
+      data-align={align || undefined}
+      data-size={size || undefined}
+    >
       <RenderNodes nodes={node.c} env={env} />
     </p>
   );

@@ -49,6 +49,17 @@ export function thousands(value) {
   return `${value < 0 ? "-" : ""}${grouped}${fraction ? `.${fraction}` : ""}`;
 }
 
+export function duration(value) {
+  if (!isFiniteNumber(value)) return "—";
+  const sign = value < 0 ? "-" : "";
+  const total = Math.round(Math.abs(value));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  return hours > 0 ? `${sign}${hours}:${pad(minutes)}:${pad(seconds)}` : `${sign}${minutes}:${pad(seconds)}`;
+}
+
 export function float32(value) {
   return typeof value === "number" ? Math.fround(value) : Number.NaN;
 }
@@ -68,7 +79,7 @@ function bits(value, byteLength, exponentBits) {
 export const bits64 = (value) => bits(value, 8, 11);
 export const bits32 = (value) => bits(value, 4, 8);
 
-const FORMAT_PATTERN = /^(?:number|bytes|si|thousands|percent(?::\d{1,2})?|fixed:\d{1,2})$/u;
+const FORMAT_PATTERN = /^(?:number|bytes|si|thousands|duration|percent(?::\d{1,2})?|fixed:\d{1,2})$/u;
 
 export function isValidFormat(format) {
   return typeof format === "string" && FORMAT_PATTERN.test(format);
@@ -88,6 +99,7 @@ export function formatValue(value, format) {
   if (format === "bytes") return bytes(value);
   if (format === "si") return si(value);
   if (format === "thousands") return thousands(value);
+  if (format === "duration") return duration(value);
   const percentMatch = /^percent(?::(\d{1,2}))?$/u.exec(format);
   if (percentMatch) return percent(value, Number(percentMatch[1] ?? 0));
   const fixedMatch = /^fixed:(\d{1,2})$/u.exec(format);

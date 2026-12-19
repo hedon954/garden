@@ -105,8 +105,9 @@ const KNOWN = new Set([...LAYOUT, ...TEXTISH, ...VOID, "message", "option"]);
 const LANE_TONES = new Set(["forward", "back"]);
 const CALLOUT_TONES = new Set(["note", "tip", "warn"]);
 const FRAMES = new Set(["card", "band", "text", "pill"]);
+const TABLE_VARIANTS = new Set(["clean", "grid"]);
 const MAX_NODES = 220;
-const MAX_DEPTH = 10;
+const MAX_DEPTH = 16;
 
 class MarkupError extends Error {}
 
@@ -382,7 +383,7 @@ function elementNode(tag, children) {
   switch (name) {
     case "markdown":
     case "html":
-      return { type: "content", source: inlineText(children) };
+      return { type: "content", format: name === "html" ? "html" : "markdown", source: inlineText(children) };
     case "title":
       return titleNode(attrs, children);
     case "text":
@@ -514,7 +515,7 @@ function elementNode(tag, children) {
     case "list-item":
       return { type: "list-item", children };
     case "table":
-      return { type: "table", children };
+      return { type: "table", variant: enumAttr(attrs, "variant", TABLE_VARIANTS, "clean"), children };
     case "thead":
     case "tbody":
       return { type: name, children };
@@ -707,7 +708,7 @@ function voidNode(tag) {
   return { type: "divider" };
 }
 
-const COLOR_TAGS = new Set(["box", "card", "row", "stack", "columns", "grid", "grid-item", "pill", "band", "group", "field", "header", "footer", "figure", "title", "text", "caption", "label", "prose", "badge", "kpi", "stat", "list", "table", "tr", "th", "td", "thead", "tbody"]);
+const COLOR_TAGS = new Set(["box", "card", "row", "stack", "columns", "grid", "grid-item", "pill", "band", "group", "field", "header", "footer", "figure", "title", "text", "caption", "label", "prose", "badge", "kpi", "stat", "icon", "list", "table", "tr", "th", "td", "thead", "tbody"]);
 const TOKEN_ATTRS = ["padding", "gap", "radius", "background", "size", "align", "justify", "border", "wrap"];
 const COLOR_ATTRS = ["color", "backgroundColor"];
 
@@ -746,7 +747,7 @@ export const STATIC_TAG_ATTRS = Object.freeze({
   tab: ["title", "active"],
   list: ["ordered", "type", ...COLOR_ATTRS],
   "list-item": [],
-  table: [...COLOR_ATTRS],
+  table: ["variant", ...COLOR_ATTRS],
   thead: [...COLOR_ATTRS],
   tbody: [...COLOR_ATTRS],
   tr: [...COLOR_ATTRS],
@@ -766,7 +767,7 @@ export const STATIC_TAG_ATTRS = Object.freeze({
   spacer: ["size", "gap"],
   kpi: ["value", "unit", "label", ...COLOR_ATTRS],
   stat: ["value", "unit", "label", ...COLOR_ATTRS],
-  icon: ["name", "size", "inline"],
+  icon: ["name", "size", "inline", ...COLOR_ATTRS],
   image: ["src", "alt", "size"],
   avatar: ["label", "name", "size"],
   progress: ["value", "max", "label"],
@@ -835,7 +836,7 @@ function parseRegion(src, from, stop, depth, state) {
       return { nodes, index: tag.end };
     }
     if (tag.name === "figure" && tag.attrs.frame != null && depth > 0) fail("figure 的 frame 只能用于唯一的最外层 figure。");
-    if (depth + 1 > MAX_DEPTH) fail("嵌套太深（最多 10 层）。");
+    if (depth + 1 > MAX_DEPTH) fail(`嵌套太深（最多 ${MAX_DEPTH} 层）。`);
     state.nodes += 1;
     if (state.nodes > MAX_NODES) fail("节点太多（最多 220 个）。");
     if (tag.name === "svg") {
@@ -857,7 +858,9 @@ function parseRegion(src, from, stop, depth, state) {
       }
       const source = src.slice(tag.index, end);
       renderSvgContent(source);
-      nodes.push({ type: "svg", source });
+      const openTag = src.slice(tag.index, tag.end);
+      const inline = /\bwidth\s*=\s*["']\d/iu.test(openTag);
+      nodes.push({ type: "svg", source, ...(inline ? { inline: true } : {}) });
       i = end;
       continue;
     }
@@ -876,7 +879,7 @@ function parseRegion(src, from, stop, depth, state) {
       const match = closing.exec(src);
       if (!match) fail(`缺少 </${tag.name}>。`);
       const source = src.slice(tag.end, match.index).trim();
-      renderArticleContent(source, { inline: !["markdown", "html"].includes(tag.name) });
+      renderArticleContent(source, { inline: !["markdown", "html"].includes(tag.name), html: tag.name === "html" });
       nodes.push(withColors(elementNode(tag, [{ type: "text", text: source }]), tag));
       i = closing.lastIndex;
       continue;

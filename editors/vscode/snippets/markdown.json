@@ -11,6 +11,30 @@
     ],
     "description": "在一个场景里组合正文、说明图、资源、文件、关系和可调参数。叶子保留 Markdown 与安全 HTML。"
   },
+  "Garden Sandbox 交互画布": {
+    "prefix": [
+      "gsandbox",
+      "gardensandbox"
+    ],
+    "body": [
+      "```garden compose #${1:demo-panel}",
+      "caption: ${2:一句话说明这个交互画布演示什么。}",
+      "frame: none",
+      "---",
+      "<sandbox title=\"${3:交互演示}\" preset=\"editorial\">",
+      "  <template>",
+      "    <div class=\"panel sec\">$0</div>",
+      "  </template>",
+      "  <style>",
+      "  </style>",
+      "  <script>",
+      "  </script>",
+      "  <fallback>${2:一句话说明这个交互画布演示什么。}</fallback>",
+      "</sandbox>",
+      "```"
+    ],
+    "description": "多行离线的 Garden Sandbox 交互画布，内置 editorial 纸面语义基座。"
+  },
   "Garden 代码与对比": {
     "prefix": "gdiff",
     "body": [

@@ -86,7 +86,9 @@ export function composeCatalogReference() {
     "- 日横幅等宽：`row` 里每个 day 芯片 `flex:1`（`nowrap` + `size=\"sm\"`），不要用 between 把空日挤成内容宽。",
     "- tip 钉在右边：`justify=\"between\"`，tip/`caption` 侧 `flex:0`。",
     "- phrasing 叶子（title/text/caption/badge/…）保留单独的前导 `*`（脚注标记）；不要剥掉。",
-    "- **play（可调参数）** 仍用 `garden compose`：可用 `{@body}`、`{expr}`、`{#if}`/`{#each}` 与小写控件（`slider`/`choice`/`button`/`stat`…）。静态 diagram 路径不解析这些构造。",
+    "- **play（可调参数）** 仍用 `garden compose`：可用 `{@body}`、`{expr}`（支持常用数组/字符串/数字纯方法如 `.map`/`.filter`/`.slice`/`.toFixed`）、`{#if}`/`{#each}` 与小写控件（`slider` 含 `ticks`、`choice`/`stat` 可省 `label`、`button`、`chart` 含 `selected` 与 `duration` 格式…）；布局与文字标签的 `color`/`backgroundColor` 也支持表达式。静态 diagram 路径不解析这些构造。",
+    "- **静态原语默认规范**：`<table>` 默认 `variant=\"clean\"`（无竖线、行间极细分隔线；需要四边框写 `variant=\"grid\"`）；`<icon>` 支持 `color`；`<row>` 短文本不强制等分挤压；显式 `width` 的 `<svg>` 可作行内小图标；`<html>` 岛自动剥离前导缩进，不再被缩进误判为代码块。",
+    "- **一等交互画布 `<sandbox>`**：复杂多区交互面板、DOM 测量连线或循环动效直接写多行 `<sandbox title=\"...\" preset=\"editorial\">` 包裹 `<template>` / `<style>` / `<script>` / `<fallback>`（亦兼容旧单行属性），离线隔离、自动按视口懒加载并自带透明纸面单外框与相对色差分区（`--zone` / `--zone-purp` / `--teal` / `--purp` / `--warn`）。",
     "",
   ];
 

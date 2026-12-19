@@ -171,8 +171,14 @@ export function toDoc(payload) {
       case "Data":
       case "Button":
         return [];
-      case "Sandbox":
-        return [{ k: "p", inl: [text(`（网页中可交互：${v("title") || "画布"}）`)] }];
+      case "Sandbox": {
+        const title = v("title") || "画布";
+        const explicit = typeof v("fallback") === "string" ? v("fallback").trim() : "";
+        return [
+          { k: "p", inl: [text(`（网页中可交互：${title}）`)] },
+          ...(explicit ? [{ k: "p", inl: [text(explicit)] }] : []),
+        ];
+      }
       case "If":
       case "Each":
         return expand([node], ctx).flatMap((item) => block(item.node, item.ctx));
@@ -212,7 +218,8 @@ export function toDoc(payload) {
         const options = Array.isArray(v("options")) ? v("options") : [];
         const labelOf = (option) => (isPlainObject(option) ? String(option.label ?? option.value) : String(option));
         const current = options.find((option) => (isPlainObject(option) ? option.value : option) === ctx.state[v("bind")]);
-        return [{ k: "p", inl: [text(`${v("label")}：${current === undefined ? "—" : labelOf(current)}（网页中可选：${options.map(labelOf).join(" / ")}）`)] }];
+        const lbl = v("label");
+        return [{ k: "p", inl: [text(`${lbl ? `${lbl}：` : ""}${current === undefined ? "—" : labelOf(current)}（网页中可选：${options.map(labelOf).join(" / ")}）`)] }];
       }
       case "Toggle":
         return [{ k: "p", inl: [text(`${v("label")}：${ctx.state[v("bind")] ? "开" : "关"}（网页中可切换）`)] }];
@@ -258,7 +265,8 @@ export function toDoc(payload) {
         return [];
       case "Stat": {
         const hint = v("hint");
-        return [{ k: "p", inl: [text(`${v("label")}：`), { k: "b", c: [text(`${formatValue(v("value"), v("format"))}${v("unit") ? ` ${v("unit")}` : ""}`)] }, ...(hint ? [text(`（${formatValue(hint)}）`)] : [])] }];
+        const lbl = v("label");
+        return [{ k: "p", inl: [...(lbl ? [text(`${lbl}：`)] : []), { k: "b", c: [text(`${formatValue(v("value"), v("format"))}${v("unit") ? ` ${v("unit")}` : ""}`)] }, ...(hint ? [text(`（${formatValue(hint)}）`)] : [])] }];
       }
       case "Meter": {
         const format = v("format");
@@ -369,7 +377,7 @@ export function toDoc(payload) {
       case "Scene":
         return [{k:"scene",doc:parseCompose(String(v("source")??"")).doc}];
       case "Content":
-        return [{ k: "content", source: String(v("source") ?? "") }];
+        return [{ k: "content", source: String(v("source") ?? ""), format: v("format") === "html" ? "html" : "markdown" }];
       case "Svg":
         return [{ k: "svg", source: String(v("source") ?? "") }];
       case "Code": {
@@ -439,7 +447,7 @@ export function docToHtml(doc) {
       case "scene":
         return renderCompose({...block.doc,frame:"none"});
       case "content":
-        return renderArticleContent(block.source);
+        return renderArticleContent(block.source, { html: block.format === "html" });
       case "svg":
         return `<div class="g-compose-svg">${renderSvgContent(block.source)}</div>`;
       case "p":

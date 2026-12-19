@@ -188,7 +188,10 @@ export function RenderNode({ node, env }: { node: UiNode; env: Env }): ReactNode
         );
       }
       if (node.n === "Scene" && node.p?.source?.k === "lit") return <NativeScene source={String(node.p.source.v ?? "")} />;
-      if (node.n === "Content" && node.p?.source?.k === "lit") return <div className="g-compose-content" dangerouslySetInnerHTML={{ __html: renderArticleContent(String(node.p.source.v ?? "")) }} />;
+      if (node.n === "Content" && node.p?.source?.k === "lit") {
+        const isHtml = node.p?.format?.k === "lit" && node.p.format.v === "html";
+        return <div className="g-compose-content" dangerouslySetInnerHTML={{ __html: renderArticleContent(String(node.p.source.v ?? ""), { html: isHtml }) }} />;
+      }
       if (node.n === "Svg") {
         const raw = propValue(runtime, node, "source", env);
         if (typeof raw !== "string" || !raw.trim()) return null;

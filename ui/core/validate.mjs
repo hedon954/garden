@@ -82,7 +82,7 @@ function typeProblem(spec, value) {
     case "enum":
       return spec.values.includes(value) ? null : `只能是 ${spec.values.join(" / ")}`;
     case "format":
-      return isValidFormat(value) ? null : "格式只能是 number、fixed:N、percent、percent:N、bytes、si、thousands";
+      return isValidFormat(value) ? null : "格式只能是 number、fixed:N、percent、percent:N、bytes、si、thousands、duration";
     case "gap":
       return Number.isInteger(value) && value >= 0 && value <= 4 ? null : "只能是 0–4 的整数";
     case "name":
@@ -229,7 +229,8 @@ export function checkUiBlock(body, options = {}) {
       if (!parsed.ok) add("compose-scene",bodyLine(node.l),parsed.error?.message ?? "无效的语义场景");
     }
     if (node.n === "Content" && node.p.source?.k === "lit") {
-      try { renderArticleContent(String(node.p.source.v)); }
+      const isHtml = node.p.format?.k === "lit" && node.p.format.v === "html";
+      try { renderArticleContent(String(node.p.source.v), { html: isHtml }); }
       catch (error) { add("compose-content", bodyLine(node.l), error.message); }
     }
     if (node.n === "Svg" && node.p.source?.k === "lit") {
@@ -561,12 +562,14 @@ export function checkUiBlock(body, options = {}) {
           }
           break;
         case "Sandbox": {
-          for (const kind of ["html", "css", "js"]) {
+          for (const kind of ["html", "css", "js", "fallback"]) {
             const text = values[kind];
             if (typeof text !== "string") continue;
             if (text.length > sandboxLimit(kind)) add("ui-limit", bodyLine(node.l), `<Sandbox> 的 ${kind} 超过 ${sandboxLimit(kind)} 字`);
-            const remote = sandboxRemote(text);
-            if (remote) add("ui-prop", bodyLine(node.l), `<Sandbox> 的 ${kind}：${remote}`);
+            if (kind !== "fallback") {
+              const remote = sandboxRemote(text);
+              if (remote) add("ui-prop", bodyLine(node.l), `<Sandbox> 的 ${kind}：${remote}`);
+            }
           }
           break;
         }

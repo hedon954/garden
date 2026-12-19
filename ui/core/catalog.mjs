@@ -41,7 +41,10 @@ export const COMPONENTS = {
   Content: {
     group: "媒体与代码", phase: 1,
     summary: "共享文章 Markdown 与安全 HTML 内容岛；作者使用 <markdown> 或 <html>",
-    props: { source: { type: "string", literal: true, required: true, desc: "静态文章内容，不执行脚本或状态插值" } },
+    props: {
+      source: { type: "string", literal: true, required: true, desc: "静态文章内容，不执行脚本或状态插值" },
+      format: { type: "enum", values: ["markdown", "html"], literal: true, default: "markdown", desc: "内容岛解析格式" },
+    },
     children: "none",
     example: '<Content source={"**加粗** <u>下划线</u>"} />',
   },
@@ -193,6 +196,7 @@ export const COMPONENTS = {
       snap: { type: "enum", values: ["none", "int", "pow2"], literal: true, desc: "对数刻度的取值方式" },
       format: { type: "format", desc: "当前值的格式" },
       unit: { type: "string", desc: "跟在值后面的单位" },
+      ticks: { type: "array", desc: "轨道下方刻度标签数组，如 [\"Jan\", \"Apr\", \"Jul\", \"Oct\", \"Dec\"]" },
     },
     children: "none",
     example: "<Slider bind=\"batch\" label=\"batch\" min={1} max={32} />",
@@ -204,7 +208,7 @@ export const COMPONENTS = {
     phrases: ["选一种", "在 A 和 B 之间切换"],
     props: {
       bind: { type: "stateName", literal: true, required: true, desc: "绑定的状态" },
-      label: { type: "string", required: true, desc: "名字" },
+      label: { type: "string", desc: "名字（省略时不显示上方标签）" },
       options: { type: "array", required: true, desc: "2–8 项；数字、字符串或 { value, label }" },
       style: { type: "enum", values: ["segmented", "select"], literal: true, desc: "分段按钮或下拉" },
     },
@@ -270,7 +274,7 @@ export const COMPONENTS = {
     summary: "一个醒目的数字",
     phrases: ["显示结果", "算出来是多少"],
     props: {
-      label: { type: "string", required: true, desc: "名字" },
+      label: { type: "string", desc: "名字（省略时不显示上方眉题）" },
       value: { type: "any", required: true, desc: "数值或文字" },
       format: { type: "format", desc: "格式" },
       unit: { type: "string", desc: "单位" },
@@ -302,7 +306,11 @@ export const COMPONENTS = {
     phase: 1,
     summary: "卡片里的灰色说明，比正文小一号",
     phrases: ["补一句说明", "注明口径"],
-    props: {},
+    props: {
+      align: { type: "enum", values: ["start", "center", "end"], literal: true, desc: "文本对齐" },
+      size: { type: "enum", values: ["sm", "md", "lg"], literal: true, desc: "字号档位" },
+      tone: { ...tone(["plain", "accent", "muted", "new", "waste"]), default: "muted", desc: "语义色" },
+    },
     children: "text",
     example: "<Caption>统计期为 2024 年 8 月至 2025 年 8 月。</Caption>",
   },
@@ -430,6 +438,7 @@ export const COMPONENTS = {
       yLabel: { type: "string", desc: "纵轴名" },
       xFormat: { type: "format", desc: "横轴刻度格式" },
       yFormat: { type: "format", desc: "纵轴刻度格式" },
+      selected: { type: "any", desc: "高亮选中的 x 值或分类名" },
       height: { type: "number", min: 120, max: 480, default: 200, desc: "高度（px）" },
     },
     children: ["Line", "Area", "Bar", "Point"],
@@ -522,16 +531,18 @@ export const COMPONENTS = {
   Sandbox: {
     group: "媒体与代码",
     phase: 6,
-    summary: "自包含画布。地图、三维和目录里没有的动画写在这里，不能加载远程资源",
-    phrases: ["做一个小工具", "画一张能转的图", "在图上播放"],
+    summary: "离线交互画布。支持多行 <template>/<style>/<script>/<fallback> 与 preset=\"editorial\" 共享纸面样式基座，不能加载远程资源",
+    phrases: ["做一个小工具", "画一张能转的图", "在图上播放", "交互演示面板"],
     props: {
       title: { type: "string", desc: "画布名称，读屏用" },
-      html: { type: "string", literal: true, required: true, desc: "片段 HTML，不能含远程地址" },
-      css: { type: "string", literal: true, desc: "只作用于这块画布的样式" },
-      js: { type: "string", literal: true, desc: "内联脚本。可用 GardenUI.openUrl、GardenUI.copy 和 GardenUI.issuePrompt" },
+      preset: { type: "enum", values: ["none", "editorial"], literal: true, default: "none", desc: "内置编辑风样式基座（editorial 提供透明纸面单外框、相对色差分区、三色标签与开关控件）" },
+      html: { type: "string", literal: true, required: true, desc: "片段 HTML（或使用 <template> 子块），不能含远程地址" },
+      css: { type: "string", literal: true, desc: "只作用于这块画布的样式（或使用 <style> 子块）" },
+      js: { type: "string", literal: true, desc: "内联脚本（或使用 <script> 子块）。可用 GardenUI.openUrl、GardenUI.copy 和 GardenUI.issuePrompt" },
+      fallback: { type: "string", literal: true, desc: "静态降级与全文搜索摘要（或使用 <fallback> 子块；省略时自动提取可见文本）" },
     },
     children: "none",
-    example: "<Sandbox title=\"计数\" html={\"<p id=\\\"n\\\">0</p><button id=\\\"b\\\">加一</button>\"} js=\"document.getElementById('b').onclick=()=>{const n=document.getElementById('n');n.textContent=String(Number(n.textContent)+1)}\" />",
+    example: "<sandbox title=\"计数\" preset=\"editorial\">\n  <template><div class=\"panel sec\"><button class=\"btn\" id=\"b\">加一：<span id=\"n\">0</span></button></div></template>\n  <script>let n=0;document.getElementById('b').onclick=()=>{document.getElementById('n').textContent=String(++n);};</script>\n</sandbox>",
   },
   Diagram: {
     group: "媒体与代码",
@@ -548,11 +559,11 @@ export const COMPONENTS = {
   },
 };
 
-// Shared literal-only presentation contract; deliberately not chart-series colors.
+// Shared presentation contract (supports literals and dynamic expressions); deliberately not chart-series colors.
 for (const name of ["Stack", "Columns", "Card", "Caption", "Badge", "Stat", "Table"]) {
   Object.assign(COMPONENTS[name].props, {
-    color: { type: "color", literal: true, desc: "Text color: named/hex/rgb/hsl; inherited by descendants" },
-    backgroundColor: { type: "color", literal: true, desc: "Background color, including transparent/alpha; not inherited" },
+    color: { type: "color", desc: "Text color: named/hex/rgb/hsl (literal or expression); inherited by descendants" },
+    backgroundColor: { type: "color", desc: "Background color, including transparent/alpha (literal or expression); not inherited" },
   });
 }
 

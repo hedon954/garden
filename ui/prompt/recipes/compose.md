@@ -52,12 +52,12 @@
 仍写 `garden compose`。可用：
 
 - `{@body const [n, setN] = DIL.useState(3)}` 声明状态
-- `{@body const total = n * 24}` 派生值
-- `{total}` / `value={n}` 插值
-- `{#if …}{:else}{/if}`、`{#each … as item, i}{/each}` 控制流
-- 小写控件：`<slider>`、`<choice>`、`<button>`、`<stat>`、`<pie>` / `<chart>`…
+- `{@body const total = n * 24}` 派生值（支持 `.map` / `.filter` / `.find` / `.slice` / `.toFixed` 等安全纯方法与单表达式箭头回调）
+- `{total}` / `value={n}` 插值，以及 Play 组件的动态 `color` / `backgroundColor` 表达式
+- `{#if …}{:else if …}{:else}{/if}`、`{#each … as item, i}{/each}` 控制流（可直接承载 `<html>` / `<markdown>` / `<svg>` 岛）
+- 小写控件：`<slider>`（含 `ticks`）、`<choice>`（`label` 可选）、`<button>`、`<stat>`（`label` 可选）、`<pie>` / `<chart>`（含 `selected` 与 `yFormat="duration"`）…
 
-作者输入只用目录中的小写标签。HTML/Markdown 内容用 markdown/html 岛；可执行动画用 sandbox。
+作者输入只用目录中的小写标签。静态表格优先 `<table variant="clean">`；HTML/Markdown 内容用 `markdown`/`html` 岛；多区复杂交互与可执行动画用多行 `<sandbox title="…" preset="editorial">`（`<template>`/`<style>`/`<script>`/`<fallback>`）。
 
 **骨架（play）：**
 

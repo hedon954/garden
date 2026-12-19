@@ -169,10 +169,10 @@ function renderNodeContent(node, ctx) {
       return `<garden-block data-payload="${payload}"><section class="g-compose-feature-fallback">${text}</section></garden-block>`;
     }
     case "content":
-      return `<div class="g-compose-content">${renderArticleContent(node.source)}</div>`;
+      return `<div class="g-compose-content">${renderArticleContent(node.source, { html: node.format === "html" })}</div>`;
     case "svg": {
       const idx = (ctx.svg.count += 1);
-      return `<div class="g-compose-svg">${renderSvgContent(node.source, { scope: `${ctx.scope}-s${idx}` })}</div>`;
+      return `<div class="g-compose-svg"${node.inline ? ' data-inline="true"' : ""}>${renderSvgContent(node.source, { scope: `${ctx.scope}-s${idx}` })}</div>`;
     }
     case "stack":
     case "columns":
@@ -251,7 +251,7 @@ function renderNodeContent(node, ctx) {
     case "list-item":
       return renderChildren(node.children, ctx);
     case "table":
-      return `<table class="g-compose-table">${renderChildren(node.children, ctx)}</table>`;
+      return `<table class="g-compose-table" data-variant="${esc(node.variant || "clean")}">${renderChildren(node.children, ctx)}</table>`;
     case "thead":
     case "tbody":
       return `<${node.type}>${renderChildren(node.children, ctx)}</${node.type}>`;

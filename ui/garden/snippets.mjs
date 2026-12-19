@@ -9,6 +9,7 @@ export function guidanceFence(name="compose") {
 export function vscodeSnippets() {
   return {
     "Garden Compose":{prefix:["garden","gcompose"],body:guidanceFence().split("\n"),description:CATALOG.compose.when},
+    "Garden Sandbox 交互画布":{prefix:["gsandbox","gardensandbox"],body:["```garden compose #${1:demo-panel}","caption: ${2:一句话说明这个交互画布演示什么。}","frame: none","---","<sandbox title=\"${3:交互演示}\" preset=\"editorial\">","  <template>","    <div class=\"panel sec\">$0</div>","  </template>","  <style>","  </style>","  <script>","  </script>","  <fallback>${2:一句话说明这个交互画布演示什么。}</fallback>","</sandbox>","```"],description:"多行离线的 Garden Sandbox 交互画布，内置 editorial 纸面语义基座。"},
     "Garden 代码与对比":{prefix:"gdiff",body:["```${1:lang}","$0","```","","```diff","","```"],description:"完整代码，紧跟 diff。"},
   };
 }

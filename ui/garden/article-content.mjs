@@ -9,7 +9,7 @@ import { markdownSyntaxPlugins } from './markdown-syntax.mjs';
 
 export const ARTICLE_TAGS = new Set('a abbr b blockquote br caption cite code col colgroup dd del details div dl dt em figcaption figure h1 h2 h3 h4 h5 h6 hr i img input kbd li mark ol p pre q s samp section small span strong sub summary sup table tbody td th thead tr u ul var'.split(' '));
 export const ARTICLE_ATTRIBUTES = new Set('alt checked className colSpan datetime disabled height href id lang open reversed role rowSpan scope src start style target title type width'.split(' '));
-export const ARTICLE_CSS_PROPERTIES = new Set('align-items align-self background background-color border border-bottom border-color border-left border-radius border-right border-style border-top border-width box-sizing color column-gap display flex flex-basis flex-direction flex-grow flex-shrink flex-wrap font-family font-size font-style font-weight gap grid-column grid-template-columns height justify-content letter-spacing line-height margin margin-bottom margin-left margin-right margin-top max-height max-width min-height min-width opacity overflow overflow-wrap overflow-x overflow-y padding padding-bottom padding-left padding-right padding-top row-gap text-align text-decoration text-decoration-color text-decoration-line text-decoration-style text-indent vertical-align white-space width word-break'.split(' '));
+export const ARTICLE_CSS_PROPERTIES = new Set('align-items align-self background background-color border border-bottom border-collapse border-color border-left border-radius border-right border-spacing border-style border-top border-width box-sizing color column-gap display flex flex-basis flex-direction flex-grow flex-shrink flex-wrap font-family font-size font-style font-variant-numeric font-weight gap grid-column grid-row grid-template-columns grid-template-rows height justify-content justify-self letter-spacing line-height margin margin-bottom margin-left margin-right margin-top max-height max-width min-height min-width opacity overflow overflow-wrap overflow-x overflow-y padding padding-bottom padding-left padding-right padding-top place-items row-gap table-layout text-align text-decoration text-decoration-color text-decoration-line text-decoration-style text-indent vertical-align white-space width word-break'.split(' '));
 export class ArticleContentError extends Error {
   constructor(message) { super(message); this.name = 'ArticleContentError'; this.code = 'compose-content'; }
 }
@@ -81,13 +81,41 @@ export function articleParseExtensions() {
   return { extensions: markdown.data('micromarkExtensions') ?? [], mdastExtensions: markdown.data('fromMarkdownExtensions') ?? [] };
 }
 const html = markdown().use(remarkRehype, { allowDangerousHtml: true }).use(rehypeRaw).use(() => validateTree).use(rehypeStringify);
-export function renderArticleContent(source, { inline = false } = {}) {
+const INLINE_BLOCK_STARTER = /^(?:[*+-](?:\s|$)|#{1,6}(?:\s|$)|>|\d+[.)]\s|```|~~~|[-_*]{3,}\s*$)/u;
+function normalizeHtmlIsland(source) {
+  const lines = String(source ?? '').replace(/\r\n?/gu, '\n').split('\n');
+  let inPre = false;
+  const out = [];
+  for (const line of lines) {
+    const opens = /<pre\b/iu.test(line);
+    const closes = /<\/pre>/iu.test(line);
+    if (inPre) {
+      out.push(line);
+      if (closes) inPre = false;
+      continue;
+    }
+    const trimmed = line.trimStart();
+    if (!trimmed) continue;
+    out.push(trimmed);
+    if (opens && !closes) inPre = true;
+  }
+  return out.join('\n');
+}
+export function renderArticleContent(source, { inline = false, html: isHtml = false } = {}) {
   const text = String(source ?? '');
-  if (!inline) return html.stringify(html.runSync(html.parse(text)));
-  // A text/title leaf is an inline context: leading '*' or '#' is not a list/heading.
+  if (!inline) {
+    const normalized = isHtml ? normalizeHtmlIsland(text) : text;
+    return html.stringify(html.runSync(html.parse(normalized)));
+  }
+  // A text/title leaf is an inline context: leading '*' or '#' is not a list/heading,
+  // but emphasis like `**¥3680**` must stay untouched so punctuation-leading bold parses.
   let marker = '\u2060';
   while (text.includes(marker)) marker += '\u2060';
-  const input = text.split('\n').map(line => line.trim() ? marker + line : line).join('\n');
+  const input = text.split('\n').map(line => {
+    const trimmed = line.trim();
+    if (!trimmed) return line;
+    return INLINE_BLOCK_STARTER.test(trimmed) ? marker + line : line;
+  }).join('\n');
   const tree = html.runSync(html.parse(input));
   const output = tree => html.stringify(tree).replaceAll(marker, '');
   const children = tree.children.filter(node => node.type !== 'text' || node.value.trim());

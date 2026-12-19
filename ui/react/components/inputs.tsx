@@ -77,6 +77,9 @@ function Slider({ node, env }: { node: UiNode; env: Env }) {
     return raw;
   };
 
+  const rawTicks = propValue(runtime, node, "ticks", env);
+  const ticks = Array.isArray(rawTicks) ? rawTicks.map((item) => asString(item)).filter(Boolean) : [];
+
   return (
     <div className="garden-ui-slider">
       <label htmlFor={id}>
@@ -95,6 +98,11 @@ function Slider({ node, env }: { node: UiNode; env: Env }) {
           onChange={(event) => runtime.setState({ [bind]: clampToSlider(model, fromPosition(Number(event.target.value))) })}
         />
       </div>
+      {ticks.length >= 2 ? (
+        <div className="garden-ui-slider-ticks" aria-hidden="true">
+          {ticks.map((tick, index) => <span key={index}>{tick}</span>)}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -113,9 +121,10 @@ function Choice({ node, env }: { node: UiNode; env: Env }) {
   if (style === "select") {
     return (
       <div className="garden-ui-choice">
-        <label htmlFor={id}>{label}</label>
+        {label ? <label htmlFor={id}>{label}</label> : null}
         <select
           id={id}
+          aria-label={label || bind || "选择"}
           value={String(options.findIndex((option) => option.value === current))}
           onChange={(event) => runtime.setState({ [bind]: options[Number(event.target.value)]?.value })}
         >
@@ -127,8 +136,8 @@ function Choice({ node, env }: { node: UiNode; env: Env }) {
     );
   }
   return (
-    <div className="garden-ui-choice" role="group" aria-labelledby={`${id}-label`}>
-      <span id={`${id}-label`}>{label}</span>
+    <div className="garden-ui-choice" role="group" aria-labelledby={label ? `${id}-label` : undefined} aria-label={label ? undefined : (bind || "选项")}>
+      {label ? <span id={`${id}-label`}>{label}</span> : null}
       <span className="garden-ui-segmented">
         {options.map((option, index) => (
           <button

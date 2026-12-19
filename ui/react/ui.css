@@ -1267,3 +1267,20 @@
 .garden-ui-color-scope[data-custom-color], .garden-ui-color-scope[data-custom-color] * { color: var(--compose-color); }
 .garden-ui-color-scope { display: contents; }
 .garden-ui-color-scope[data-custom-background] > * { background-color: var(--compose-background); }
+
+.garden-ui-slider-ticks {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--gui-muted);
+  padding: 0 2px;
+}
+.garden-ui-caption[data-align="start"] { text-align: start; }
+.garden-ui-caption[data-align="center"] { text-align: center; }
+.garden-ui-caption[data-align="end"] { text-align: end; }
+.garden-ui-caption[data-size="sm"] { font-size: 12px; }
+.garden-ui-caption[data-size="lg"] { font-size: 15px; }
+.garden-ui-chart-selected { color: var(--gui-series, var(--gui-info)); }
+

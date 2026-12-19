@@ -1,4 +1,4 @@
-import { bits32, bits64, bytes, fixed, float32, percent, si, thousands } from "./format.mjs";
+import { bits32, bits64, bytes, duration, fixed, float32, percent, si, thousands } from "./format.mjs";
 
 export class ExprError extends Error {}
 
@@ -54,10 +54,17 @@ const FUNCTIONS = {
   bytes,
   si,
   thousands,
+  duration,
   float32,
   bits32,
   bits64,
 };
+
+const VALUE_METHODS = new Set([
+  "slice", "trim", "toLowerCase", "toUpperCase", "includes", "startsWith", "endsWith",
+  "split", "padStart", "padEnd", "join", "concat", "indexOf", "toFixed",
+]);
+const HOF_ARRAY_METHODS = new Set(["map", "filter", "find", "some", "every", "reduce"]);
 
 const CONSTANTS = { PI: Math.PI, E: Math.E };
 
@@ -96,7 +103,7 @@ function readMember(target, key) {
 export function analyzeExpr(node) {
   const problems = [];
   const names = new Set();
-  const visit = (current) => {
+  const visit = (current, bound = new Set()) => {
     if (!current || typeof current !== "object") {
       problems.push("表达式不完整");
       return;
@@ -107,16 +114,16 @@ export function analyzeExpr(node) {
         if (typeof current.value === "bigint") problems.push("不能使用 BigInt");
         return;
       case "TemplateLiteral":
-        current.expressions.forEach(visit);
+        current.expressions.forEach((expr) => visit(expr, bound));
         return;
       case "Identifier":
-        names.add(current.name);
+        if (!bound.has(current.name)) names.add(current.name);
         return;
       case "ArrayExpression":
         for (const element of current.elements) {
           if (!element) problems.push("数组里不能有空位");
           else if (element.type === "SpreadElement") problems.push("不能使用展开语法 ...");
-          else visit(element);
+          else visit(element, bound);
         }
         return;
       case "ObjectExpression":
@@ -129,44 +136,82 @@ export function analyzeExpr(node) {
             problems.push("对象的键不能是计算出来的");
             continue;
           }
-          visit(property.value);
+          visit(property.value, bound);
         }
         return;
       case "UnaryExpression":
         if (!UNARY.has(current.operator)) problems.push(`不能使用运算符 ${current.operator}`);
-        visit(current.argument);
+        visit(current.argument, bound);
         return;
       case "BinaryExpression":
         if (!BINARY.has(current.operator)) problems.push(`不能使用运算符 ${current.operator}`);
-        visit(current.left);
-        visit(current.right);
+        visit(current.left, bound);
+        visit(current.right, bound);
         return;
       case "LogicalExpression":
         if (!LOGICAL.has(current.operator)) problems.push(`不能使用运算符 ${current.operator}`);
-        visit(current.left);
-        visit(current.right);
+        visit(current.left, bound);
+        visit(current.right, bound);
         return;
       case "ConditionalExpression":
-        visit(current.test);
-        visit(current.consequent);
-        visit(current.alternate);
+        visit(current.test, bound);
+        visit(current.consequent, bound);
+        visit(current.alternate, bound);
         return;
-      case "CallExpression":
+      case "CallExpression": {
         if (current.optional) problems.push("不能使用 ?.()");
-        if (current.callee.type !== "Identifier") {
-          problems.push("只能直接调用白名单函数，不能调用方法");
-        } else if (!Object.hasOwn(FUNCTIONS, current.callee.name)) {
-          problems.push(`不能调用 ${current.callee.name}`);
+        if (current.callee.type === "Identifier") {
+          if (!Object.hasOwn(FUNCTIONS, current.callee.name)) {
+            problems.push(`不能调用 ${current.callee.name}`);
+          }
+          for (const argument of current.arguments) {
+            if (argument.type === "SpreadElement") problems.push("不能使用展开语法 ...");
+            else visit(argument, bound);
+          }
+          return;
         }
-        for (const argument of current.arguments) {
-          if (argument.type === "SpreadElement") problems.push("不能使用展开语法 ...");
-          else visit(argument);
+        if (
+          current.callee.type === "MemberExpression" &&
+          !current.callee.computed &&
+          !current.callee.optional &&
+          current.callee.property?.type === "Identifier"
+        ) {
+          const method = current.callee.property.name;
+          if (VALUE_METHODS.has(method)) {
+            visit(current.callee.object, bound);
+            for (const argument of current.arguments) {
+              if (argument.type === "SpreadElement") problems.push("不能使用展开语法 ...");
+              else visit(argument, bound);
+            }
+            return;
+          }
+          if (HOF_ARRAY_METHODS.has(method)) {
+            visit(current.callee.object, bound);
+            const [cb, ...restArgs] = current.arguments;
+            if (!cb || cb.type !== "ArrowFunctionExpression" || cb.async || cb.body?.type === "BlockStatement") {
+              problems.push(`${method} 的回调必须是单表达式箭头函数，例如 x => x + 1`);
+            } else {
+              const nextBound = new Set(bound);
+              for (const param of cb.params) {
+                if (param.type !== "Identifier") problems.push("箭头函数参数只能是简单标识符");
+                else nextBound.add(param.name);
+              }
+              visit(cb.body, nextBound);
+            }
+            for (const arg of restArgs) {
+              if (arg.type === "SpreadElement") problems.push("不能使用展开语法 ...");
+              else visit(arg, bound);
+            }
+            return;
+          }
         }
+        problems.push("只能直接调用白名单函数或纯方法");
         return;
+      }
       case "MemberExpression":
         if (current.optional) problems.push("不能使用 ?.");
-        visit(current.object);
-        if (current.computed) visit(current.property);
+        visit(current.object, bound);
+        if (current.computed) visit(current.property, bound);
         else if (FORBIDDEN_KEYS.has(current.property.name)) problems.push(`不能读取 ${current.property.name}`);
         return;
       case "ChainExpression":
@@ -276,9 +321,83 @@ export function evaluate(node, lookup, budget = createBudget()) {
         ? evaluate(node.consequent, lookup, budget)
         : evaluate(node.alternate, lookup, budget);
     case "CallExpression": {
-      const fn = FUNCTIONS[node.callee.name];
-      if (!fn) throw new ExprError(`不能调用 ${node.callee.name}`);
-      return fn(...node.arguments.map((argument) => evaluate(argument, lookup, budget)));
+      if (node.callee.type === "Identifier") {
+        const fn = FUNCTIONS[node.callee.name];
+        if (!fn) throw new ExprError(`不能调用 ${node.callee.name}`);
+        return fn(...node.arguments.map((argument) => evaluate(argument, lookup, budget)));
+      }
+      if (node.callee.type === "MemberExpression" && !node.callee.computed && node.callee.property?.type === "Identifier") {
+        const method = node.callee.property.name;
+        const target = evaluate(node.callee.object, lookup, budget);
+        if (VALUE_METHODS.has(method)) {
+          const args = node.arguments.map((argument) => evaluate(argument, lookup, budget));
+          if (typeof target === "number" && method === "toFixed") {
+            const digits = Math.max(0, Math.min(20, Math.trunc(Number(args[0]) || 0)));
+            return Number.isFinite(target) ? target.toFixed(digits) : "—";
+          }
+          if (typeof target === "string") {
+            switch (method) {
+              case "slice": return target.slice(args[0], args[1]);
+              case "trim": return target.trim();
+              case "toLowerCase": return target.toLowerCase();
+              case "toUpperCase": return target.toUpperCase();
+              case "includes": return target.includes(String(args[0] ?? ""));
+              case "startsWith": return target.startsWith(String(args[0] ?? ""));
+              case "endsWith": return target.endsWith(String(args[0] ?? ""));
+              case "split": return target.split(String(args[0] ?? "")).slice(0, MAX_RANGE);
+              case "padStart": return target.padStart(Math.min(200, Number(args[0]) || 0), args[1] !== undefined ? String(args[1]) : " ");
+              case "padEnd": return target.padEnd(Math.min(200, Number(args[0]) || 0), args[1] !== undefined ? String(args[1]) : " ");
+              case "indexOf": return target.indexOf(String(args[0] ?? ""));
+              default: break;
+            }
+          }
+          if (Array.isArray(target)) {
+            switch (method) {
+              case "slice": return target.slice(args[0], args[1]);
+              case "includes": return target.includes(args[0]);
+              case "indexOf": return target.indexOf(args[0]);
+              case "join": return target.map(String).join(args[0] === undefined ? "," : String(args[0]));
+              case "concat": return target.concat(...args).slice(0, MAX_RANGE);
+              default: break;
+            }
+          }
+          throw new ExprError(`不能在当前类型上调用 ${method}`);
+        }
+        if (HOF_ARRAY_METHODS.has(method)) {
+          if (!Array.isArray(target)) throw new ExprError(`${method} 只能用于数组`);
+          if (target.length > MAX_RANGE) throw new ExprError(`${method} 数组最多 ${MAX_RANGE} 项`);
+          const [cb, initExpr] = node.arguments;
+          if (!cb || cb.type !== "ArrowFunctionExpression" || cb.body?.type === "BlockStatement") {
+            throw new ExprError(`${method} 需要单表达式箭头函数`);
+          }
+          const runCb = (...paramValues) => {
+            const local = {};
+            cb.params.forEach((p, idx) => { local[p.name] = paramValues[idx]; });
+            const scoped = (name) => (Object.hasOwn(local, name) ? { found: true, value: local[name] } : lookup(name));
+            return evaluate(cb.body, scoped, budget);
+          };
+          switch (method) {
+            case "map": return target.map((item, idx) => runCb(item, idx));
+            case "filter": return target.filter((item, idx) => Boolean(runCb(item, idx)));
+            case "find": return target.find((item, idx) => Boolean(runCb(item, idx)));
+            case "some": return target.some((item, idx) => Boolean(runCb(item, idx)));
+            case "every": return target.every((item, idx) => Boolean(runCb(item, idx)));
+            case "reduce": {
+              if (initExpr !== undefined) {
+                let acc = evaluate(initExpr, lookup, budget);
+                for (let idx = 0; idx < target.length; idx += 1) acc = runCb(acc, target[idx], idx);
+                return acc;
+              }
+              if (!target.length) throw new ExprError("空数组 reduce 需要初始值");
+              let acc = target[0];
+              for (let idx = 1; idx < target.length; idx += 1) acc = runCb(acc, target[idx], idx);
+              return acc;
+            }
+            default: break;
+          }
+        }
+      }
+      throw new ExprError("不能调用该方法");
     }
     case "MemberExpression": {
       const target = evaluate(node.object, lookup, budget);
@@ -294,6 +413,7 @@ const KEEP = new Set([
   "type", "value", "raw", "regex", "name", "operator", "prefix", "left", "right", "argument", "test",
   "consequent", "alternate", "callee", "arguments", "object", "property", "computed", "optional",
   "elements", "properties", "key", "kind", "method", "shorthand", "quasis", "expressions", "cooked", "tail",
+  "params", "body", "expression", "async",
 ]);
 
 /** Drops positions and parser metadata so the tree is small and JSON-safe. */

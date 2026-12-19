@@ -330,6 +330,12 @@ function Chart({ node, env }: { node: UiNode; env: Env }) {
             <text className="garden-ui-chart-label" x={MARGIN.left + innerWidth} y={height - 2} textAnchor="end">{asString(value("xLabel"))}</text>
           ) : null}
           {model.series.map((series, seriesIndex) => {
+            const selectedVal = value("selected");
+            const selectedIdx = selectedVal === undefined || selectedVal === null
+              ? -1
+              : model.categorical
+                ? model.categories.findIndex((cat) => cat === asString(selectedVal))
+                : model.xs.findIndex((xv) => xv === selectedVal || asString(xv) === asString(selectedVal));
             if (series.kind === "Line") {
               const mark = series.ys.length <= 16;
               return (
@@ -342,6 +348,12 @@ function Chart({ node, env }: { node: UiNode; env: Env }) {
                           : null
                       ))
                     : null}
+                  {selectedIdx >= 0 && Number.isFinite(series.ys[selectedIdx]) && !(yScaleKind === "log" && series.ys[selectedIdx] <= 0) ? (
+                    <g className={`garden-ui-chart-selected garden-ui-series-${series.tone}`}>
+                      <circle cx={x.map(model.xs[selectedIdx])} cy={y.map(series.ys[selectedIdx])} r={8} fill="none" stroke="currentColor" strokeWidth={1.8} />
+                      <circle cx={x.map(model.xs[selectedIdx])} cy={y.map(series.ys[selectedIdx])} r={4} fill="currentColor" />
+                    </g>
+                  ) : null}
                 </g>
               );
             }
