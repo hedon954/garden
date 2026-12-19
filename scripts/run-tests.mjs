@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const mode = process.argv[2] ?? "all";
-const concurrency = process.env.GARDEN_TEST_CONCURRENCY || "4";
+const defaultConcurrency = process.env.CI ? "2" : "4";
+const concurrency = process.env.GARDEN_TEST_CONCURRENCY || defaultConcurrency;
 
 const allTests = fs
   .readdirSync(path.join(root, "tests"))
