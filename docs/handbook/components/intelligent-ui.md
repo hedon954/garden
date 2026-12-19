@@ -603,20 +603,53 @@ frame: none
 
 ---
 
-### 4. 离线独立画布（`<sandbox>`）
+### 4. 一等交互画布（`<sandbox>`）
 
-遇到需要自己写动画、键盘事件或自定义 DOM 交互的演示时，在同一个 `garden compose` 围栏里使用 `<sandbox>`。它运行在隔离的离线 `<iframe>` 中，无法访问宿主页面或发起外网请求：
+遇到需要自定义 DOM 交互、跨卡片动态连线、实时 JSON / 事件面板或循环动画的演示时，在同一个 `garden compose` 围栏里使用多行 `<sandbox>`。它运行在隔离的离线 `<iframe>` 中（支持视口懒加载、`preset="editorial"` 共享纸面样式基座与 `<fallback>` 搜索/分发摘要，兼容旧单行属性）：
 
 ````markdown
 ```garden compose #doc-sandbox-wave
 caption: 点击按钮切换采样点数，观察正弦波的离散逼近过程。
+frame: none
 ---
-<sandbox
-  title="正弦波离散采样画布"
-  html={"<div class=\"wrap\"><div class=\"bar\"><span>离散采样阶数：</span><button id=\"b8\" class=\"on\">8 点</button><button id=\"b24\">24 点</button><button id=\"b64\">64 点</button></div><svg id=\"svg\" viewBox=\"0 0 560 92\"></svg></div>"}
-  css={".wrap{font:13px/1.4 system-ui,sans-serif;color:var(--viz-ink,#1b1a18);padding:6px 4px}.bar{display:flex;align-items:center;gap:6px;margin-bottom:8px}button{border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;border-radius:6px;padding:3px 10px;cursor:pointer;font-size:12px}button.on{background:var(--viz-ink,#1b1a18);color:var(--viz-bg,#faf9f5)}svg{width:100%;height:92px;display:block}"}
-  js={"const svg=document.getElementById('svg');function draw(n){let d='';let dots='';for(let i=0;i<=n;i++){const x=16+(528*i)/n;const y=46-Math.sin((i/n)*Math.PI*2)*34;d+=(i===0?'M':'L')+x.toFixed(1)+' '+y.toFixed(1);dots+='<circle cx=\"'+x.toFixed(1)+'\" cy=\"'+y.toFixed(1)+'\" r=\"2.6\" fill=\"currentColor\"/>';}svg.innerHTML='<line x1=\"16\" y1=\"46\" x2=\"544\" y2=\"46\" stroke=\"rgba(127,127,127,.3)\" stroke-dasharray=\"4 4\"/><path d=\"'+d+'\" fill=\"none\" stroke=\"#0285ff\" stroke-width=\"2\"/>'+dots;}[8,24,64].forEach(n=>{const btn=document.getElementById('b'+n);btn.onclick=()=>{document.querySelectorAll('button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');draw(n);};});draw(8);"}
-/>
+<sandbox title="正弦波离散采样画布" preset="editorial">
+  <template>
+    <div class="panel sec">
+      <div class="row" style="margin-bottom:8px">
+        <span class="title">离散采样阶数</span>
+        <div class="seg">
+          <button id="b8" class="on">8 点</button>
+          <button id="b24">24 点</button>
+          <button id="b64">64 点</button>
+        </div>
+      </div>
+      <svg id="svg" viewBox="0 0 560 92" style="width:100%;height:92px;display:block"></svg>
+    </div>
+  </template>
+  <script>
+    const svg = document.getElementById("svg");
+    function draw(n) {
+      let d = "", dots = "";
+      for (let i = 0; i <= n; i++) {
+        const x = 16 + (528 * i) / n;
+        const y = 46 - Math.sin((i / n) * Math.PI * 2) * 34;
+        d += (i === 0 ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1);
+        dots += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="2.6" fill="currentColor"/>';
+      }
+      svg.innerHTML = '<line x1="16" y1="46" x2="544" y2="46" stroke="rgba(127,127,127,.3)" stroke-dasharray="4 4"/><path d="' + d + '" fill="none" stroke="var(--teal)" stroke-width="2"/>' + dots;
+    }
+    [8, 24, 64].forEach((n) => {
+      const btn = document.getElementById("b" + n);
+      btn.onclick = () => {
+        document.querySelectorAll(".seg button").forEach((b) => b.classList.remove("on"));
+        btn.classList.add("on");
+        draw(n);
+      };
+    });
+    draw(8);
+  </script>
+  <fallback>切换 8 点 / 24 点 / 64 点离散采样阶数，观察正弦波折线逼近曲线的过程。</fallback>
+</sandbox>
 ```
 ````
 
@@ -624,13 +657,118 @@ caption: 点击按钮切换采样点数，观察正弦波的离散逼近过程�
 
 ```garden compose #doc-sandbox-wave-live
 caption: 点击按钮切换采样点数，观察正弦波的离散逼近过程。
+frame: none
 ---
-<sandbox
-  title="正弦波离散采样画布"
-  html={"<div class=\"wrap\"><div class=\"bar\"><span>离散采样阶数：</span><button id=\"b8\" class=\"on\">8 点</button><button id=\"b24\">24 点</button><button id=\"b64\">64 点</button></div><svg id=\"svg\" viewBox=\"0 0 560 92\"></svg></div>"}
-  css={".wrap{font:13px/1.4 system-ui,sans-serif;color:var(--viz-ink,#1b1a18);padding:6px 4px}.bar{display:flex;align-items:center;gap:6px;margin-bottom:8px}button{border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;border-radius:6px;padding:3px 10px;cursor:pointer;font-size:12px}button.on{background:var(--viz-ink,#1b1a18);color:var(--viz-bg,#faf9f5)}svg{width:100%;height:92px;display:block}"}
-  js={"const svg=document.getElementById('svg');function draw(n){let d='';let dots='';for(let i=0;i<=n;i++){const x=16+(528*i)/n;const y=46-Math.sin((i/n)*Math.PI*2)*34;d+=(i===0?'M':'L')+x.toFixed(1)+' '+y.toFixed(1);dots+='<circle cx=\"'+x.toFixed(1)+'\" cy=\"'+y.toFixed(1)+'\" r=\"2.6\" fill=\"currentColor\"/>';}svg.innerHTML='<line x1=\"16\" y1=\"46\" x2=\"544\" y2=\"46\" stroke=\"rgba(127,127,127,.3)\" stroke-dasharray=\"4 4\"/><path d=\"'+d+'\" fill=\"none\" stroke=\"#0285ff\" stroke-width=\"2\"/>'+dots;}[8,24,64].forEach(n=>{const btn=document.getElementById('b'+n);btn.onclick=()=>{document.querySelectorAll('button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');draw(n);};});draw(8);"}
-/>
+<sandbox title="正弦波离散采样画布" preset="editorial">
+  <template>
+    <div class="panel sec">
+      <div class="row" style="margin-bottom:8px">
+        <span class="title">离散采样阶数</span>
+        <div class="seg">
+          <button id="b8" class="on">8 点</button>
+          <button id="b24">24 点</button>
+          <button id="b64">64 点</button>
+        </div>
+      </div>
+      <svg id="svg" viewBox="0 0 560 92" style="width:100%;height:92px;display:block"></svg>
+    </div>
+  </template>
+  <script>
+    const svg = document.getElementById("svg");
+    function draw(n) {
+      let d = "", dots = "";
+      for (let i = 0; i <= n; i++) {
+        const x = 16 + (528 * i) / n;
+        const y = 46 - Math.sin((i / n) * Math.PI * 2) * 34;
+        d += (i === 0 ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1);
+        dots += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="2.6" fill="currentColor"/>';
+      }
+      svg.innerHTML = '<line x1="16" y1="46" x2="544" y2="46" stroke="rgba(127,127,127,.3)" stroke-dasharray="4 4"/><path d="' + d + '" fill="none" stroke="var(--teal)" stroke-width="2"/>' + dots;
+    }
+    [8, 24, 64].forEach((n) => {
+      const btn = document.getElementById("b" + n);
+      btn.onclick = () => {
+        document.querySelectorAll(".seg button").forEach((b) => b.classList.remove("on"));
+        btn.classList.add("on");
+        draw(n);
+      };
+    });
+    draw(8);
+  </script>
+  <fallback>切换 8 点 / 24 点 / 64 点离散采样阶数，观察正弦波折线逼近曲线的过程。</fallback>
+</sandbox>
+```
+
+</div>
+
+---
+
+### 5. 完整实景合集
+
+想一次浏览更大规模、贴近真实长文写作的完整示例，可以直接进入侧边栏「智能 UI」下的两篇专题示范页（全部为纯 `garden compose` 真实渲染，支持点击交互、暗色模式与窄屏适配）：
+
+- **[OpenAI Intelligent UI 全部 14 组示例](/garden/components/showcase-openai-iui/)**：完整实现 OpenAI 官方《How we built Intelligent UI in ChatGPT》中的 14 组静态与交互组件（星轨曝光、5K `duration` 折线图与双圈选中、草稿 Diff、贝果配方换算、跨时区清醒交集、三对二节拍器、定性圆点矩阵、天气双栏对照、Bake Sale、手表尺寸与清爽横线表、海岸日落罗盘 `<slider ticks>`、流式时间轴、响应渲染架构栈 `<sandbox preset="editorial">`、沙箱边界与 Daybreak 红队）。
+- **[上下文工程 11 组交互实例](/garden/components/showcase-context-engineering/)**：围绕 Agent Context Engineering 实战议题编写的 11 组多行 `<sandbox preset="editorial">` 交互信息卡（指代歧义动态箭头、对比清单同步、购买对象记忆筛选、搜索约束复核、按任务加载指令、购物车幂等重试、知识库检索重排、三路子 Agent 证据汇合、商品引用 Payload 预览、可编辑条件卡与 Event List 合并还原、买家记忆作用域隔离）。
+
+下面先在当前页放两组速览（清爽横线表与 `duration` 双圈折线图）：
+
+<div data-doc-showcase="静态清爽横线规格表（默认 variant=clean）">
+
+```garden compose
+<figure frame="none">
+  <card padding={4} radius="lg" border="subtle">
+    <stack gap={2}>
+      <title size="lg">手表关键尺寸与佩戴参考</title>
+      <text size="sm" tone="muted">默认清爽横线表，右对齐数值范围列，适合规格对照与参数速查。</text>
+      <table variant="clean">
+        <thead>
+          <tr><th>测量维度</th><th>测量方式</th><th align="end">常见范围</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>**表径（Case diameter）**</td><td>横跨表壳直径，不含表冠</td><td align="end">36–44 mm</td></tr>
+          <tr><td>**上下表耳距（Lug-to-lug）**</td><td>上表耳顶端到下表耳底端距离</td><td align="end">42–52 mm</td></tr>
+          <tr><td>**表壳厚度（Case thickness）**</td><td>表底盖至表镜最高点</td><td align="end">8–15 mm</td></tr>
+          <tr><td>**表耳宽度（Lug width）**</td><td>表带连接位内侧间距</td><td align="end">18–22 mm</td></tr>
+        </tbody>
+      </table>
+    </stack>
+  </card>
+</figure>
+```
+
+</div>
+
+<div data-doc-showcase="5K 跑步成绩折线图（点击下方 1–8 切换选中记录）">
+
+```garden compose #doc-five-ks-live
+caption: 切换任意一次 5K（1–8），原生 Chart 按 duration（mm:ss）格式绘制并用 selected 双圈高亮当前节点。
+frame: none
+---
+{@body
+  const [run, setRun] = DIL.useState(8);
+  const runs = [
+    { r: 1, s: 1690, diff: "基线成绩" },
+    { r: 2, s: 1645, diff: "快 0:45" },
+    { r: 3, s: 1665, diff: "快 0:25" },
+    { r: 4, s: 1605, diff: "快 1:25" },
+    { r: 5, s: 1612, diff: "快 1:18" },
+    { r: 6, s: 1572, diff: "快 1:58" },
+    { r: 7, s: 1560, diff: "快 2:10" },
+    { r: 8, s: 1540, diff: "快 2:30" },
+  ];
+  const cur = runs.find(item => item.r == run);
+}
+<stack gap={2}>
+  <caption align="start">最近 8 次 5K 从 28:10 提升至 25:40。</caption>
+  <chart data={runs} x={r} selected={run} yFormat="duration" yMin={1500} yMax={1720} height={180}>
+    <line y={s} label="5K 用时" tone="new" format="duration" />
+  </chart>
+  <columns gap={3} min={180}>
+    <stat label="当前选中" value={"第 " + run + " 次 · " + duration(cur.s)} size="sm" />
+    <stat label="对比首次" value={cur.diff} tone="new" size="sm" />
+  </columns>
+  <choice bind="run" style="segmented" options={[1, 2, 3, 4, 5, 6, 7, 8]} />
+</stack>
 ```
 
 </div>

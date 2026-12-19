@@ -27,9 +27,10 @@ Read `references/visual-selection.md` and `references/mobile-contract.md` before
 | Title + trailing badge | `<row align="center" justify="between" wrap="nowrap"><title align="start">…</title><badge>…</badge></row>` | `references/layout-recipes.md` |
 | Sequence / branch / compare / sequence diagram / tabs | `flow-row`/`flow-stack`/`steps`/`fan`/`join`/`compare`/`lanes`/`tabs` | `references/composition-patterns.md` |
 | 2D spatial geometry (sliding window, pointers, ring buffer, state arcs, branch rail) | Compose title/prose + safe `<svg viewBox="0 0 660 H">` vector island | `references/svg-patterns.md` |
-| Parameterized model / chart / reactive `<svg>` / offline widget | Play mode (`caption:` + `---` + `{@body}` + controls / charts / dynamic `<svg>` / `<sandbox>`) | `references/static-play.md` |
+| Parameterized model / chart / reactive `<svg>` | Play mode (`caption:` + `---` + `{@body}` + controls / charts / dynamic `<svg>`) | `references/static-play.md` |
+| Rich multi-zone interactive cards / animations / custom DOM | Multi-line `<sandbox title="..." preset="editorial">` (`<template>`/`<style>`/`<script>`/`<fallback>`) | `references/sandbox-editorial.md` |
 
-For unfamiliar layouts or reference images also load `references/rendering-model.md`. Frames (`references/frames.md`) and colors (`references/colors.md`) are orthogonal — keep the same component family on local micro-edits.
+For unfamiliar layouts or reference images also load `references/rendering-model.md` (for screenshot / ChatGPT card replication, use the `gpt-picture-to-garden` skill). Frames (`references/frames.md`) and colors (`references/colors.md`) are orthogonal — keep the same component family on local micro-edits.
 
 ## 3. Top 8 Traps (❌ → ✅)
 

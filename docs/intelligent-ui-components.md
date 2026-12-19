@@ -43,6 +43,7 @@ This file describes internal interactive rendering components, not a public auth
 | `bytes` | 二进制单位 B、KiB、MiB、GiB、TiB、PiB，取让数值落在 1–1024 之间的单位，最多 3 位有效数字，去掉末尾的 0 | `536870912` → `512 MiB` |
 | `si` | 十进制单位 K、M、G、T，最多 3 位有效数字 | `32768` → `32.8K` |
 | `thousands` | 整数部分加千分位，小数部分原样 | `32768` → `32,768` |
+| `duration` | 秒数格式化为 `mm:ss` 或 `h:mm:ss` | `1540` → `25:40` |
 
 非有限数（`Infinity`、`NaN`）和 `undefined` 一律显示"—"。
 
@@ -314,6 +315,7 @@ tone 映射到 ChatGPT 的语义色，定义在 `ui/react/ui.css`。深色主题
 | `snap` | 字面量：`none` `int` `pow2` | 否 | `log` 且 `min`、`max` 都是 2 的幂时为 `pow2`，否则为 `none` | 对数刻度下的取值方式：`pow2` 只停在 2 的幂上 |
 | `format` | 格式 | 否 | — | 显示当前值 |
 | `unit` | 字符串 | 否 | — | 跟在值后面 |
+| `ticks` | 表达式→字符串数组 | 否 | — | 轨道下方刻度标签（如 `["Jan", "Apr", "Jul", "Oct", "Dec"]`） |
 
 - 默认值（`State` 里的值）必须在 `[min, max]` 内，`snap="pow2"` 时必须是 2 的幂，否则报 `ui-prop`。
 - 外观：一行里左边是 `label`（14px、次要文字色），右边是格式化后的当前值和 `unit`（15px、600）；下面是占满宽度的 24px 全圆角轨道（浅 `#0d0d0d1f`，深 `#ffffff26`），里面一个内缩 3px 的 18px 实心圆点（浅 `#333`，深 `#ededed`），轨道不画已走过的部分，与 ChatGPT 的滑杆一致。原生 `input type="range"` 的点击区域扩到 38px 高。
@@ -331,7 +333,7 @@ tone 映射到 ChatGPT 的语义色，定义在 `ui/react/ui.css`。深色主题
 | 属性 | 类型 | 必填 | 默认 | 说明 |
 | --- | --- | --- | --- | --- |
 | `bind` | 字面量：状态名 | 是 | — | |
-| `label` | 字符串 | 是 | — | |
+| `label` | 字符串 | 否 | — | 可省略以裸放分段胶囊按钮组 |
 | `options` | 表达式→数组 | 是 | — | 元素是数字或字符串，或 `{ value, label }`；2–8 项 |
 | `style` | 字面量：`segmented` `select` | 否 | 不超过 5 项时 `segmented`，否则 `select` | |
 
@@ -401,7 +403,7 @@ tone 映射到 ChatGPT 的语义色，定义在 `ui/react/ui.css`。深色主题
 
 | 属性 | 类型 | 必填 | 默认 | 说明 |
 | --- | --- | --- | --- | --- |
-| `label` | 字符串 | 是 | — | |
+| `label` | 字符串 | 否 | — | 可省略以直接呈现大数字 |
 | `value` | 表达式→数字或字符串 | 是 | — | |
 | `format` | 格式 | 否 | — | |
 | `unit` | 字符串 | 否 | — | |
@@ -519,7 +521,8 @@ tone 映射到 ChatGPT 的语义色，定义在 `ui/react/ui.css`。深色主题
 | `yScale` | `linear` `log` | 否 | `linear` | |
 | `yMin` / `yMax` | 表达式→数字 | 否 | 自动 | |
 | `xLabel` / `yLabel` | 字符串 | 否 | — | 坐标轴名 |
-| `xFormat` / `yFormat` | 格式 | 否 | 取第一条系列的 `format` | |
+| `xFormat` / `yFormat` | 格式 | 否 | 取第一条系列的 `format` | 支持 `duration` 等全部内置格式 |
+| `selected` | 表达式→数字或字符串 | 否 | — | 用双圈高亮匹配该 `x` 值的数据点 |
 | `height` | 120–480 | 否 | 200 | px |
 
 系列（子元素，1–4 个）：
@@ -616,3 +619,21 @@ tone 映射到 ChatGPT 的语义色，定义在 `ui/react/ui.css`。深色主题
 
 - 外观：Mermaid 负责布局，放在圆角 12px 的浅底面板里；用 Mermaid 的 `base` 主题配 ChatGPT 的字体和灰阶（节点白底、`#ddd` 描边、`#888` 连线，深色主题对应换深色），按块所在的主题选浅色或深色。高亮的节点描边和文字改为 `accent` 的蓝色、底色为蓝色浅底；高亮的边改为 2px 蓝色。编辑器插件用宿主自带的 Mermaid，不改宿主的主题。
 - 静态快照：Mermaid 源码作为代码块，前面一行"高亮：A、B"（默认状态下）。
+
+---
+
+## 9. 离线交互画布
+
+### Sandbox
+
+用于自定义 DOM 交互、动态测量坐标连线、多区联动面板与循环动画的离线隔离 `<iframe>`（支持多行 `<template>` / `<style>` / `<script>` / `<fallback>` 子块，也向后兼容旧单行 `html` / `css` / `js` 属性）。
+
+| 属性 | 类型 | 必填 | 默认 | 说明 |
+| --- | --- | --- | --- | --- |
+| `title` | 字符串 | 否 | 交互标题 | iframe 无障碍标题 |
+| `preset` | 字面量：`none` `editorial` | 否 | `none` | `editorial` 注入透明纸面单外框、相对色阶分区（`--zone` / `--zone-purp` / `--teal` / `--purp` / `--warn`）、控件基类与窄屏自动堆叠 |
+| `html` / `css` / `js` | 字符串 | 否 | `""` | 对应多行 `<template>` / `<style>` / `<script>`；严禁外链与远程请求，源码上限 24KB / 12KB / 16KB |
+| `fallback` | 字符串 | 否 | `""` | 对应多行 `<fallback>`，上限 4KB；写入静态快照并计入字数与全文搜索 |
+
+- 运行时：`sandbox="allow-scripts"` + `referrerPolicy="no-referrer"`，通过 `ResizeObserver` + `MutationObserver` 双向自适应高度；页面存在超过 3 个 `<sandbox>` 时自动走 `IntersectionObserver`（`rootMargin: "480px 0px"`）视口懒挂载。
+- 静态快照：仅输出显式编写的 `fallback` 段落，不把内部 HTML/JS 源码混入文章字数统计。

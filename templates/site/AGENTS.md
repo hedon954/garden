@@ -22,6 +22,8 @@
 - 写说明图、并排卡片、可调参数、Compose 编译或修复：先读取
   `.agents/skills/garden-compose/SKILL.md`，按需读取它的 `references/`。
   使用它的 `scripts/` 或权威 CLI 定位、验证和单块写回，不重复实现解析器。
+- 把 ChatGPT 截图、交互卡片或信息图转成 / 复刻为 Compose：先读取
+  `.agents/skills/gpt-picture-to-garden/SKILL.md`（并配合 `garden-compose` 校验与写回）。
 - 审稿、结构问题、整篇检查：先读取
   `.agents/skills/garden-post-review/SKILL.md`，遵守其修改范围。
 - 检查给出文件、行号、错误码后，按对应技能处理；不要把全文、组件目录、

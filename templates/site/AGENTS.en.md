@@ -26,6 +26,8 @@ project skills before editing. This guide is a map, not a duplicated catalog.
   read `.agents/skills/garden-compose/SKILL.md`; load its references on demand.
   Use its scripts or the authoritative CLI to locate, validate and replace one
   block. Do not implement another parser.
+- To convert or replicate ChatGPT screenshots, interactive cards or infographics
+  into Compose, read `.agents/skills/gpt-picture-to-garden/SKILL.md`.
 - For article review and structural errors, read
   `.agents/skills/garden-post-review/SKILL.md` and respect its edit boundaries.
 - Use reported files, lines and diagnostic codes. Do not dump article bodies,

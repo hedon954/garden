@@ -46,14 +46,16 @@ flowchart LR
    - `rehype-katex` 排版数学公式，`rehypeKeepPunctuation` 将行内公式或行尾最后一个字素与句末标点聚类在同一行（长荧光笔划线 `<u>` 仅拆分末尾单字素聚类，保留整句自然多行折行）。
    - `rehype-slug` 与 `rehypeHeadingAnchors` 生成标题锚点（若标题内部本身含有外链，自动拆分锚点区间，绝不产生 `<a>` 嵌套 `<a>`），最后由 `rehype-highlight` 完成多语言语法高亮。
 
-### 2.2 `garden compose` 的静态树与 Play IR 双模机制
+### 2.2 `garden compose` 的静态树、Play IR 与一等 `<sandbox>` 三档机制
 
-作者虽然只写同一种 `garden compose` 围栏，底层渲染器会根据内容自动走两条最优路径：
+作者虽然只写同一种 `garden compose` 围栏，底层渲染器会根据内容自动走三条最优路径：
 
 - **静态说明模式（零额外客户端运行时开销）**：
-  当围栏内不包含 `{@body}` 状态声明时，`ui/compose` 对标签与静态属性做严格校验（未知属性直接报 `compose-invalid` 并提示替换项），在服务端直接输出语义 HTML（仅在 `<steps>` / `<choices>` / `<relations>` 上挂载极轻量的交互岛；`<svg>` 岛经 `parse5` AST 白名单校验并自动隔离局部 `#id`，同时提取可见文字进入搜索索引），禁用 JavaScript 时依然 100% 可读。
+  当围栏内不包含 `{@body}` 状态声明与 `<sandbox>` 时，`ui/compose` 对标签与静态属性做严格校验（未知属性直接报 `compose-invalid` 并提示替换项；最大嵌套深度 16 层；`<table>` 默认采用无竖线横分隔线的 `variant="clean"`；`<html>` 岛自动剥离缩进避免误判为代码块），在服务端直接输出语义 HTML（仅在 `<steps>` / `<choices>` / `<relations>` 上挂载极轻量的交互岛；`<svg>` 岛经 `parse5` AST 白名单校验并自动隔离局部 `#id`，同时提取可见文字进入搜索索引），禁用 JavaScript 时依然 100% 可读。
 - **Play 响应式交互模式（受控表达式引擎 + 静态快照回退）**：
-  当围栏包含 `{@body const [x, setX] = DIL.useState(...)}` 时，`ui/compose/dil.mjs`（支持单个 `{@body}` 内多条声明与互斥 `{:else if}` 分支）与 `ui/core/compile.mjs` 将作者编写的小写标签、插值表达式与响应式 `<svg>` 编译为类型安全的 **UI Payload IR**（内置白名单数学函数与受限 AST 求值器，不执行任意 `eval`）。构建期同时由 `renderStatic` 生成默认状态下的可读静态快照，客户端水合后接管滑杆、单选器、图表与动态矢量重绘。
+  当围栏包含 `{@body const [x, setX] = DIL.useState(...)}` 时，`ui/compose/dil.mjs`（支持单个 `{@body}` 内多条声明、互斥 `{:else if}` 分支，以及 `{#if}` / `{#each}` 直接承载 `<html>` / `<svg>` 内容岛）与 `ui/core/compile.mjs` 将作者编写的小写标签、插值表达式与响应式 `<svg>` 编译为类型安全的 **UI Payload IR**（内置受限 AST 求值器，支持白名单数学函数、`duration` 时长格式、纯值/高阶数组方法如 `.map` / `.filter` / `.find` 及动态颜色表达式，不执行任意 `eval`）。构建期同时由 `renderStatic` 生成默认状态下的可读静态快照，客户端水合后接管滑杆（含 `ticks`）、单选器、图表（含 `selected` 双圈高亮）与动态矢量重绘。
+- **一等交互画布（多行 `<sandbox preset="editorial">`）**：
+  需要自定义 DOM 交互、动态测量坐标连线或复杂多区状态面板时，同一围栏内可用多行 `<sandbox>` 包裹 `<template>` / `<style>` / `<script>` / `<fallback>`（兼容旧单行属性）。沙箱运行在离线隔离 `<iframe>` 内（禁止远程资源，通过 `ResizeObserver` + `MutationObserver` 双向自适应高度）；`preset="editorial"` 提供透明纸面外框、相对色阶分区与亮暗主题同步；单页超过 3 个沙箱时自动启用 `IntersectionObserver` 视口懒挂载，显式 `<fallback>` 进入静态快照、字数统计与全文搜索索引。
 
 ---
 

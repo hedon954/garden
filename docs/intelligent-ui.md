@@ -16,7 +16,7 @@ First identify relationships and shared alignment lines. Build the containment t
 
 Static layout and semantic scenes use validated Compose tags. Markdown and safe HTML islands use the ordinary article content pipeline with an explicit allowlist. Native semantic scenes preserve their own fields and interactions rather than pretending to be generic HTML. Dynamic scenes use the same lowercase author tags plus `{@body}`, expression interpolation and `#if`/`#each`; PascalCase is an internal compiler target, not an author entrypoint.
 
-Executable demonstrations belong in an isolated sandbox component, never an unrestricted HTML island. Unsupported content produces diagnostics; do not silently remove facts, resources or essential interaction to make a check pass.
+Executable demonstrations belong in `<sandbox>` (supporting multi-line `<template>/<style>/<script>/<fallback>` children and the `preset="editorial"` paper-native style base, plus viewport lazy mounting), never an unrestricted HTML island. Unsupported content produces diagnostics; do not silently remove facts, resources or essential interaction to make a check pass.
 
 ## Rendering boundaries
 

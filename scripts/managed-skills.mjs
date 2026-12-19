@@ -35,7 +35,7 @@ export function installManagedSkills({ engineRoot, siteRoot, lang = 'zh', log = 
   const source=path.join(engineRoot,'.agents/skills');
   // Do not retire anything until the complete replacement entry point exists.
   if(!fs.existsSync(path.join(source,'garden-compose/SKILL.md')))throw new Error('Replacement garden-compose kit is missing; no skills changed.');
-  const names=['garden-compose','garden-post-review'];
+  const names=['garden-compose','garden-post-review','gpt-picture-to-garden'];
   const bundles=Object.fromEntries(names.map(name=>[name,managedSkillBundle({engineRoot,name,lang})]));
   const targetRoot=path.join(siteRoot,'.agents/skills');
   const added=[],overwritten=[],conflicts=[];

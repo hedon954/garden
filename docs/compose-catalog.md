@@ -31,7 +31,7 @@
 | `caption` / `label` | 次要说明 |
 | `badge` | 胶囊标签；`tone` `size` |
 | `kpi` / `stat` | 自闭合；`value` `unit` `label` |
-| `icon` | 自闭合；`name`（必填）`size` `inline` |
+| `icon` | 自闭合；`name`（必填）`size` `inline` `color` |
 | `callout` | 提示条；`tone`：note/tip/warn |
 | `kbd` | 键盘键帽 |
 | `link` | `href` + 子文本 |
@@ -48,7 +48,7 @@
 | `input` / `textarea` / `select` | `label` `value` `placeholder` |
 | `tabs` / `tab` | `tab` 可写 `title` `active` |
 | `list` / `list-item` | `list ordered` 可切有序 |
-| `table` / `tr` / `th` / `td` / `thead` / `tbody` | 结构表 |
+| `table` / `tr` / `th` / `td` / `thead` / `tbody` | 结构表；`table` 支持 `variant="clean" \| "grid"`（默认 `clean` 无竖线横分隔线），`th`/`td` 支持 `align` |
 | `image` | `src` `alt` `size` |
 | `avatar` | `label` `size` |
 | `empty` | 空状态文案 |
@@ -69,7 +69,7 @@
 ## 子节点规则
 
 - 未知标签 → 编译失败（`compose-invalid`）。
-- 布局标签可自由嵌套（上限约 10 层 / 220 节点）。
+- 布局标签可自由嵌套（上限 16 层 / 220 节点）。
 - Markdown 写在标签之间或标签内均可；`##` → title，段落 → text。
 - `box` 内第一个 `title`/`badge` 会提成卡面属性（兼容旧图）；其余子节点原样渲染，故可在卡内放 `icon` + `row` + `caption`。
 
@@ -81,7 +81,7 @@ Static Compose keeps its default outer frame. To opt out, wrap the whole scene i
 
 Inside a Compose scene, `<markdown>…</markdown>` and `<html>…</html>` are static content islands, nestable in the existing layout containers. Both use the article's shared GFM/CJK/line-break syntax, including paragraphs, headings, lists, tables, task lists, code fences and inline formatting. The tags identify content, not a second fence language. Text/title/caption leaves accept inline Markdown, links, deletion and safe formatting such as `<u>`; use a content island for block structures.
 
-HTML is allowlisted article content, not arbitrary HTML execution: links, images, paragraphs, headings, lists, tables, details/summary and inline formatting are supported. Inline CSS supports local layout, spacing, size, typography, colors and borders; unsupported properties/functions fail with `compose-content`. Scripts, event handlers, iframe/style/custom elements, CSS resource functions and script/data URLs are rejected. Use the existing explicit sandbox capability for executable widgets; it has not yet been unified into a Compose node.
+HTML is allowlisted article content, not arbitrary HTML execution: links, images, paragraphs, headings, lists, tables, details/summary and inline formatting are supported (leading indentation inside `<html>` islands is automatically normalized so nested markup is not misparsed as a code block). Inline CSS supports local layout, spacing, size, typography, colors, tables/grids and borders; unsupported properties/functions fail with `compose-content`. Scripts, event handlers, iframe/style/custom elements, CSS resource functions and script/data URLs are rejected. For executable interactive widgets, use the unified multi-line `<sandbox title="..." preset="editorial">` Compose node (`<template>` / `<style>` / `<script>` / `<fallback>`).
 
 In Play, content islands compile to the same shared renderer and coexist with stateful controls. Ordinary inline underline and GFM deletion also work. HTML attributes/content and whole content islands are static: expressions are not executed inside them; place live interpolation beside the island. Existing legacy fences remain compatible and are not automatically migrated.
 

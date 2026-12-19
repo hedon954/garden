@@ -6,7 +6,7 @@ section: scripts
 order: 43
 ---
 
-Garden 不把 AI 协作建立在「让用户每次复制一大段提示词发给聊天框」上，而是把协作规范直接固化为站点仓库里的三个轻量要素：**一份百行以内的根级 `AGENTS.md` 地图**、**两个按需加载的专用 Skill**，以及**一道自动兜底的 `pre-commit` 钩子**。
+Garden 不把 AI 协作建立在「让用户每次复制一大段提示词发给聊天框」上，而是把协作规范直接固化为站点仓库里的三个轻量要素：**一份百行以内的根级 `AGENTS.md` 地图**、**三个按需加载的专用 Skill**，以及**一道自动兜底的 `pre-commit` 钩子**。
 
 无论你使用 Cursor、Claude Code 还是 Codex 打开博客仓库，Agent 都能立刻读懂项目边界并调用权威工具完成任务。
 
@@ -17,7 +17,7 @@ Garden 不把 AI 协作建立在「让用户每次复制一大段提示词发给
 `npx hd-garden init`（或 `npx garden agents`）会在站点根目录创建一份精炼的 `AGENTS.md`。它只向 AI 交代最重要的站点铁律，绝不堆砌容易过期的标签全表：
 
 - **内容与生成物边界**：明确 `content/posts/`、`content/assets/`（文章附件，目录与 posts 对齐）、`content/columns.yaml`、`site.config.yaml` 是源材料；`.garden/` 与 `dist/` 是生成缓存与构建产物，禁止手工编辑生成物或为了单篇写作需求去复制引擎代码。
-- **按任务路由到专用技能**：写组件或修报错先进 `garden-compose` 技能；整篇结构检查或文字润色建议先进 `garden-post-review` 技能。
+- **按任务路由到专用技能**：写组件或修报错先进 `garden-compose` 技能；把 ChatGPT 截图或交互卡片复刻成 Compose 先进 `gpt-picture-to-garden` 技能；整篇结构检查或文字润色建议先进 `garden-post-review` 技能。
 - **严守作者原意与发布安全**：保留作者事实、数据、标题文字与参考链接关系，不擅自加章节编号、不编造测量数据，且**严禁自动执行会提交推送的 `make update` 与 `make engine`**。
 
 > [!TIP] 自定义规则不会被覆盖
@@ -25,7 +25,7 @@ Garden 不把 AI 协作建立在「让用户每次复制一大段提示词发给
 
 ---
 
-## 2. 两大内置项目技能（`.agents/skills/`）
+## 2. 三大内置项目技能（`.agents/skills/`）
 
 运行 `npx hd-garden init` 或 `make skill`（即 `npx garden skill`）时，引擎会把与当前 `hd-garden` 版本严格匹配的技能安装到站点的 `.agents/skills/` 目录（若你本地手工改过受管技能文件，更新时会自动备份你的本地修改）：
 
@@ -34,7 +34,11 @@ Garden 不把 AI 协作建立在「让用户每次复制一大段提示词发给
   <icon-list>
     <entry icon="layers" title="garden-compose（.agents/skills/garden-compose/SKILL.md）">
       <text>负责将作者的一句自然语言想法或草图需求编译为可验证的 `garden compose` 块，或修复已有块的报错与排版瑕疵。</text>
-      <text>内置按需查阅的 `references/`（布局配方、视觉选型、渲染模型与连接线测量）以及 `scripts/` 封装脚本：强制走「scan 定位 → 按需查 schema/prompt → 编译与布局检查 → apply 原子写回 → verify 复检」流程。</text>
+      <text>内置按需查阅的 `references/`（布局配方、视觉选型、渲染模型、多行 Sandbox 编辑风基座与连接线测量）以及 `scripts/` 封装脚本：强制走「scan 定位 → 按需查 schema/prompt → 编译与布局检查 → apply 原子写回 → verify 复检」流程。</text>
+    </entry>
+    <entry icon="image" title="gpt-picture-to-garden（.agents/skills/gpt-picture-to-garden/SKILL.md）">
+      <text>负责将文章中的 ChatGPT 截图、交互卡片（AppBlock）或信息图转写/复刻为 Garden Compose：按内容与交互复杂度自动分流到静态原语、Play+SVG 或多行 `<sandbox preset="editorial">`。</text>
+      <text>内置透明纸面主画布、相对色差贴边分区、单层外框与本地预览上下截图对照验收流程。</text>
     </entry>
     <entry icon="badge-check" title="garden-post-review（.agents/skills/garden-post-review/SKILL.md）">
       <text>负责单篇指定文章的交付前审校：先运行结构检查与 Compose 校验，修复脚本报出的确定性格式错误（如 Front Matter 缺失、孤立 diff 等）。</text>

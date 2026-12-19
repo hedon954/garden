@@ -465,3 +465,14 @@ func openStore(path string) (*Store, error) {
 2. **给每块起短标题**：把图上要摆出来的词直接写出来，解释文字归在标题下面，避免用二十字长句当节点标题。
 3. **写明连接与先后**：谁指向谁、从哪里分叉或汇总；如果没有顺序依赖，直接写「这几项并列，没有先后顺序」。
 4. **点名视觉重点或兜底组合**：例如「P99 延迟那张高亮」「内置图示都不合适时，左栏用 Markdown 表格、右栏用 HTML 折叠块」。
+
+---
+
+## 把 ChatGPT 截图或交互卡片转成 Compose
+
+如果你的稿件里原本放了一张 ChatGPT 生成的说明图、信息图或交互卡片截图，可以直接让 AI 调用站点内置的 **`gpt-picture-to-garden`** 技能（`.agents/skills/gpt-picture-to-garden/SKILL.md`）将其改写成原生 `garden compose`：
+
+- 技能会自动按内容与交互密度在 **静态原语 → Play + 响应式 `<svg>` → 多行 `<sandbox preset="editorial">`** 三档间分流；
+- 保留原图事实、区域层次与次级功能区的相对色阶对比，同时让主画布透出 Garden 纸面，天然适配亮暗模式与 375px 手机窄屏。
+
+完整实景效果见 **[OpenAI 14 组示例](/garden/components/showcase-openai-iui/)** 与 **[上下文工程 11 组交互实例](/garden/components/showcase-context-engineering/)**。

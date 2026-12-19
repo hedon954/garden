@@ -36,11 +36,12 @@
 | 对照 | `compare` + `item`（2–4 项）；多字段用表格或等宽卡 | 必须有真实共同维度，不虚构胜负 |
 | 交互时序 | `lanes` + `actor` + `message from="1" to="2"`（2–4 角色，1–8 消息） | 非通用 UML 引擎 |
 | 重点注释 | `callout`（`note`/`tip`/`warn`）、`badge`、`kpi`、`note` | 关键数值必须来自原文 |
-| 表格 | 优先 Markdown 表格；场景内用静态 `table/thead/tbody/tr/th/td` | 静态单元格，无排序筛选 |
+| 表格 | 优先 Markdown 表格；场景内用静态 `<table variant="clean">`（默认无竖线细横线，需格线写 `variant="grid"`） | 静态单元格，无排序筛选 |
 | 分组切换 | 静态 `tabs` + `tab title="…"` | 会隐藏其他面板，不隐藏必须同时对比的事实 |
-| 参数实验 | Play `{@body}` 状态 + `slider`/`choice`/`toggle`/`button` + `stat`/`meter` 或响应式 `<svg>` | 受限表达式，非任意 JS；不编造模型 |
-| 数据图 | Play `chart` + `bar`/`line`/`area`；占比用 `pie` + `slice` | 数值必须来自原文或真实公式 |
-| 2D 几何示意图 | Compose 外层 + 安全 `<svg viewBox="...">` 矢量岛（Play 内支持 `{expr}` 联动） | 需正数 `viewBox` 与亮暗双主题适配（`references/svg-patterns.md`） |
+| 参数实验 | Play `{@body}` 状态 + `slider`（支持 `ticks`）/`choice`（`label` 可选）/`toggle`/`button` + `stat`/`meter` 或响应式 `<svg>` | 纯函数与常用数组/字符串纯方法白名单；不编造模型 |
+| 数据图 | Play `chart`（支持 `selected` 选中高亮与 `duration` 格式）+ `bar`/`line`/`area`；占比用 `pie` + `slice` | 数值必须来自原文或真实公式 |
+| 2D 几何示意图 | Compose 外层 + 安全 `<svg viewBox="...">` 矢量岛（Play 内支持 `{expr}` 联动；显式 `width` 可作行内小图标） | 需正数 `viewBox` 与亮暗双主题适配（`references/svg-patterns.md`） |
+| 高密度交互面板 / 动效 | 多行 `<sandbox title="..." preset="editorial">`（`<template>`/`<style>`/`<script>`/`<fallback>`） | 完全离线隔离；自带透明纸面单外框与相对色差分区（`references/sandbox-editorial.md`） |
 
 ## 能力边界
 
