@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- static GitHub Pages assets must keep their exact paths. */
-import Link from "next/link";
+import { NavLink as Link } from "../components/NavLink";
 import { columnHref, columns } from "../lib/content";
 import { ContentEmptyState } from "../components/ContentEmptyState";
 import { PageIntro } from "../components/PageIntro";

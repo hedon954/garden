@@ -6,21 +6,14 @@ import rehypeRaw from 'rehype-raw';
 import rehypeStringify from 'rehype-stringify';
 import { contrastingForeground } from '../core/color.mjs';
 import { markdownSyntaxPlugins } from './markdown-syntax.mjs';
+import { ArticleContentError, articleUrl } from './article-url.mjs';
+export { ArticleContentError, articleUrl };
 
 export const ARTICLE_TAGS = new Set('a abbr b blockquote br caption cite code col colgroup dd del details div dl dt em figcaption figure h1 h2 h3 h4 h5 h6 hr i img input kbd li mark ol p pre q s samp section small span strong sub summary sup table tbody td th thead tr u ul var'.split(' '));
 export const ARTICLE_ATTRIBUTES = new Set('alt checked className colSpan datetime disabled height href id lang open reversed role rowSpan scope src start style target title type width'.split(' '));
 export const ARTICLE_CSS_PROPERTIES = new Set('align-items align-self background background-color border border-bottom border-collapse border-color border-left border-radius border-right border-spacing border-style border-top border-width box-sizing color column-gap display flex flex-basis flex-direction flex-grow flex-shrink flex-wrap font-family font-size font-style font-variant-numeric font-weight gap grid-column grid-row grid-template-columns grid-template-rows height justify-content justify-self letter-spacing line-height margin margin-bottom margin-left margin-right margin-top max-height max-width min-height min-width opacity overflow overflow-wrap overflow-x overflow-y padding padding-bottom padding-left padding-right padding-top place-items row-gap table-layout text-align text-decoration text-decoration-color text-decoration-line text-decoration-style text-indent vertical-align white-space width word-break'.split(' '));
-export class ArticleContentError extends Error {
-  constructor(message) { super(message); this.name = 'ArticleContentError'; this.code = 'compose-content'; }
-}
 /** @returns {never} */
 const fail = message => { throw new ArticleContentError(message); };
-export function articleUrl(value, image = false) {
-  const url = String(value).trim();
-  if (/[\u0000-\u0020\u007f\\]/u.test(url)) fail('内容 URL 不能包含空白、控制字符或反斜线。');
-  if (url.startsWith('//') || /^[a-z][a-z0-9+.-]*:/iu.test(url) && !/^https?:/iu.test(url) && !( !image && /^(?:mailto|tel):/iu.test(url))) fail('内容 URL 只支持 http(s)、相对路径、锚点，以及链接的 mailto/tel；不支持脚本或 data URL。');
-  return url;
-}
 function contentStyle(value) {
   // This module is imported by browser renderers. Do not import Node/PostCSS here.
   // Parse a declaration list, respecting quoted strings and nested value functions.

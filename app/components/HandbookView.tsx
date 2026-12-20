@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { NavLink as Link } from "./NavLink";
 import type { Metadata } from "next";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react/ssr";
 import { siteLinks } from "@garden/site-config";

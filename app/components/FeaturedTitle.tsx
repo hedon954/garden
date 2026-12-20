@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { NavLink as Link } from "./NavLink";
 import { useLayoutEffect, useRef } from "react";
 import { mountFeatureTitle } from "../../ui/garden/feature-title-fit.mjs";
 import runtimeSource from "../../ui/garden/feature-title-fit.mjs?raw";

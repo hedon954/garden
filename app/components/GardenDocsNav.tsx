@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
+import { NavLink as Link } from "./NavLink";
 import { BookOpenText, CaretRight, List, X } from "@phosphor-icons/react";
 import {
   COMPONENT_BADGE,

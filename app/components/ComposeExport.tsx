@@ -2,9 +2,10 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { toPng } from "html-to-image";
 import { EXPORT_BUTTON_CLASS, exportName, exportPlan } from "../../ui/garden/compose-export.mjs";
 import { ui, type UiLang } from "../lib/i18n";
+
+const loadToPng = () => import("html-to-image").then((mod) => mod.toPng);
 
 function contentWidth(figure: HTMLElement) {
   const style = getComputedStyle(figure);
@@ -29,6 +30,7 @@ async function downloadFigure(figure: HTMLElement) {
   try {
     const width = Math.ceil(sheet.scrollWidth);
     const height = Math.ceil(sheet.scrollHeight);
+    const toPng = await loadToPng();
     const dataUrl = await toPng(sheet, {
       width,
       height,

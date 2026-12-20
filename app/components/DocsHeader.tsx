@@ -1,7 +1,7 @@
 "use client";
 
 import { TOC_PANEL_ID, TOC_CONTROL_ID, TOC_CLOSED_ID } from "../lib/reading-navigation";
-import Link from "next/link";
+import { NavLink as Link } from "./NavLink";
 import { usePathname } from "next/navigation";
 import {
   useCallback,
@@ -19,7 +19,7 @@ import { cropMatchedText, highlightParts } from "../../ui/garden/search-preview.
 import { resolveDark, themeSwitchProps } from "../../ui/garden/theme.mjs";
 import { inAppPath, routeLang, ui } from "../lib/i18n";
 import { HandbookLangSwitch } from "./HandbookLangSwitch";
-import { createIdbStore, loadFullIndex, saveDataOn, whenIdleAfterLoad } from "../../ui/garden/search-full.mjs";
+import { createIdbStore, loadFullIndex, saveDataOn, slowConnection, whenIdleAfterLoad } from "../../ui/garden/search-full.mjs";
 import { HANDBOOK_SECTIONS, handbookBase, handbookPath, sectionTitle } from "../lib/garden-docs-meta";
 import { siteHref } from "../lib/site-href";
 
@@ -185,13 +185,14 @@ export function DocsHeader() {
 
   const prefetchSearch = useCallback(() => {
     loadDocsSearchEngine(activeSearchConfig.indexUrl).then(setEngine, () => setEngineFailed(true));
-  }, [activeSearchConfig.indexUrl]);
+    if (!saveDataOn()) loadDocsFullText(activeSearchConfig.full).then(setFullText, () => {});
+  }, [activeSearchConfig.full, activeSearchConfig.indexUrl]);
 
   useEffect(() => {
-    if (saveDataOn()) return;
+    if (saveDataOn() || slowConnection()) return;
     return whenIdleAfterLoad(() => {
       loadDocsFullText(activeSearchConfig.full).then(setFullText, () => {});
-    });
+    }, { settleDelay: 4500 });
   }, [activeSearchConfig.full]);
 
   const openSearch = useCallback(() => {

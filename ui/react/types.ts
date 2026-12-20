@@ -8,6 +8,8 @@ export type UiNode = {
   p?: Record<string, Prop>;
   c?: UiNode[];
   v?: string;
+  /** Pre-rendered sanitized HTML for static rich-inline / rich-block nodes. */
+  h?: string;
   e?: Expr;
   u?: string;
   o?: boolean;

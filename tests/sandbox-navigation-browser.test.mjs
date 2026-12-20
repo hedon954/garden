@@ -50,7 +50,7 @@ test('real exported theme executes sandbox through normal Links, re-entry, histo
         addEventListener('DOMContentLoaded',()=>{(async()=>{
           if(${JSON.stringify(mode)}==='link'){
             if(location.pathname!=='/')throw Error('Unexpected document reload during client navigation');
-            await waitFor(()=>window.__VINEXT_RSC_PREFETCH_CACHE__?.size>0,'homepage hydration');
+            await waitFor(()=>{const a=document.querySelector('a[href*="/blog/rendering-fixture"]');return a&&Object.keys(a).some(k=>k.startsWith('__reactProps'))},'homepage hydration');
             await enter();await exercise('normal-link');
             document.querySelector('a.sh-word').click();await waitFor(()=>location.pathname==='/'&&!document.querySelector('iframe[title="Navigation fixture"]'),'return home');
             await enter();await exercise('re-entry');

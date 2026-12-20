@@ -1,8 +1,7 @@
-@import "tailwindcss";
+@import "tailwindcss" source("./");
 @import "../ui/react/ui.css";
 @import "../ui/compose/compose.css";
 @import "../ui/garden/inline-math.css";
-@import "./admin-ui.css";
 
 :root {
   --paper: #faf9f5;

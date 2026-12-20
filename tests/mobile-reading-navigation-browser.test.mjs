@@ -45,7 +45,7 @@ test("long-article contents stays reachable through the sticky header at every r
       if (kind === "js") {
         const driver = `${waitForBrowserCondition}
       addEventListener('DOMContentLoaded',()=>{(async()=>{
-        await waitFor(()=>window.__VINEXT_RSC_PREFETCH_CACHE__?.size>0,'homepage hydration');
+        await waitFor(()=>{const a=document.querySelector('a[href*="/blog/rendering-fixture"]');return a&&Object.keys(a).some(k=>k.startsWith('__reactProps'))},'homepage hydration');
         document.querySelector('a[href*="/blog/rendering-fixture"]').click();
         await waitFor(()=>document.querySelector('.toc-mobile-trigger'),'header control portal after normal Link');
         await document.fonts.ready;

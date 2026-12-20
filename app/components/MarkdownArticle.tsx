@@ -23,13 +23,11 @@ import { MermaidDiagram } from "./MermaidDiagram";
 import { MarkdownImage } from "./MarkdownImage";
 import { CodeCopy } from "./garden/chrome";
 import { CodeDiff } from "./garden/chrome";
-import { GardenBlock } from "./garden/GardenBlock";
-import { GardenFile } from "./garden/GardenFile";
+import { ServerGardenBlock } from "./garden/ServerGardenBlock";
 import { DocDeviceShowcase } from "./garden/DocDeviceShowcase";
 import { RefDemo } from "./garden/RefDemo";
 import { remarkRefDemos } from "../lib/remark-ref-demos.mjs";
 import { remarkDocPlayground } from "../lib/remark-doc-playground.mjs";
-import { readGardenPayload } from "../lib/remark-garden.mjs";
 import { imageSizes, linkAssets } from "@garden/generated-content";
 import { imageDimensions, lookupImageSize } from "../../ui/garden/image-dims.mjs";
 import { siteConfig, siteLinks } from "@garden/site-config";
@@ -38,7 +36,7 @@ import { columnRedirects, internalLinkResolver, readRedirects } from "../../ui/g
 import { columnHref, columns, gardenDocs, gardenDocsEn, postHref, posts } from "../lib/content";
 import { LinkCardRefresh } from "./LinkCardRefresh";
 import { linkHost } from "../../scripts/link-meta-core.mjs";
-import { FaviconProvider, SourceMark } from "./garden/patterns";
+import { FaviconProvider, SourceMark } from "./garden/favicon";
 import { rehypeFieldTables } from "../lib/rehype-field-tables.mjs";
 import { GardenPlayer } from "./GardenPlayer";
 import { resolvePlayer } from "../../ui/garden/player.mjs";
@@ -252,9 +250,7 @@ export function MarkdownArticle({
     ),
     "garden-block": (props: { dataPayload?: string; "data-payload"?: string }) => {
       const payload = props.dataPayload ?? props["data-payload"];
-      const block = readGardenPayload(payload);
-      if (block?.name === "file" && !block.error) return <GardenFile props={(block.props ?? {}) as Record<string, unknown>} lang={lang} />;
-      return <GardenBlock dataPayload={payload} />;
+      return <ServerGardenBlock dataPayload={payload} lang={lang} favicons={linkAssets?.favicons} />;
     },
     "garden-refdemo": (props: { children?: ReactNode; "data-name"?: string }) => <RefDemo lang={lang === "en" ? "en" : "zh"} name={props["data-name"]}>{props.children}</RefDemo>,
       "garden-codediff": (props: {

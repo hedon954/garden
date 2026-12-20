@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { NavLink as Link } from "./NavLink";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react/ssr";
 import { ui } from "../lib/i18n";
 

@@ -5,7 +5,7 @@ import test from "node:test";
 import { clientAssetFiles } from "./client-assets.mjs";
 import { buildFullIndex, buildSearchIndex, fullText } from "../ui/garden/search-index.mjs";
 import { createSearch, queryTerms } from "../ui/garden/search-match.mjs";
-import { expandFullIndex, loadFullIndex, saveDataOn, whenIdleAfterLoad } from "../ui/garden/search-full.mjs";
+import { expandFullIndex, loadFullIndex, saveDataOn, slowConnection, whenIdleAfterLoad } from "../ui/garden/search-full.mjs";
 
 const root = new URL("../", import.meta.url);
 
@@ -157,6 +157,32 @@ test("the full index is fetched only after load, when the browser is idle", () =
 
   assert.equal(saveDataOn({ connection: { saveData: true } }), true);
   assert.equal(saveDataOn({}), false);
+  assert.equal(slowConnection({ connection: { effectiveType: "3g" } }), true);
+  assert.equal(slowConnection({ connection: { effectiveType: "2g" } }), true);
+  assert.equal(slowConnection({ connection: { effectiveType: "4g" } }), false);
+  assert.equal(slowConnection({}), false);
+
+  // settleDelay waits before scheduling idle callback, and cancelling clears the settle timer.
+  const delayedCallbacks = [];
+  const clearedTimers = [];
+  const settledWin = {
+    ...fakeWindow("complete"),
+    setTimeout: (fn, ms) => { delayedCallbacks.push({ fn, ms }); return delayedCallbacks.length; },
+    clearTimeout: (id) => { clearedTimers.push(id); },
+  };
+  let settledRuns = 0;
+  whenIdleAfterLoad(() => { settledRuns += 1; }, { win: settledWin, settleDelay: 4500 });
+  assert.equal(settledWin.idle.length, 0);
+  assert.equal(delayedCallbacks.length, 1);
+  assert.equal(delayedCallbacks[0].ms, 4500);
+  delayedCallbacks[0].fn();
+  assert.equal(settledWin.idle.length, 1);
+  settledWin.idle[0].fn();
+  assert.equal(settledRuns, 1);
+
+  const cancelSettled = whenIdleAfterLoad(() => { throw new Error("should not run"); }, { win: settledWin, settleDelay: 4500 });
+  cancelSettled();
+  assert.ok(clearedTimers.includes(2));
 });
 
 test("a cached index makes no request; storage errors fall back to the network", async () => {

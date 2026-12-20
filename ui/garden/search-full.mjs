@@ -99,6 +99,12 @@ export function saveDataOn(nav = globalThis.navigator) {
   return Boolean(nav?.connection?.saveData);
 }
 
+/** True on constrained cellular links where a multi-MB background index download competes with clicks. */
+export function slowConnection(nav = globalThis.navigator) {
+  const type = nav?.connection?.effectiveType;
+  return type === "slow-2g" || type === "2g" || type === "3g";
+}
+
 /**
  * Run `task` once the page has fully loaded and the browser is idle, so it
  * never competes with rendering. Falls back to a timer where
@@ -106,25 +112,38 @@ export function saveDataOn(nav = globalThis.navigator) {
  */
 /**
  * @param {() => void} task
- * @param {{ win?: any; timeout?: number; fallbackDelay?: number }} [options]
+ * @param {{ win?: any; timeout?: number; fallbackDelay?: number; settleDelay?: number }} [options]
  */
-export function whenIdleAfterLoad(task, { win = globalThis.window, timeout = 4000, fallbackDelay = 1200 } = {}) {
+export function whenIdleAfterLoad(task, { win = globalThis.window, timeout = 4000, fallbackDelay = 1200, settleDelay = 0 } = {}) {
   let cancelled = false;
   let handle = null;
+  let settleTimer = null;
   const run = () => {
     if (!cancelled) task();
   };
-  const schedule = () => {
+  const scheduleIdle = () => {
     if (cancelled) return;
     handle = typeof win.requestIdleCallback === "function"
       ? { idle: win.requestIdleCallback(run, { timeout }) }
       : { timer: win.setTimeout(run, fallbackDelay) };
+  };
+  const schedule = () => {
+    if (cancelled) return;
+    if (settleDelay > 0 && typeof win.setTimeout === "function") {
+      settleTimer = win.setTimeout(() => {
+        settleTimer = null;
+        scheduleIdle();
+      }, settleDelay);
+      return;
+    }
+    scheduleIdle();
   };
   if (win.document?.readyState === "complete") schedule();
   else win.addEventListener("load", schedule, { once: true });
   return () => {
     cancelled = true;
     win.removeEventListener?.("load", schedule);
+    if (settleTimer != null) win.clearTimeout?.(settleTimer);
     if (handle?.idle != null) win.cancelIdleCallback?.(handle.idle);
     if (handle?.timer != null) win.clearTimeout?.(handle.timer);
   };

@@ -2,7 +2,7 @@
 
 import { TOC_PANEL_ID, TOC_CONTROL_ID, TOC_CLOSED_ID } from "../lib/reading-navigation";
 
-import Link from "next/link";
+import { NavLink as Link } from "./NavLink";
 import { usePathname } from "next/navigation";
 import {
   useCallback,
@@ -21,7 +21,7 @@ import { resolveDark, themeSwitchProps } from "../../ui/garden/theme.mjs";
 import { SITE_NAV, isCurrentNav } from "../../ui/garden/site-nav.mjs";
 import { isHandbookPath, routeLang, ui } from "../lib/i18n";
 import { HandbookLangSwitch } from "./HandbookLangSwitch";
-import { createIdbStore, loadFullIndex, saveDataOn, whenIdleAfterLoad } from "../../ui/garden/search-full.mjs";
+import { createIdbStore, loadFullIndex, saveDataOn, slowConnection, whenIdleAfterLoad } from "../../ui/garden/search-full.mjs";
 import { siteConfig } from "../site.config";
 import { siteHref } from "../lib/site-href";
 
@@ -160,14 +160,16 @@ export function SiteHeader() {
   const [fullText, setFullText] = useState<Map<string, string> | null>(null);
   const prefetchSearch = useCallback(() => {
     loadSearchEngine().then(setEngine, () => setEngineFailed(true));
+    if (!saveDataOn()) loadFullText().then(setFullText, () => {});
   }, []);
 
-  // Full text arrives quietly once the page is done; search upgrades when it lands.
+  // Full text arrives quietly after the reader settles (skipped on Save-Data / slow cellular),
+  // and always loads immediately when search is hovered, focused, or opened.
   useEffect(() => {
-    if (saveDataOn()) return;
+    if (saveDataOn() || slowConnection()) return;
     return whenIdleAfterLoad(() => {
       loadFullText().then(setFullText, () => {});
-    });
+    }, { settleDelay: 4500 });
   }, []);
 
   const openSearch = useCallback(() => {

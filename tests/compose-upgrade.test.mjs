@@ -186,6 +186,32 @@ test("Play supports dynamic colors, optional labels, Slider ticks, Caption align
   assert.ok(badCompiled.check.diagnostics.some((d) => d.code === "ui-prop"));
 });
 
+test("compileUiBlock pre-renders static Content/rich/Scene HTML so browser runtime stays compiler-free", () => {
+  const play = parsePlayCompose(
+    { id: "prerender-html" },
+    `caption: pre-render\n---\n{@body const [n, setN] = DIL.useState(1);}\n<html><p>Hello <strong>world</strong></p></html>\n<slider label="n" bind="n" min={1} max={3}/>`,
+  );
+  const compiled = compileUiBlock(play.uiSource);
+  assert.equal(compiled.check.ok, true);
+  const findContent = (node) => {
+    if (!node || typeof node !== "object") return null;
+    if (node.t === "el" && node.n === "Content") return node;
+    for (const child of node.c ?? []) {
+      const hit = findContent(child);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const contentNode = findContent(compiled.payload?.root);
+  assert.ok(contentNode, "compiled payload should keep Content node");
+  assert.equal(contentNode.p?.html?.k, "lit");
+  assert.match(String(contentNode.p?.html?.v ?? ""), /<strong>world<\/strong>/u);
+
+  const runtimeSrc = fs.readFileSync(path.join(engineRoot, "ui/react/runtime.tsx"), "utf8");
+  assert.doesNotMatch(runtimeSrc, /from\s+["']\.\.\/garden\/article-content\.mjs["']/u);
+  assert.doesNotMatch(runtimeSrc, /from\s+["']\.\.\/compose\/index\.mjs["']/u);
+});
+
 test("installManagedSkills ships gpt-picture-to-garden for both zh and en locales", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "garden-skills-3-"));
   try {

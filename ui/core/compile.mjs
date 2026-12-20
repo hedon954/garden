@@ -1,7 +1,11 @@
+import { parseCompose } from "../compose/parse.mjs";
+import { renderCompose } from "../compose/render.mjs";
+import { renderArticleContent } from "../garden/article-content.mjs";
 import { resolveSidecarPath } from "./fence.mjs";
+import { PAYLOAD_VERSION, readPayload } from "./payload.mjs";
 import { checkUiBlock } from "./validate.mjs";
 
-export const PAYLOAD_VERSION = 1;
+export { PAYLOAD_VERSION, readPayload };
 
 function stripTree(node, resolveImage) {
   if (Array.isArray(node)) return node.map((child) => stripTree(child, resolveImage));
@@ -11,8 +15,26 @@ function stripTree(node, resolveImage) {
     if (key === "l" || key === "s") continue;
     output[key] = value && typeof value === "object" ? stripTree(value, resolveImage) : value;
   }
-  if (output.t === "el" && output.n === "Image" && output.p?.src?.k === "lit" && resolveImage) {
+  if (output.t === "rich") {
+    output.h = renderArticleContent(output.v ?? "", { inline: true });
+  } else if (output.t === "rich-block") {
+    output.h = renderArticleContent(output.v ?? "");
+  } else if (output.t === "el" && output.n === "Image" && output.p?.src?.k === "lit" && resolveImage) {
     output.p = { ...output.p, src: { k: "lit", v: resolveImage(String(output.p.src.v)) } };
+  } else if (output.t === "el" && output.n === "Content" && output.p?.source?.k === "lit") {
+    const isHtml = output.p?.format?.k === "lit" && output.p.format.v === "html";
+    output.p = {
+      ...output.p,
+      html: { k: "lit", v: renderArticleContent(String(output.p.source.v ?? ""), { html: isHtml }) },
+    };
+  } else if (output.t === "el" && output.n === "Scene" && output.p?.source?.k === "lit") {
+    const parsed = parseCompose(String(output.p.source.v ?? ""));
+    if (parsed.ok) {
+      output.p = {
+        ...output.p,
+        html: { k: "lit", v: renderCompose({ ...parsed.doc, frame: "none" }) },
+      };
+    }
   }
   return output;
 }
@@ -43,15 +65,4 @@ export function compileUiBlock(body, options = {}) {
     },
     check,
   };
-}
-
-/** Serializes JSON into a fence whose marker is longer than any backtick run inside. */
-export function readPayload(source) {
-  try {
-    const value = JSON.parse(String(source).trim());
-    if (!value || value.v !== PAYLOAD_VERSION || !value.root) return null;
-    return value;
-  } catch {
-    return null;
-  }
 }

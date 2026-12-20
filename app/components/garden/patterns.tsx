@@ -2,11 +2,11 @@
 import { hasIcon, iconSvg } from "../../../ui/compose/icons.mjs";
 import { AuthorRich as Rich } from "./AuthorRich";
 
-import { createContext, useContext, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { sourceIcon } from "../../../ui/garden/source-icon.mjs";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { circled, labelFits, legendLine, placeMarks, relationKeyAction, RELATION_COMPACT_WIDTH, RELATION_LABEL_FONT_MIN, relationEdges, relationHeights, relationIndex, relationLayout, relationLines, type RelationEdge as Edge } from "../../../ui/garden/relations.mjs";
 import {CheckCircle, XCircle} from "@phosphor-icons/react/ssr";
 import { useUi, useUiLang } from "../UiLang";
+export { FaviconProvider, SourceMark } from "./favicon";
 
 
 
@@ -419,21 +419,4 @@ export function VerdictIcon({ verdict }: { verdict: string }): ReactNode {
   if (verdict === "good") return <CheckCircle className="g-ic g-verdict-ic good" size={20} aria-hidden="true" />;
   if (verdict === "bad") return <XCircle className="g-ic g-verdict-ic bad" size={20} aria-hidden="true" />;
   return null;
-}
-
-/** The site's mark: its build-time favicon, else the registrable domain's first letter. */
-type Favicons = Record<string, { file?: string } | string>;
-const FaviconContext = createContext<Favicons>({});
-
-/** The build-time favicons, handed down from the server so client blocks match inline links. */
-export function FaviconProvider({ favicons, children }: { favicons?: Favicons; children: ReactNode }) {
-  return <FaviconContext.Provider value={favicons ?? {}}>{children}</FaviconContext.Provider>;
-}
-
-export function SourceMark({ href, icon }: { href: string; icon?: string }) {
-  const mark = sourceIcon(href, useContext(FaviconContext), icon);
-  return mark.src
-    // eslint-disable-next-line @next/next/no-img-element -- a 14px site icon
-    ? <img className="g-src-fav" src={mark.src} alt="" width={14} height={14} decoding="async" aria-hidden="true" />
-    : <span className="g-src-ic" aria-hidden="true">{mark.letter}</span>;
 }

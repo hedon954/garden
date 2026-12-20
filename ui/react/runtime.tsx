@@ -1,6 +1,5 @@
 "use client";
-import { parseCompose, renderCompose } from "../compose/index.mjs";
-import { articleUrl, renderArticleContent } from "../garden/article-content.mjs";
+import { articleUrl } from "../garden/article-url.mjs";
 import { renderSvgContent } from "../garden/svg-content.mjs";
 import { isColor, colorStyles } from "../core/color.mjs";
 
@@ -132,9 +131,13 @@ export function RenderNode({ node, env }: { node: UiNode; env: Env }): ReactNode
   const tx = useRuntimeText();
   switch (node.t) {
     case "rich":
-      return <span className="g-compose-inline" dangerouslySetInnerHTML={{ __html: renderArticleContent(node.v ?? "", { inline: true }) }} />;
+      return typeof node.h === "string"
+        ? <span className="g-compose-inline" dangerouslySetInnerHTML={{ __html: node.h }} />
+        : <span className="g-compose-inline">{node.v ?? ""}</span>;
     case "rich-block":
-      return <div className="g-compose-content" dangerouslySetInnerHTML={{ __html: renderArticleContent(node.v ?? "") }} />;
+      return typeof node.h === "string"
+        ? <div className="g-compose-content" dangerouslySetInnerHTML={{ __html: node.h }} />
+        : <div className="g-compose-content">{node.v ?? ""}</div>;
     case "text":
       return node.v ?? "";
     case "x":
@@ -187,10 +190,15 @@ export function RenderNode({ node, env }: { node: UiNode; env: Env }): ReactNode
           </>
         );
       }
-      if (node.n === "Scene" && node.p?.source?.k === "lit") return <NativeScene source={String(node.p.source.v ?? "")} />;
+      if (node.n === "Scene" && node.p?.source?.k === "lit") {
+        const html = node.p?.html?.k === "lit" ? String(node.p.html.v ?? "") : undefined;
+        return <NativeScene source={String(node.p.source.v ?? "")} html={html} />;
+      }
       if (node.n === "Content" && node.p?.source?.k === "lit") {
-        const isHtml = node.p?.format?.k === "lit" && node.p.format.v === "html";
-        return <div className="g-compose-content" dangerouslySetInnerHTML={{ __html: renderArticleContent(String(node.p.source.v ?? ""), { html: isHtml }) }} />;
+        const html = node.p?.html?.k === "lit" ? String(node.p.html.v ?? "") : "";
+        return html
+          ? <div className="g-compose-content" dangerouslySetInnerHTML={{ __html: html }} />
+          : <div className="g-compose-content">{String(node.p.source.v ?? "")}</div>;
       }
       if (node.n === "Svg") {
         const raw = propValue(runtime, node, "source", env);
@@ -252,11 +260,10 @@ function carryOver(defaults: Record<string, unknown>, previous: Record<string, u
   return next;
 }
 
-function NativeScene({source}:{source:string}) {
-  const host=useHost();
-  if(host.renderScene) return <>{host.renderScene(source)}</>;
-  const parsed=parseCompose(source);
-  return parsed.ok ? <div data-scene-fallback="read-only" dangerouslySetInnerHTML={{__html:renderCompose({...parsed.doc,frame:"none"})}}/> : null;
+function NativeScene({ source, html }: { source: string; html?: string }) {
+  const host = useHost();
+  if (host.renderScene) return <>{host.renderScene(source)}</>;
+  return html ? <div data-scene-fallback="read-only" dangerouslySetInnerHTML={{ __html: html }} /> : null;
 }
 
 const EMPTY_HOST: UiHost = {};

@@ -1,3 +1,4 @@
+import "../admin-ui.css";
 import Link from "next/link";
 import { ArrowSquareOut, GithubLogo } from "@phosphor-icons/react/ssr";
 import { AdminDashboard } from "../components/AdminDashboard";

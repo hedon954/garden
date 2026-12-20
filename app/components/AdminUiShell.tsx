@@ -1,3 +1,4 @@
+import "../admin-ui.css";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";

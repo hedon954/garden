@@ -7,7 +7,8 @@ import { compileUiBlock } from "../../../ui/core/compile.mjs";
 import { splitCompareLine } from "../../../ui/garden/compare-line.mjs";
 import { RuntimeLangProvider, UiErrorCard, UiFigure, type Diagnostic, type UiPayload } from "../../../ui/react";
 import { FullscreenFrame } from "./chrome";
-import { SourceMark, VerdictIcon } from "./patterns";
+import { SourceMark } from "./favicon";
+import { VerdictIcon } from "./patterns";
 
 const BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/+$/u, "");
 

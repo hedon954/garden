@@ -57,11 +57,14 @@ test("a data-theme form the fallback cannot cover stops the build", () => {
   assert.match(run(':root[data-theme="dark"] .ui, [data-theme="dark"] .ui { --a: 1; }'), /:root:not\(\[data-theme\]\) \.ui \{/);
 });
 
-// Root dark selectors in the site's own CSS, as layout.tsx imports it.
+// Root dark selectors in the site's own CSS, as layout.tsx and route chunks import it.
 function sourceDarkSelectors() {
   const app = new URL("../app/", import.meta.url);
   const layout = fs.readFileSync(new URL("layout.tsx", app), "utf8");
-  const queue = [...layout.matchAll(/^import "\.\/(.+\.css)";$/gmu)].map((match) => new URL(match[1], app));
+  const queue = [
+    ...[...layout.matchAll(/^import "\.\/(.+\.css)";$/gmu)].map((match) => new URL(match[1], app)),
+    new URL("admin-ui.css", app),
+  ];
   const selectors = [];
   while (queue.length) {
     const file = queue.shift();

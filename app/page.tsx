@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { NavLink as Link } from "./components/NavLink";
 import { FeaturedTitle } from "./components/FeaturedTitle";
 import { CoverImage } from "./components/CoverImage";
 import { fullListDate, homeListDate } from "./lib/a2-meta";

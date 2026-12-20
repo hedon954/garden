@@ -71,6 +71,15 @@ async function warmFirstPage(server: { httpServer: { address(): string | { port:
     }
     await Promise.all([...sources].map((href) => fetch(href, { signal: AbortSignal.timeout(120_000) }).then((item) => item.arrayBuffer()).catch(() => undefined)));
     process.stdout.write("首页已编译。\n");
+    // Background-warm the first article/doc route (one HTML pass compiles both RSC and SSR)
+    // so the first click after dev restart does not hit a multi-second cold compile.
+    const firstArticle = /<a\b[^>]*\bhref=["'](\/(?:blog|columns|garden\/guide)\/[^"'#?]+)["']/iu.exec(html)?.[1];
+    if (firstArticle) {
+      const target = new URL(firstArticle, page).href;
+      void fetch(target, { headers: { accept: "text/html" }, signal: AbortSignal.timeout(120_000) })
+        .then((res) => res.arrayBuffer())
+        .catch(() => undefined);
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(`首页预编译没有完成，第一次打开仍会等待编译：${message}\n`);
