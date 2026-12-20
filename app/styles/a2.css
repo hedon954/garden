@@ -1357,8 +1357,8 @@ html[data-theme="dark"] .markdown-body > p > img:not([class]) {
 
 .ux-fs > .ux-fsbar {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 12px;
+  right: 12px;
   z-index: 3;
   display: flex;
   margin: 0;
@@ -1718,9 +1718,13 @@ html[data-theme="dark"] .g-quiz-out.ok { color: #8fd1a0; }
 html[data-theme="dark"] .g-quiz-out.no { color: #f29aab; }
 .g-quiz-ex { margin-top: 8px; font-size: 15px; color: var(--soft); }
 .g-play { border: 1px solid var(--rule); border-radius: var(--r); padding: 14px 16px; margin: 24px 0; background: transparent; }
-/* Fullscreen controls own a top band, not a second frame or a narrow text rail. */
-.ux-fs > .ux-fsbar + .g-play { padding: 44px 0 0; border: 0; }
+/* Fullscreen sits in the figure corner, the same place as the PNG button. */
+.ux-fs > .ux-fsbar + .g-play { padding: 0; border: 0; }
 .g-play > .garden-ui { margin: 0; }
+/* Play values sit on the right of the first row; keep that corner clear for the button. */
+.ux-fs .garden-ui[data-frame="card"]:not(:has(iframe)) > .garden-ui-body {
+  padding-right: 52px;
+}
 .g-play-f { margin: 0 0 10px; font-size: 14px; color: var(--soft); }
 .g-range { display: grid; grid-template-columns: 110px minmax(0, 1fr) 64px; gap: 12px; align-items: center; font-size: 14px; color: var(--muted); margin: 6px 0; }
 .g-range input { width: 100%; accent-color: var(--blue); min-height: 32px; }
