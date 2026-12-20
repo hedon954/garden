@@ -24,6 +24,7 @@ import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 import { visit } from "unist-util-visit";
 import { markdownSyntaxPlugins } from "../ui/garden/markdown-syntax.mjs";
+import { remarkHeadingLinks } from "../ui/garden/remark-heading-links.mjs";
 import { codeLanguageLabel, fenceLanguage } from "../ui/garden/code-language.mjs";
 
 const DROPPED_ELEMENTS = new Set(["script", "noscript", "iframe", "frame", "frameset", "object", "embed", "applet", "base", "link", "meta", "form", "template"]);
@@ -102,6 +103,7 @@ export function renderFilePreview(markdown, { idPrefix = "gf-", lang = "zh" } = 
     unified()
       .use(remarkParse)
       .use(markdownSyntaxPlugins)
+      .use(remarkHeadingLinks, { prefix: idPrefix })
       .use(remarkRehype, { allowDangerousHtml: true })
       .use(rehypeRaw)
       .use(rehypeKatex)
