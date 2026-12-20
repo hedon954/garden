@@ -29,7 +29,7 @@ export type Runtime = {
 const RuntimeContext = createContext<Runtime | null>(null);
 
 export type UiHost = {
-  renderScene?: (source: string) => ReactNode;
+  renderScene?: (source: string, html?: string) => ReactNode;
   openUrl?: (url: string) => void;
   issuePrompt?: (text: string) => void;
   copy?: (text: string) => void;
@@ -262,7 +262,7 @@ function carryOver(defaults: Record<string, unknown>, previous: Record<string, u
 
 function NativeScene({ source, html }: { source: string; html?: string }) {
   const host = useHost();
-  if (host.renderScene) return <>{host.renderScene(source)}</>;
+  if (host.renderScene) return <>{host.renderScene(source, html)}</>;
   return html ? <div data-scene-fallback="read-only" dangerouslySetInnerHTML={{ __html: html }} /> : null;
 }
 

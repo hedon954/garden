@@ -3,6 +3,7 @@
 import { useUi, useUiLang } from "../UiLang";
 import { RuntimeLangProvider, UiErrorCard, UiFigure, type Diagnostic, type UiPayload } from "../../../ui/react";
 import { FullscreenFrame } from "./chrome";
+import { PlayScene } from "./PlayScene";
 
 /**
  * Lean Play/Sandbox reader island. Receives a pre-compiled payload from the
@@ -38,7 +39,7 @@ export function GardenPlayClient({
     <RuntimeLangProvider lang={lang}>
       <FullscreenFrame label={label}>
         <div className="g-play">
-          <UiFigure payload={payload} />
+          <UiFigure payload={payload} host={{ renderScene: (_source, html) => <PlayScene html={html ?? ""} /> }} />
         </div>
       </FullscreenFrame>
     </RuntimeLangProvider>
