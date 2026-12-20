@@ -3226,9 +3226,29 @@ html[data-theme="dark"] .ref-demo { --rd-s: #262624; --rd-p: #1f1e1d; --rd-i: #e
   .g-compare {
     grid-template-columns: 1fr !important;
   }
-  .g-compose-row {
-    flex-direction: column !important;
+  .g-rel {
+    padding: 16px 12px 10px;
   }
+  .g-choice {
+    padding: 12px;
+  }
+  .g-choice-opts {
+    grid-template-columns: 1fr;
+  }
+  .g-choice-opt {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "ic v" "ic x" "ic l";
+    justify-items: start;
+    text-align: left;
+    column-gap: 14px;
+    row-gap: 2px;
+    padding: 14px 16px;
+  }
+  .g-choice-ic { grid-area: ic; align-self: center; }
+  .g-choice-v { grid-area: v; font-size: 20px; }
+  .g-choice-x { grid-area: x; }
+  .g-choice-l { grid-area: l; }
 }
 
 /* Side-by-Side Live Editable Playground */

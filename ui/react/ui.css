@@ -154,6 +154,8 @@
   line-height: inherit;
   letter-spacing: normal;
   -webkit-font-smoothing: antialiased;
+  container-type: inline-size;
+  container-name: garden-ui;
 }
 
 /* Optional host chrome: frame none drops the outer card outline. */
@@ -417,6 +419,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
   gap: 6px;
   width: fit-content;
   min-height: 36px;
@@ -428,6 +431,7 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 1;
+  white-space: nowrap;
   transition: background-color 150ms ease, transform 100ms ease;
 }
 
@@ -805,7 +809,7 @@
 .garden-ui-table tr:last-child { border-bottom: 0; }
 
 .garden-ui-table tbody th { font-size: 14px; font-weight: 400; }
-.garden-ui-table [data-align="right"] { text-align: right; }
+.garden-ui-table [data-align="right"] { text-align: right; white-space: nowrap; }
 .garden-ui-table tr:last-child > * { border-bottom: 0; }
 .garden-ui-table td:not(.garden-ui-tone-plain) { color: var(--gui-tone-text); }
 .garden-ui-table tr[data-tone="row"] > th,
@@ -1133,6 +1137,30 @@
   .garden-catalog-grid { grid-template-columns: 1fr; }
 }
 
+@media (max-width: 600px) {
+  .garden-ui-stack[data-direction="row"][data-justify="between"] {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .garden-ui-stack[data-direction="row"][data-justify="between"] > .garden-ui-note,
+  .garden-ui-stack[data-direction="row"][data-justify="between"] > p {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+}
+
+@container garden-ui (max-width: 480px) {
+  .garden-ui-stack[data-direction="row"][data-justify="between"] {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .garden-ui-stack[data-direction="row"][data-justify="between"] > .garden-ui-note,
+  .garden-ui-stack[data-direction="row"][data-justify="between"] > p {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+}
+
 @media (max-width: 480px) {
   .garden-ui > figcaption { padding-top: 4px; }
 }
@@ -1253,7 +1281,7 @@
 .garden-ui .garden-ui-table-kv tbody th,
 .garden-ui .garden-ui-table-kv td { padding-top: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--gui-border-soft); }
 .garden-ui .garden-ui-table-kv td { font-weight: 600; text-align: right; }
-.garden-ui .garden-ui-table [data-align="right"] { text-align: right; }
+.garden-ui .garden-ui-table [data-align="right"] { text-align: right; white-space: nowrap; }
 .garden-ui .garden-ui-grid th,
 .garden-ui .garden-ui-grid td { padding: 0; border: 0; background: none; }
 .garden-ui .garden-ui-grid th { padding: 0 6px; color: var(--gui-muted); font-size: 12px; font-weight: 400; }

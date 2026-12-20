@@ -271,7 +271,7 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 2px;
+  gap: 6px;
 }
 
 .g-compose-steps[data-dir="row"] {
@@ -305,9 +305,12 @@
   background-clip: padding-box;
 }
 
+.g-compose details.g-compose-disclosure,
 .g-compose-disclosure {
   min-width: 0;
   max-width: 100%;
+  margin: 0;
+  padding: 0;
   border: 1px solid color-mix(in srgb, var(--rule-strong) 72%, var(--paper));
   border-radius: 8px;
   background: transparent;
@@ -984,6 +987,8 @@
 .g-compose-grid-item[data-span="2"] { grid-column: span 2; }
 .g-compose-grid-item[data-span="3"] { grid-column: span 3; }
 .g-compose-grid-item[data-span="4"] { grid-column: span 4; }
+.g-compose-grid-item[data-span="5"] { grid-column: span 5; }
+.g-compose-grid-item[data-span="6"] { grid-column: span 6; }
 
 .g-compose-icon {
   --gc-icon-size: 15px;
@@ -1253,6 +1258,13 @@
   gap: 4px;
   font: inherit;
 }
+.g-compose-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
 .g-compose-table {
   width: 100%;
   border-collapse: collapse;
@@ -1399,6 +1411,35 @@
     grid-template-columns: 1fr;
   }
 
+  /* Compact 4-card peer grids stay 2x2 on phone widths instead of turning into 4 tall bars. */
+  .g-compose-grid[data-cols="4"]:not(:has(> .g-compose-grid-item)):not(:has(.g-compose-content, .g-compose-table, .g-compose-list, .g-compose-lanes)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Key-value grids (span=1 label + span=2..5 value, text-only) keep a crisp 2-column alignment on narrow screens. */
+  .g-compose-grid:has(> .g-compose-grid-item[data-span="1"] + .g-compose-grid-item:is([data-span="2"], [data-span="3"], [data-span="4"], [data-span="5"])):not(:has(.g-compose-svg, .g-compose-card, .g-compose-grid, .g-compose-table, .g-compose-content)) {
+    grid-template-columns: minmax(4.5em, max-content) minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 10px;
+    align-items: baseline;
+  }
+
+  /* Stacked illustration + prose grids center the standalone SVG cleanly above its copy. */
+  .g-compose-grid:has(> .g-compose-grid-item > .g-compose-svg) {
+    row-gap: 8px;
+  }
+  .g-compose-grid-item > .g-compose-svg {
+    align-self: center;
+    margin-inline: auto;
+  }
+  .g-compose-grid-item > .g-compose-svg[data-inline="true"] > svg {
+    margin-inline: auto;
+  }
+
+  .g-compose-stack > .g-compose-divider {
+    margin: 4px 0;
+  }
+
   .g-compose-row[data-wrap="nowrap"] {
     flex-direction: row;
     flex-wrap: nowrap;
@@ -1420,9 +1461,7 @@
     min-width: 0;
   }
 
-  .g-compose-grid-item[data-span="2"],
-  .g-compose-grid-item[data-span="3"],
-  .g-compose-grid-item[data-span="4"] {
+  .g-compose-grid-item[data-span] {
     grid-column: auto;
   }
 
@@ -1440,6 +1479,10 @@
   .g-compose-row:not([data-wrap="nowrap"]) > .g-compose-icon {
     margin-top: 0;
   }
+  .g-compose-row:not([data-wrap="nowrap"]) > .g-compose-arrow,
+  .g-compose-steps[data-dir="row"] > .g-compose-arrow {
+    align-self: center;
+  }
 
   /* Columnized centered rows stretch labels to 100% width, so align-items
      can center arrows but not text. Center direct labels only; explicit
@@ -1450,8 +1493,18 @@
     text-align: center;
   }
 
-  .g-compose-arrow[data-dir="right"] {
+  .g-compose-row:not([data-wrap="nowrap"]) > .g-compose-arrow[data-dir="right"],
+  .g-compose-steps[data-dir="row"] > .g-compose-arrow[data-dir="right"] {
     transform: none;
+  }
+  .g-compose-row:not([data-wrap="nowrap"]) > .g-compose-arrow[data-dir="left"],
+  .g-compose-steps[data-dir="row"] > .g-compose-arrow[data-dir="left"] {
+    transform: rotate(180deg);
+  }
+
+  .g-compose-fan {
+    grid-template-columns: 1fr;
+    justify-items: center;
   }
 
   .g-compose-fan .g-compose-arrow ~ .g-compose-arrow {
@@ -1471,8 +1524,9 @@
     top: auto;
     width: auto;
     max-width: none;
-    margin: 0;
+    margin: 8px 0 0;
     white-space: normal;
+    text-align: center;
   }
 
   .g-compose-lane-label {
@@ -1481,7 +1535,14 @@
     max-width: none;
   }
 
-  .g-compose-lanes-head,
+  .g-compose-lanes-head {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
   .g-compose-lane-row {
     display: flex;
     flex-direction: column;
@@ -1498,16 +1559,37 @@
 
   .g-compose-lane-route {
     display: block;
-    margin-bottom: 2px;
+    margin: 2px 0 0;
     color: var(--muted);
-    font-size: 13px;
-    text-align: center;
+    font-size: 12px;
+    text-align: start;
   }
 
   .g-compose-lane-pill {
-    width: 100%;
-    margin: 0 0 8px;
+    width: auto;
+    margin: 0;
+    padding: 4px 12px;
+    font-size: 13px;
     box-sizing: border-box;
+  }
+
+  .g-compose-table th,
+  .g-compose-table [data-align="end"] {
+    white-space: nowrap;
+  }
+
+  .g-compose-table:has(tr > :nth-child(3)) th,
+  .g-compose-table:has(tr > :nth-child(3)) td {
+    min-width: 6.5em;
+  }
+
+  .g-compose-table:has(tr > :nth-child(3)) th:first-child,
+  .g-compose-table:has(tr > :nth-child(3)) td:first-child {
+    min-width: 5.5em;
+  }
+
+  .g-compose-table:has(tr > :nth-child(3)) [data-align="end"] {
+    min-width: 0;
   }
 
   .g-compose-pair {
@@ -1518,6 +1600,10 @@
 /* Same narrow layout when the diagram itself is narrow, even on a wide page
    (docs showcase, playground phone frame). Viewport @media above does not see those frames. */
 @container g-compose (max-width: 560px) {
+  .g-compose {
+    padding: 14px 12px 12px;
+  }
+
   .g-compose-row:not([data-wrap="nowrap"]),
   .g-compose-compare,
   .g-compose-steps[data-dir="row"],
@@ -1526,11 +1612,51 @@
     grid-template-columns: 1fr;
   }
 
+  .g-compose-grid[data-cols="4"]:not(:has(> .g-compose-grid-item)):not(:has(.g-compose-content, .g-compose-table, .g-compose-list, .g-compose-lanes)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .g-compose-grid:has(> .g-compose-grid-item[data-span="1"] + .g-compose-grid-item:is([data-span="2"], [data-span="3"], [data-span="4"], [data-span="5"])):not(:has(.g-compose-svg, .g-compose-card, .g-compose-grid, .g-compose-table, .g-compose-content)) {
+    grid-template-columns: minmax(4.5em, max-content) minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 10px;
+    align-items: baseline;
+  }
+
+  .g-compose-grid:has(> .g-compose-grid-item > .g-compose-svg) {
+    row-gap: 8px;
+  }
+  .g-compose-grid-item > .g-compose-svg {
+    align-self: center;
+    margin-inline: auto;
+  }
+  .g-compose-grid-item > .g-compose-svg[data-inline="true"] > svg {
+    margin-inline: auto;
+  }
+
+  .g-compose-stack > .g-compose-divider {
+    margin: 4px 0;
+  }
+
   .g-compose-row[data-wrap="nowrap"] {
     flex-direction: row;
     flex-wrap: nowrap;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     gap: 4px;
+  }
+  .g-compose-row[data-wrap="nowrap"] > .g-compose-card,
+  .g-compose-row[data-wrap="nowrap"] > .g-compose-card[data-size="sm"] {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 2.2rem;
+  }
+  .g-compose-row[data-wrap="nowrap"][data-justify="between"] > .g-compose-text,
+  .g-compose-row[data-wrap="nowrap"][data-justify="between"] > .g-compose-caption-inline,
+  .g-compose-row[data-wrap="nowrap"][data-justify="around"] > .g-compose-text,
+  .g-compose-row[data-wrap="nowrap"][data-justify="around"] > .g-compose-caption-inline {
+    flex: 0 0 auto;
+    min-width: 0;
   }
 
   .g-compose-row:not([data-wrap="nowrap"]) > .g-compose-card,
@@ -1544,11 +1670,35 @@
     width: 100%;
     min-width: 0;
   }
+  .g-compose-row:not([data-wrap="nowrap"]) > .g-compose-icon {
+    margin-top: 0;
+  }
+  .g-compose-row:not([data-wrap="nowrap"]) > .g-compose-arrow,
+  .g-compose-steps[data-dir="row"] > .g-compose-arrow {
+    align-self: center;
+  }
+  .g-compose-row:not([data-wrap="nowrap"])[data-align="center"] > .g-compose-h:not([data-align="start"]):not([data-align="end"]),
+  .g-compose-row:not([data-wrap="nowrap"])[data-align="center"] > .g-compose-text:not([data-align="start"]):not([data-align="end"]),
+  .g-compose-row:not([data-wrap="nowrap"])[data-align="center"] > .g-compose-caption-inline:not([data-align="start"]):not([data-align="end"]) {
+    text-align: center;
+  }
 
-  .g-compose-grid-item[data-span="2"],
-  .g-compose-grid-item[data-span="3"],
-  .g-compose-grid-item[data-span="4"] {
+  .g-compose-row:not([data-wrap="nowrap"]) > .g-compose-arrow[data-dir="right"],
+  .g-compose-steps[data-dir="row"] > .g-compose-arrow[data-dir="right"] {
+    transform: none;
+  }
+  .g-compose-row:not([data-wrap="nowrap"]) > .g-compose-arrow[data-dir="left"],
+  .g-compose-steps[data-dir="row"] > .g-compose-arrow[data-dir="left"] {
+    transform: rotate(180deg);
+  }
+
+  .g-compose-grid-item[data-span] {
     grid-column: auto;
+  }
+
+  .g-compose-fan {
+    grid-template-columns: 1fr;
+    justify-items: center;
   }
 
   .g-compose-join-svg,
@@ -1567,18 +1717,34 @@
     top: auto;
     width: auto;
     max-width: 100%;
+    margin: 8px 0 0;
     white-space: normal;
+    text-align: center;
   }
 
-  .g-compose-lanes-head,
+  .g-compose-lanes-head {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
   .g-compose-lane-row {
     display: flex;
     flex-direction: column;
   }
 
-  .g-compose-lane-msg,
+  .g-compose-lane-msg {
+    display: block;
+  }
+
   .g-compose-lane-route {
     display: block;
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: start;
   }
 
   .g-compose-lane-label {
@@ -1588,11 +1754,39 @@
   }
 
   .g-compose-lane-pill {
-    width: 100%;
+    width: auto;
+    margin: 0;
+    padding: 4px 12px;
+    font-size: 13px;
     box-sizing: border-box;
   }
 
+  .g-compose-table th,
+  .g-compose-table [data-align="end"] {
+    white-space: nowrap;
+  }
+
+  .g-compose-table:has(tr > :nth-child(3)) th,
+  .g-compose-table:has(tr > :nth-child(3)) td {
+    min-width: 6.5em;
+  }
+
+  .g-compose-table:has(tr > :nth-child(3)) th:first-child,
+  .g-compose-table:has(tr > :nth-child(3)) td:first-child {
+    min-width: 5.5em;
+  }
+
+  .g-compose-table:has(tr > :nth-child(3)) [data-align="end"] {
+    min-width: 0;
+  }
+
   .g-compose-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container g-compose (max-width: 280px) {
+  .g-compose-grid[data-cols="4"]:not(:has(> .g-compose-grid-item)) {
     grid-template-columns: 1fr;
   }
 }
@@ -1621,11 +1815,11 @@
 }
 
 /* Article content islands keep real block structure within the surrounding layout. */
-.g-compose-content { min-width: 0; max-width: 100%; font: inherit; overflow-wrap: break-word; }
+.g-compose-content { min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; font: inherit; overflow-wrap: break-word; }
 .g-compose .g-compose-content p { margin: 0 0 1em; font: inherit; }
 .g-compose-content > :first-child { margin-top: 0; }
 .g-compose-content > :last-child { margin-bottom: 0; }
-.g-compose-content pre, .g-compose-content table { max-width: 100%; overflow-x: auto; }
+.g-compose-content pre { max-width: 100%; overflow-x: auto; }
 .g-compose-content img { max-width: 100%; height: auto; }
 .g-compose-grid .g-compose-content figure.fig {
   margin: 0;

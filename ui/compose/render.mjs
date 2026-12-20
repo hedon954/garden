@@ -251,7 +251,7 @@ function renderNodeContent(node, ctx) {
     case "list-item":
       return renderChildren(node.children, ctx);
     case "table":
-      return `<table class="g-compose-table" data-variant="${esc(node.variant || "clean")}">${renderChildren(node.children, ctx)}</table>`;
+      return `<div class="g-compose-table-wrap"><table class="g-compose-table" data-variant="${esc(node.variant || "clean")}">${renderChildren(node.children, ctx)}</table></div>`;
     case "thead":
     case "tbody":
       return `<${node.type}>${renderChildren(node.children, ctx)}</${node.type}>`;
