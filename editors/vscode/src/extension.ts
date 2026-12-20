@@ -67,23 +67,33 @@ const IMAGE_MIME: Record<string, string> = {
   svg: "image/svg+xml",
 };
 
-/** Hover pictures cannot load files, so local <img> sources become data URIs. */
-function embedLocalImages(html: string, markdownPath: string | null) {
-  if (!markdownPath) return html;
-  return html.replace(/src="([^"]+)"/gu, (whole, src: string) => {
-    if (/^(https?:|data:|file:)/iu.test(src)) return whole;
-    const resolved = resolveSidecarPath(markdownPath, src, assetsDirOf(markdownPath));
-    if (!("path" in resolved) || !resolved.path) return whole;
-    try {
-      const bytes = fs.readFileSync(resolved.path);
-      if (bytes.length > 400_000) return whole;
-      const mime = IMAGE_MIME[path.extname(resolved.path).slice(1).toLowerCase()];
-      if (!mime) return whole;
-      return `src="data:${mime};base64,${bytes.toString("base64")}"`;
-    } catch {
-      return whole;
-    }
-  });
+/** The side panel cannot load workspace files, so local pictures become data URIs. */
+function localAssetDataUri(markdownPath: string, src: string) {
+  if (/^(https?:|data:|file:)/iu.test(src)) return undefined;
+  const resolved = resolveSidecarPath(markdownPath, src, assetsDirOf(markdownPath));
+  if (!("path" in resolved) || !resolved.path) return undefined;
+  try {
+    const bytes = fs.readFileSync(resolved.path);
+    if (bytes.length > 400_000) return undefined;
+    const mime = IMAGE_MIME[path.extname(resolved.path).slice(1).toLowerCase()];
+    if (!mime) return undefined;
+    return `data:${mime};base64,${bytes.toString("base64")}`;
+  } catch {
+    return undefined;
+  }
+}
+
+function collectLocalAssets(markdownPath: string | null, body: string) {
+  const assets: Record<string, string> = {};
+  if (!markdownPath) return assets;
+  const candidates = new Set<string>();
+  for (const match of body.matchAll(/src="([^"]+)"/gu)) candidates.add(match[1]);
+  for (const match of body.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/gu)) candidates.add(match[1]);
+  for (const src of candidates) {
+    const uri = localAssetDataUri(markdownPath, src);
+    if (uri) assets[src] = uri;
+  }
+  return assets;
 }
 
 /** English sites (`locale: en_US`) use the English garden-compose skill trigger. */
@@ -249,17 +259,6 @@ function previewTheme(): "light" | "dark" {
   return kind === vscode.ColorThemeKind.Dark || kind === vscode.ColorThemeKind.HighContrast ? "dark" : "light";
 }
 
-function escapePreview(value: string) {
-  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-}
-
-function ideaHtml(message: string, body: string) {
-  const text = body.trim();
-  const title = message.trim() || "想法";
-  const code = text ? `<pre class="g-compose-code"><code>${escapePreview(text)}</code></pre>` : "";
-  return `<figure class="g-compose"><div class="g-compose-body"><p class="g-compose-title">${escapePreview(title)}</p>${code}</div></figure>`;
-}
-
 function fenceParts(raw: string) {
   const lines = raw.split(/\r?\n/u);
   const closer = lines.length > 1 && /^ {0,3}(`{3,}|~{3,})\s*$/u.test(lines[lines.length - 1] ?? "");
@@ -279,15 +278,28 @@ function asUri(value: unknown) {
   return undefined;
 }
 
-type PreviewPage = { key: string; html: string; theme: "light" | "dark" };
+type PreviewPage = {
+  key: string;
+  theme: "light" | "dark";
+  source: string;
+  files: string;
+  assets: string;
+  fenceLine: number;
+  uri: string;
+  line: number;
+};
 
 /**
- * One side panel for the block under the pointer. The picture is the real
- * Compose CSS, and an unchanged fence does not get written into the panel again.
+ * One side panel for the block under the pointer. Interactive Compose, Play
+ * and sandbox use the same GardenUI runtime as Markdown preview. An unchanged
+ * fence does not get written into the panel again.
  */
 class LivePreview implements vscode.HoverProvider {
   private panel: vscode.WebviewPanel | undefined;
   private shownKey = "";
+  private shownUri = "";
+  private shownLine = 0;
+  private refreshTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly pages = new Map<string, PreviewPage>();
 
   constructor(private readonly extensionUri: vscode.Uri) {}
@@ -316,12 +328,30 @@ class LivePreview implements vscode.HoverProvider {
     this.reveal(page);
   }
 
+  refreshDocument(document: vscode.TextDocument) {
+    if (!this.panel?.visible || document.uri.toString() !== this.shownUri) return;
+    clearTimeout(this.refreshTimer);
+    this.refreshTimer = setTimeout(() => {
+      const page = this.page(document, this.shownLine);
+      if (page) this.reveal(page);
+    }, 180);
+  }
+
+  refreshTheme() {
+    if (!this.panel?.visible || !this.shownUri) return;
+    const document = vscode.workspace.textDocuments.find((item) => item.uri.toString() === this.shownUri);
+    if (!document) return;
+    const page = this.page(document, this.shownLine);
+    if (page) this.reveal(page);
+  }
+
   dispose() {
+    clearTimeout(this.refreshTimer);
     this.panel?.dispose();
   }
 
   private page(document: vscode.TextDocument, line: number) {
-    const block = findBlocks(document.getText()).find((item) => item.startLine - 1 === line && item.closed);
+    const block = findBlocks(document.getText()).find((item) => item.closed && line >= item.startLine - 1 && line <= item.endLine - 1);
     if (!block) return undefined;
     const markdownPath = markdownPathOf(document.uri);
     const { info, body } = fenceParts(block.raw);
@@ -332,21 +362,25 @@ class LivePreview implements vscode.HoverProvider {
         if (typeof text === "string") files[src] = text;
       }
     }
+    const assets = collectLocalAssets(markdownPath, body);
     const theme = previewTheme();
-    const key = createHash("sha256").update(JSON.stringify({ info, body, files, theme })).digest("hex");
+    const key = createHash("sha256").update(JSON.stringify({ info, body, files, assets, theme })).digest("hex");
     const id = `${document.uri.toString()}:${block.startLine}`;
     const hit = this.pages.get(id);
-    if (hit?.key === key) return hit;
-    let html = "";
-    let message = "";
-    try {
-      const preview = previewCompose(body, { info, readData: (src: string) => files[src], skipData: !markdownPath });
-      html = embedLocalImages(preview.html || "", markdownPath);
-      message = preview.diagnostics.map((item: { message: string }) => item.message).join("\n");
-    } catch (error) {
-      message = error instanceof Error ? error.message : "预览失败";
+    if (hit?.key === key) {
+      hit.line = block.startLine - 1;
+      return hit;
     }
-    const page = { key, theme, html: html.trim() ? html : ideaHtml(message, body) };
+    const page: PreviewPage = {
+      key,
+      theme,
+      source: toBase64(body),
+      files: toBase64(JSON.stringify(files)),
+      assets: toBase64(JSON.stringify(assets)),
+      fenceLine: block.startLine,
+      uri: document.uri.toString(),
+      line: block.startLine - 1,
+    };
     this.pages.set(id, page);
     if (this.pages.size > PREVIEW_CACHE_LIMIT) {
       const oldest = this.pages.keys().next().value;
@@ -359,32 +393,43 @@ class LivePreview implements vscode.HoverProvider {
     const column = vscode.ViewColumn.Beside;
     if (!this.panel) {
       this.panel = vscode.window.createWebviewPanel("garden.preview", "Garden 预览", { viewColumn: column, preserveFocus: true }, {
-        enableScripts: false,
+        enableScripts: true,
         localResourceRoots: [vscode.Uri.joinPath(this.extensionUri, "dist")],
       });
       this.panel.onDidDispose(() => {
         this.panel = undefined;
         this.shownKey = "";
+        this.shownUri = "";
+        this.shownLine = 0;
       });
     } else if (!this.panel.visible) {
       this.panel.reveal(column, true);
     }
+    this.shownUri = page.uri;
+    this.shownLine = page.line;
     if (this.shownKey === page.key) return;
     this.shownKey = page.key;
     const webview = this.panel.webview;
-    const css = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, "dist", "garden-ui.css"));
+    const dist = vscode.Uri.joinPath(this.extensionUri, "dist");
+    const css = webview.asWebviewUri(vscode.Uri.joinPath(dist, "garden-ui.css"));
+    const runtime = webview.asWebviewUri(vscode.Uri.joinPath(dist, "garden-ui.iife.js"));
+    const boot = webview.asWebviewUri(vscode.Uri.joinPath(dist, "live-preview.js"));
     const bg = page.theme === "dark" ? "#1b1a18" : "#faf9f5";
     const fg = page.theme === "dark" ? "#f3f1ea" : "#1b1a18";
+    // Sandbox srcdoc inherits this policy, so script-src cannot be nonce-only:
+    // a nonce makes the browser ignore 'unsafe-inline' and the canvas stays inert.
     webview.html = `<!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="${page.theme}">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webview.cspSource} data: https:; style-src ${webview.cspSource} 'unsafe-inline';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webview.cspSource} data: https:; style-src ${webview.cspSource} 'unsafe-inline'; script-src ${webview.cspSource} 'unsafe-inline'; frame-src 'self' data: blob:;">
 <link rel="stylesheet" href="${css}">
 <style>body { margin: 0; padding: 16px 20px 32px; background: ${bg}; color: ${fg}; } .garden-ui-preview { background: transparent; }</style>
 </head>
 <body>
-<div class="garden-ui-preview" data-theme="${page.theme}">${page.html || "<p>没有可预览的内容</p>"}</div>
+<div id="garden-live-preview" data-theme="${page.theme}" data-garden-source="${page.source}" data-garden-files="${page.files}" data-garden-assets="${page.assets}" data-garden-fence-line="${page.fenceLine}"></div>
+<script src="${runtime}"></script>
+<script src="${boot}"></script>
 </body>
 </html>`;
   }
@@ -544,7 +589,11 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.languages.registerHoverProvider(selector, preview),
     gardenCompletions(),
     vscode.workspace.onDidOpenTextDocument((document) => index.schedule(document, 0)),
-    vscode.workspace.onDidChangeTextDocument((event) => index.schedule(event.document)),
+    vscode.workspace.onDidChangeTextDocument((event) => {
+      index.schedule(event.document);
+      preview.refreshDocument(event.document);
+    }),
+    vscode.window.onDidChangeActiveColorTheme(() => preview.refreshTheme()),
     vscode.workspace.onDidSaveTextDocument((document) => index.schedule(document, 0)),
     vscode.workspace.onDidCloseTextDocument((document) => {
       index.forget(document);

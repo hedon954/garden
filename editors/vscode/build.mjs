@@ -39,7 +39,7 @@ await build({
 });
 
 for (const file of ["garden-ui.iife.js", "garden-ui.css"]) fs.copyFileSync(path.join(preview, file), path.join(out, file));
-for (const file of ["preview.js", "preview.css"]) fs.copyFileSync(path.join(here, "media", file), path.join(out, file));
+for (const file of ["preview.js", "preview.css", "live-preview.js"]) fs.copyFileSync(path.join(here, "media", file), path.join(out, file));
 for (const file of ["LICENSE"]) {
   const source = path.join(root, file);
   if (fs.existsSync(source)) fs.copyFileSync(source, path.join(here, file));
