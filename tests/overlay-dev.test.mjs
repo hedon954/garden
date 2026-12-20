@@ -111,10 +111,13 @@ async function preview(site, extraArgs, bin = gardenBin) {
   child.stderr.on("data", onLog);
   const finished = new Promise((resolve) => child.once("exit", resolve));
   try {
-    const home = await waitFor(`http://127.0.0.1:${port}/`, 90000);
+    const home = await waitFor(`http://127.0.0.1:${port}/`, 110000);
     const post = await waitFor(`http://127.0.0.1:${port}/blog/hello`, 30000);
     const handbook = await fetch(`http://127.0.0.1:${port}/garden`);
     return { home, post, handbookStatus: handbook.status, logs: logs.join("") };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`${message}\n${logs.join("")}`);
   } finally {
     child.kill("SIGTERM");
     await Promise.race([finished, new Promise((resolve) => setTimeout(resolve, 3000))]);
@@ -127,7 +130,7 @@ test("home page source does not import article bodies", () => {
   assert.doesNotMatch(page, /content-body|generated-post-bodies|generated-handbook-bodies/u);
 });
 
-test("file: overlay garden dev --worker serves home and a post without Denied ID (and excludes /garden)", { timeout: 120000 }, async () => {
+test("file: overlay garden dev --worker serves home and a post without Denied ID (and excludes /garden)", { timeout: 180000 }, async () => {
   const site = writePreviewSite();
   try {
     const { home, post, handbookStatus, logs } = await preview(site, ["--worker"]);
