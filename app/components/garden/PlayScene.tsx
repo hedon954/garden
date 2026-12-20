@@ -1,7 +1,9 @@
 "use client";
 
-import { createElement, useLayoutEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { createElement, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { GardenChoice, GardenList, GardenRelations } from "./patterns";
+
+const subscribe = () => () => {};
 
 const ATTR: Record<string, string> = {
   class: "className",
@@ -73,14 +75,10 @@ function renderDom(node: Node, key: string): ReactNode {
 
 /** Reader Play scenes arrive as server HTML. Hydrate the nested feature blocks without the Compose parser. */
 export function PlayScene({ html }: { html: string }) {
-  const [tree, setTree] = useState<ReactNode>(null);
-  useLayoutEffect(() => {
-    if (!html || typeof DOMParser === "undefined") return;
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    setTree([...doc.body.childNodes].map((node, index) => renderDom(node, String(index))));
-  }, [html]);
-  if (!tree) {
+  const client = useSyncExternalStore(subscribe, () => true, () => false);
+  if (!client || !html || typeof DOMParser === "undefined") {
     return <div className="g-compose-host" data-scene-fallback="read-only" dangerouslySetInnerHTML={{ __html: html }} />;
   }
-  return <div className="g-compose-host">{tree}</div>;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  return <div className="g-compose-host">{[...doc.body.childNodes].map((node, index) => renderDom(node, String(index)))}</div>;
 }
