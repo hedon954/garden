@@ -628,9 +628,6 @@ html[data-theme="dark"] .prose {
 }
 
 .markdown-body .markdown-alert .markdown-alert-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin: 0 0 6px;
   font-size: 14px;
   font-weight: 600;
@@ -639,9 +636,11 @@ html[data-theme="dark"] .prose {
 }
 
 .markdown-body .markdown-alert .markdown-alert-title svg {
+  display: inline-block;
   width: 16px;
   height: 16px;
-  flex: none;
+  margin-right: 8px;
+  vertical-align: -0.2em;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
