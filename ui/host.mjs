@@ -163,8 +163,7 @@ body{font:13.5px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sa
 .sw{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:13px;color:var(--ink,#1b1a18);background:none;border:0;padding:0;font-family:inherit}
 .sw-track{width:36px;height:21px;border-radius:999px;background:color-mix(in srgb,var(--ink,#1b1a18) 34%,transparent);position:relative;transition:background .16s;flex:0 0 auto}
 .sw-track::after{content:"";position:absolute;top:2.5px;left:2.5px;width:16px;height:16px;border-radius:999px;background:var(--paper,#fff);transition:transform .16s}
-.sw[aria-checked="true"] .sw-track{background:var(--teal)}
-.sw[aria-checked="true"].blue .sw-track{background:#2563eb}
+.sw[aria-checked="true"] .sw-track{background:var(--ink,#1b1a18)}
 .sw[aria-checked="true"] .sw-track::after{transform:translateX(15px)}
 .list-box{border:1px solid var(--bd);border-radius:11px;overflow:hidden;background:transparent}
 .list-row{display:flex;align-items:center;gap:10px;padding:10px 13px;transition:background .15s,border-color .15s}

@@ -18,7 +18,7 @@ frame: none
 ---
 <sandbox title="First Item Reference" preset="editorial">
   <template>
-<div class="panel" style="padding:14px"><div class="top-bar"><button class="sw blue" id="sw" role="switch" aria-checked="true"><span class="sw-track"></span><span>显示用户心里的选择</span></button></div>
+<div class="panel" style="padding:14px"><div class="top-bar"><button class="sw" id="sw" role="switch" aria-checked="true"><span class="sw-track"></span><span>显示用户心里的选择</span></button></div>
 <div class="grid2">
   <div class="card" id="ca">
     <div class="head"><div class="head-l"><span class="tag teal">场景 A</span><span class="title">想看最近一轮的第 1 件</span></div></div>
