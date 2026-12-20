@@ -1142,7 +1142,6 @@ html[data-theme="dark"] .markdown-body > p > img:not([class]) {
   min-width: 3px;
 }
 
-.g-mermaid svg,
 .dx-svg {
   display: block;
   width: 100%;
@@ -1161,10 +1160,11 @@ html[data-theme="dark"] .markdown-body > p > img:not([class]) {
 }
 
 .g-mermaid svg {
-  max-width: 100% !important;
+  display: inline-block;
+  width: 100%;
+  max-width: 100%;
   max-height: none;
   height: auto;
-  display: inline-block;
 }
 
 .g-mermaid.ok > pre {
