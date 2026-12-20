@@ -16,10 +16,8 @@ import {
   JUSTIFIES,
   RADII,
   SIZES,
-  SPACING,
   TONES,
   WRAPS,
-  enumOr,
   spacingAttr,
 } from "./tokens.mjs";
 
@@ -453,7 +451,7 @@ function elementNode(tag, children) {
         type: "steps",
         direction: attrs.dir === "row" ? "row" : "col",
         arrow: true,
-        items: steps.map(({ note, ...item }) => item),
+        items: steps.map((step) => { const item = { ...step }; delete item.note; return item; }),
         notes: steps.filter((step) => step.note && step.id).map((step) => ({ for: step.id, text: step.note, title: "" })),
       };
     }

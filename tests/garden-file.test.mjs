@@ -508,7 +508,6 @@ test("Compose native files retain real build asset copies and previews", async (
   try {
     await writeFile(path.join(site,"content/posts/notes/kit.md"), post('```garden compose\n<stack><file src="./kit/data.csv" title="Data"/><files title="Sources"><file src="./kit/guide.md" note="Read"/><file src="./kit/demo.html"/></files></stack>\n```'));
     await buildContent(site);
-    const generated = await readFile(path.join(site,".garden/generated-content.ts"),"utf8");
     const content = postBodyFromSite(site, "kit");
     const {parseCompose,renderCompose}=await import("../ui/compose/index.mjs");
     const body=content.split("```garden compose\n")[1].split("```")[0];

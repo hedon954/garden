@@ -4,7 +4,6 @@ import fs from "node:fs";
 import {fileURLToPath} from "node:url";
 import path from "node:path";
 import {
-  DIAGRAM_RECIPES,
   OTHER_RECIPE_NAME,
   INTERNAL_LAYOUT_TERMS_NOT_FOR_AUTHORS,
   COMPOSE_FENCE_NAME,

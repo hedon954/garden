@@ -8,7 +8,6 @@ import {
   SuggestModal,
   type App,
   type Editor,
-  type 
 } from "obsidian";
 import { resolveSidecarPath } from "../../../ui/core/fence.mjs";
 import { assetsDirFromText, DEFAULT_ASSETS_DIR } from "../../../ui/garden/asset-dir.mjs";

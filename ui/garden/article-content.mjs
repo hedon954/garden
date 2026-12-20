@@ -67,7 +67,10 @@ function validateTree(tree) {
   visit(tree);
 }
 const markdown = unified().use(remarkParse);
-for (const plugin of markdownSyntaxPlugins) Array.isArray(plugin) ? markdown.use(...plugin) : markdown.use(plugin);
+for (const plugin of markdownSyntaxPlugins) {
+  if (Array.isArray(plugin)) markdown.use(...plugin);
+  else markdown.use(plugin);
+}
 markdown.freeze();
 /** Reuse the article syntax extensions alongside the Play MDX expression extensions. */
 export function articleParseExtensions() {

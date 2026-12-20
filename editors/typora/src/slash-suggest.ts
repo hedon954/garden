@@ -73,7 +73,7 @@ export class GardenSlashSuggest extends core.EditorSuggest {
     return `${this.lead}${pickerSelectionResult(item).insertText}\n`;
   }
 
-  lengthOfTextBeforeToBeReplaced(_query?: string) {
+  lengthOfTextBeforeToBeReplaced() {
     return this.replaceLength;
   }
 

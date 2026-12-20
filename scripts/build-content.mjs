@@ -16,7 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import matter from "gray-matter";
 import { marked } from "marked";
-import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
+import { parse as parseYaml } from "yaml";
 import { canonicalSiteDate } from "./site-date.mjs";
 import { contentForFeed, contentToSearchText, transformUiContent } from "../ui/core/transform.mjs";
 import { countDemoWords } from "../ui/garden/word-count.mjs";
@@ -81,7 +81,11 @@ const output = path.join(gardenDir, "generated-content.ts");
 const postBodiesOutput = path.join(gardenDir, "generated-post-bodies.ts");
 const handbookBodiesOutput = path.join(gardenDir, "generated-handbook-bodies.ts");
 const siteConfigOutput = path.join(gardenDir, "site-config.ts");
-const omitContent = ({ content, ...rest }) => rest;
+const omitContent = (entry) => {
+  const rest = { ...entry };
+  delete rest.content;
+  return rest;
+};
 const includeDrafts = process.env.CONTENT_INCLUDE_DRAFTS === "1";
 const gardenMode = process.env.GARDEN_MODE === "docs" ? "docs" : "blog";
 // Local preview shows broken ui blocks as error cards; public builds fail on them.

@@ -65,12 +65,12 @@ export function compileFeature(name,attrs,children,fail) {
    const ids=entities.map((e,i)=>String(e.id??e.title??i+1));if(new Set(ids).size!==ids.length)fail('<relations> entity id/title 必须唯一。');
    const index=value=>{const exact=ids.indexOf(String(value));return exact>=0?exact:relationIndex(value,entities.map(e=>String(e.title??'')));};
    const mapped=links.map(edge=>{const from=index(edge.from),to=index(edge.to);if(from<0||to<0||from===to)fail('<edge> from/to 必须引用不同的现有 entity id、标题或1起序号。');if(edge.style&&!['solid','dashed'].includes(edge.style))fail('<edge> style 只能是 solid/dashed。');if(edge.direction&&!['one','both'].includes(edge.direction))fail('<edge> direction 只能是 one/both。');return {...edge,from:from+1,to:to+1};});
-   legacy='relations';props={...attrs,items:entities.map(({id,...e})=>e),links:mapped};if(attrs.center){const center=index(attrs.center);if(center<0)fail('<relations> center 必须引用现有 entity。');props.center=center+1;}break;
+   legacy='relations';props={...attrs,items:entities.map(entity=>{const item={...entity};delete item.id;return item;}),links:mapped};if(attrs.center){const center=index(attrs.center);if(center<0)fail('<relations> center 必须引用现有 entity。');props.center=center+1;}break;
   }
   case 'choices':{
    expect('choice-option');const options=records('choice-option');const none=options.filter(o=>o.none===true||o.none==='true');if(none.length>1)fail('<choices> 至多一个 none 选项。');
    const items=options.filter(o=>!none.includes(o));if(items.length<1)fail('<choices> 至少需要一个普通选项。');
-   legacy='choice';props={...attrs,items:items.map(({none,...o})=>o),...(none.length?{none:((({none,...o})=>o)(none[0]))}:{})};break;
+   legacy='choice';props={...attrs,items:items.map(option=>{const item={...option};delete item.none;return item;}),...(none.length?{none:(()=>{const item={...none[0]};delete item.none;return item;})()}:{})};break;
   }
   case 'file':{
    legacy='file';props={...attrs};if(attrs.resolved){try{props={resolved:JSON.parse(decodeURIComponent(attrs.resolved))};}catch{fail('<file> 内部 resolved 无效；作者只应填写 src。');}}

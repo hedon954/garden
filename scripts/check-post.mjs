@@ -137,7 +137,7 @@ const checkReferences = (data, sourcePath, errors) => {
   });
 };
 
-const scanBody = (errors, content, markdownPath, sourcePath, { warnings = [], draft = false } = {}) => {
+const scanBody = (errors, content, markdownPath, sourcePath, { warnings = [] } = {}) => {
   let fence = null;
   let previousDepth = 2;
   const lines = content.split(/\r?\n/u);
@@ -277,7 +277,7 @@ const checkFile = (filePath) => {
   }
   checkReferences(data, sourcePath, errors);
   const draft = data.draft === true || (typeof data.publishAt === "string" && Date.parse(canonicalSiteDate(data.publishAt) ?? "") > Date.now());
-  scanBody(errors, parsed.content, absolute, sourcePath, { warnings, draft });
+  scanBody(errors, parsed.content, absolute, sourcePath, { warnings });
   const raw = fs.readFileSync(absolute, "utf8");
   const titleLine = Math.max(1, raw.split(/\r?\n/u).findIndex((line) => /^title:/u.test(line)) + 1);
   for (const item of checkGardenMarkdown(raw, {

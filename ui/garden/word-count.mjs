@@ -114,7 +114,6 @@ function renderBlocks(markdown) {
     }
     const marker = opened[1];
     const info = opened[2].trim();
-    const lang = info.split(/\s+/u)[0]?.toLowerCase() ?? "";
     const body = [];
     index += 1;
     while (index < lines.length && !new RegExp(`^${marker[0]}{${marker.length},}\\s*$`, "u").test(lines[index])) {

@@ -6,10 +6,10 @@ import { Decoration, EditorView, keymap, lineNumbers, type DecorationSet } from 
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { parseGardenBlock } from "../../ui/garden/parse.mjs";
 import { GardenBlock } from "./garden/GardenBlock";
-import { parsePlayCompose, looksLikePlayCompose } from "../../ui/compose/dil.mjs";
+import { parsePlayCompose } from "../../ui/compose/dil.mjs";
 import { gardenInfoId } from "../../ui/core/garden-fence.mjs";
 import { compileUiBlock } from "../../ui/core/compile.mjs";
-import { fenceHash, findBlocks, idOf, intentHash, intentOf, normalizeNewlines } from "../../ui/core/fence.mjs";
+import { fenceHash, findBlocks, idOf, intentHash, intentOf } from "../../ui/core/fence.mjs";
 import { renderStatic } from "../../ui/core/static.mjs";
 import { collectDataSources } from "../../ui/core/transform.mjs";
 import { type Diagnostic, type UiPayload } from "../../ui/react";

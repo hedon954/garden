@@ -5,7 +5,7 @@ import { CATALOG, offeredGardenNames } from "../ui/garden/catalog.mjs";
 import { checkGardenMarkdown } from "../ui/garden/check.mjs";
 import { splitCompareLine } from "../ui/garden/compare-line.mjs";
 import { diffToNewCode, figureBreakout, figureImageWidth, imageDisplayWidth, protectMathIdentifiers, tableBreakout, tocShift } from "../ui/garden/enhance.mjs";
-import { parseGardenBlock, scanFences } from "../ui/garden/parse.mjs";
+import { parseGardenBlock } from "../ui/garden/parse.mjs";
 import { gardenBlocksMarkdown, guidanceFence, pickerItems, slashQuery, suggestHtml, textReplacementPlist, vscodeSnippets } from "../ui/garden/snippets.mjs";
 import { splitTitle, titleLineScale, titleWidthUnits } from "../ui/garden/title.mjs";
 

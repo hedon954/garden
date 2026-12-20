@@ -17,7 +17,7 @@ import { createPortal } from "react-dom";
 import { TOC_PANEL_ID, TOC_CONTROL_ID, TOC_CLOSED_ID } from "../lib/reading-navigation";
 import { CaretUp, CaretDown, X } from "@phosphor-icons/react";
 import { ui, type UiLang } from "../lib/i18n";
-import { readingMinutes, readingProgress } from "../../ui/garden/reading-progress.mjs";
+import { readingProgress } from "../../ui/garden/reading-progress.mjs";
 
 type TocProps = { headings: TocHeading[]; label?: string; lang?: UiLang; wordCount?: number };
 
@@ -145,7 +145,6 @@ function ContentsSession({
   label ??= t.toc;
   const [activeId, setActiveId] = useState<string>();
   const [percent, setPercent] = useState(0);
-  const minutes = wordCount == null ? 0 : readingMinutes(wordCount);
   const [expansion, setExpansion] = useState<TocExpansion>({ mode: "follow" });
   const [mobileOpen, setMobileOpen] = useState(false);
   const panelId = TOC_PANEL_ID;

@@ -544,7 +544,7 @@ export function filterPickerItems(query, items = DIAGRAM_RECIPES) {
   });
 }
 
-export function pickerSelectionResult(item, _typedText = "") {
+export function pickerSelectionResult(item) {
   return {
     insertText: item.body,
     prompt: item.prompt,

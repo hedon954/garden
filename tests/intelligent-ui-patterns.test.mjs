@@ -9,7 +9,7 @@ import { FEATURE_FIELDS } from "../ui/compose/features.mjs";
 import { CATALOG, GARDEN_NAMES } from "../ui/garden/catalog.mjs";
 import { checkGardenMarkdown } from "../ui/garden/check.mjs";
 import { cardUrls, stripCardMarkers } from "../ui/garden/markdown-links.mjs";
-import { parseGardenBlock, scanFences } from "../ui/garden/parse.mjs";
+import { parseGardenBlock } from "../ui/garden/parse.mjs";
 import { circled, crossing, labelFits, legendLine, placeLabels, RELATION_COMPACT_WIDTH, RELATION_LABEL_FONT_MIN, RELATION_NODE_FONT_MIN, relationEdges, relationHeights, relationLayout, relationLines } from "../ui/garden/relations.mjs";
 
 const scene = body => {

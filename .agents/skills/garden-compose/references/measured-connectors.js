@@ -103,3 +103,4 @@ function mountMeasuredConnectors(root, edges) {
     svg.remove();
   };
 }
+globalThis.mountMeasuredConnectors = mountMeasuredConnectors;
