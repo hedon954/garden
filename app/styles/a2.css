@@ -1721,8 +1721,8 @@ html[data-theme="dark"] .g-quiz-out.no { color: #f29aab; }
 .ux-fs > .ux-fsbar + .g-play { padding: 0; border: 0; }
 .g-play > .garden-ui { margin: 0; }
 /* Play values sit on the right of the first row; keep that corner clear for the button. */
-.ux-fs .garden-ui[data-frame="card"]:not(:has(iframe)) > .garden-ui-body {
-  padding-right: 52px;
+.ux-fs .garden-ui[data-frame="card"]:not(:has(iframe)) > .garden-ui-body > :first-child {
+  padding-inline-end: 36px;
 }
 .g-play-f { margin: 0 0 10px; font-size: 14px; color: var(--soft); }
 .g-range { display: grid; grid-template-columns: 110px minmax(0, 1fr) 64px; gap: 12px; align-items: center; font-size: 14px; color: var(--muted); margin: 6px 0; }
