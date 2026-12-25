@@ -23,8 +23,22 @@ test("client JS never carries post bodies", () => {
     const source = fs.readFileSync(file, "utf8");
     for (const sentence of bodies) assert.ok(!source.includes(sentence), `${path.basename(file)} contains post text: ${sentence}`);
   }
-  const biggest = Math.max(...scripts.map((file) => fs.statSync(file).size));
-  assert.ok(biggest < 1_000_000, `largest client chunk is ${biggest} bytes`);
+  // Initial navigation chunks stay under 1MB. Mermaid 13's ELK layout engine is a
+  // single lazy file (~1.5MB minified) that is never part of the first load.
+  const manifestFile = new URL("dist/client/.vite/manifest.json", root);
+  assert.ok(fs.existsSync(manifestFile), "run the build first");
+  const manifest = JSON.parse(fs.readFileSync(manifestFile, "utf8"));
+  const lazyChunks = new Set(
+    Object.values(manifest)
+      .filter((entry) => entry && entry.isDynamicEntry && typeof entry.file === "string")
+      .map((entry) => path.basename(entry.file)),
+  );
+  for (const file of scripts) {
+    const size = fs.statSync(file).size;
+    const lazy = lazyChunks.has(path.basename(file));
+    const limit = lazy ? 2_000_000 : 1_000_000;
+    assert.ok(size < limit, `${path.basename(file)} is ${size} bytes`);
+  }
 });
 
 test("client components do not import the content module", () => {

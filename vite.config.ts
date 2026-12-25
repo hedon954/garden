@@ -244,10 +244,10 @@ export default defineConfig(async () => {
       ],
     },
     build: {
-      // Mermaid remains a route-level dynamic import. Its intentionally lazy
-      // diagram engine is larger than the default warning threshold, but it is
-      // never part of the site's initial navigation bundle.
-      chunkSizeWarningLimit: 700,
+      // Mermaid remains a route-level dynamic import. The ELK layout engine is a
+      // single lazy file (~1.5MB minified) and is never part of the site's
+      // initial navigation bundle.
+      chunkSizeWarningLimit: 1600,
     },
     server: {
       host: true,
