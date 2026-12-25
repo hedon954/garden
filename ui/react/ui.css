@@ -970,7 +970,7 @@
 .garden-ui-code-number { display: inline-block; width: 3em; padding-right: 1em; color: var(--gui-subtle); text-align: right; user-select: none; }
 
 .garden-ui-diagram-canvas { overflow-x: auto; padding: 12px; border-radius: 12px; background: var(--gui-code-bg); }
-.garden-ui-diagram-canvas svg { max-width: 100%; height: auto; }
+.garden-ui-diagram-canvas svg { width: auto; max-width: 100%; height: auto; }
 .garden-ui .garden-ui-diagram-canvas foreignObject,
 .garden-ui .garden-ui-diagram-canvas foreignObject div,
 .garden-ui .garden-ui-diagram-canvas .nodeLabel,

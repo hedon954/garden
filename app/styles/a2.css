@@ -1161,7 +1161,7 @@ html[data-theme="dark"] .markdown-body > p > img:not([class]) {
 
 .g-mermaid svg {
   display: inline-block;
-  width: 100%;
+  width: auto;
   max-width: 100%;
   max-height: none;
   height: auto;

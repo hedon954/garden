@@ -1,49 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-
-let mermaidRenderQueue: Promise<unknown> = Promise.resolve();
-
-function token(name: string) {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-}
-
-function renderMermaid(source: string, id: string) {
-  const task = mermaidRenderQueue.then(async () => {
-    const mermaid = (await import("mermaid")).default;
-    const dark = document.documentElement.getAttribute("data-theme") === "dark";
-    const prepared = source
-      .replace(/^\s*classDef .*$/gm, "")
-      .replace(/^\s*style .*$/gm, "");
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: "strict",
-      suppressErrorRendering: true,
-      theme: "base",
-      fontFamily: token("--sans") || "-apple-system, PingFang SC, sans-serif",
-      flowchart: { useMaxWidth: true, htmlLabels: false },
-      themeVariables: {
-        darkMode: dark,
-        background: token("--paper"),
-        primaryColor: token("--paper"),
-        primaryBorderColor: token("--ink"),
-        primaryTextColor: token("--ink"),
-        textColor: token("--ink"),
-        lineColor: token("--ink"),
-        secondaryColor: token("--well"),
-        tertiaryColor: token("--well"),
-        fontSize: "14px",
-        edgeLabelBackground: token("--paper"),
-      },
-    });
-    return mermaid.render(id, prepared);
-  });
-  mermaidRenderQueue = task.then(
-    () => undefined,
-    () => undefined,
-  );
-  return task;
-}
+import { renderGardenMermaid } from "../../ui/garden/mermaid-render.mjs";
 
 export function MermaidDiagram({ source }: { source: string }) {
   const reactId = useId();
@@ -64,7 +22,7 @@ export function MermaidDiagram({ source }: { source: string }) {
       setSvg("");
       try {
         const id = `mermaid-${reactId.replaceAll(":", "")}-${theme}`;
-        const result = await renderMermaid(source, id);
+        const result = await renderGardenMermaid(source, { id, dark: theme === "dark" });
         if (active) setSvg(result.svg);
       } catch {
         if (active) setSvg("");

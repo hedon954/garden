@@ -171,6 +171,25 @@ export function ArticleMeasure() {
         const width = figureImageWidth({ naturalWidth: pixels, attrWidth, widened: breakout.left > 0 });
         if (width) image.style.width = `${width}px`;
       });
+      // Wide Mermaid diagrams use the same 1040px breakout as figures.
+      article.querySelectorAll<HTMLElement>(".g-mermaid").forEach((figure) => {
+        const svg = figure.querySelector("svg");
+        resetWide(figure);
+        if (!svg) return;
+        const viewBox = svg.viewBox?.baseVal;
+        const pixels = viewBox?.width || Number(svg.getAttribute("width")) || 0;
+        if (!pixels) return;
+        widen(figure, clampMargin(figureBreakout({
+          viewport,
+          articleLeft: articleBox.left,
+          articleRight: articleBox.right,
+          figureClient: figure.clientWidth,
+          imageClient: Math.min(pixels, figure.clientWidth),
+          naturalWidth: pixels,
+          attrWidth: pixels,
+          density: 1,
+        }), docMaxRoom));
+      });
       placeToc();
     };
 

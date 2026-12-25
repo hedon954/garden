@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { asNumber, asString, expandChildren, propValue, registerComponents, RenderNodes, useRuntime } from "../runtime";
 import type { Env, UiNode } from "../types";
 import { codeLanguageLabel } from "../../garden/code-language.mjs";
+import { renderGardenMermaid } from "../../garden/mermaid-render.mjs";
 import { useRuntimeText } from "../lang";
 
 function Image({ node, env }: { node: UiNode; env: Env }) {
@@ -96,32 +97,6 @@ function Code({ node, env }: { node: UiNode; env: Env }) {
   );
 }
 
-let mermaidQueue: Promise<unknown> = Promise.resolve();
-
-const MERMAID_FONT = 'ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, Arial, "PingFang SC", sans-serif';
-const MERMAID_THEMES = {
-  light: { background: "#FAF9F5", primaryColor: "#FFFFFF", primaryBorderColor: "#D6D2C9", primaryTextColor: "#1B1A18", lineColor: "#6E6B64", secondaryColor: "#F0EEE6", tertiaryColor: "#F0EEE6", fontSize: "14px" },
-  dark: { background: "#1F1E1D", primaryColor: "#262624", primaryBorderColor: "#45423C", primaryTextColor: "#EEECE7", lineColor: "#A09B91", secondaryColor: "#30302E", tertiaryColor: "#30302E", fontSize: "14px" },
-};
-
-function renderMermaid(source: string, id: string, dark: boolean) {
-  const task = mermaidQueue.then(async () => {
-    const mermaid = (await import("mermaid")).default;
-    mermaid.initialize({
-      startOnLoad: false,
-      theme: "base",
-      themeVariables: { ...MERMAID_THEMES[dark ? "dark" : "light"], fontFamily: MERMAID_FONT, fontSize: "14px" },
-      fontFamily: MERMAID_FONT,
-      flowchart: { htmlLabels: true, padding: 16 },
-      securityLevel: "strict",
-      suppressErrorRendering: true,
-    });
-    return mermaid.render(id, source);
-  });
-  mermaidQueue = task.then(() => undefined, () => undefined);
-  return task;
-}
-
 function Diagram({ node, env }: { node: UiNode; env: Env }) {
   const runtime = useRuntime();
   const tx = useRuntimeText();
@@ -133,15 +108,26 @@ function Diagram({ node, env }: { node: UiNode; env: Env }) {
   const reactId = useId().replaceAll(":", "");
   const [svg, setSvg] = useState("");
   const [failed, setFailed] = useState(false);
+  const [theme, setTheme] = useState("light");
   const canvasRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const sync = () => {
+      const host = canvasRef.current?.closest("[data-theme]") ?? document.documentElement;
+      setTheme(host.getAttribute("data-theme") === "dark" ? "dark" : "light");
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     let active = true;
-    const dark = canvasRef.current?.closest("[data-theme]")?.getAttribute("data-theme") === "dark";
-    renderMermaid(source, `garden-ui-mermaid-${reactId}`, dark).then(
+    renderGardenMermaid(source, { id: `garden-ui-mermaid-${reactId}-${theme}`, dark: theme === "dark" }).then(
       (result) => {
         if (!active) return;
-        setSvg((result as { svg: string }).svg);
+        setSvg(result.svg);
         setFailed(false);
       },
       () => {
@@ -151,7 +137,7 @@ function Diagram({ node, env }: { node: UiNode; env: Env }) {
     return () => {
       active = false;
     };
-  }, [source, reactId]);
+  }, [source, reactId, theme]);
 
   const highlightKey = highlight.join("|");
   const edgesKey = edges.join("|");

@@ -5622,24 +5622,52 @@ html[data-theme="dark"] .search-footer {
   }
 }
 
-/* Mermaid sits on the page: no fills, body-text ink for lines and labels, so
-   it reads in both themes. !important beats the svg's own id-scoped styles. */
-.g-mermaid svg { background: transparent !important; }
-.g-mermaid svg :is(.node, .cluster, .actor, .labelBox, .edgeLabel, .labelBkg) :is(rect, polygon, circle, ellipse, path),
-.g-mermaid svg :is(rect.actor, .edgeLabel rect, .labelBkg, rect.background) {
-  fill: transparent !important;
-  stroke: var(--ink) !important;
+/* Garden Mermaid (A1): paper nodes on paper canvas, warm well clusters, muted orthogonal lines. */
+.g-mermaid {
+  --g-mermaid-node-border: #cbc6bc;
+  --g-mermaid-cluster-border: #e2ded5;
 }
-.g-mermaid svg :is(.edgeLabel, .labelBkg) rect { stroke: none !important; }
-.g-mermaid svg :is(.edgeLabel, .labelBkg) { background: transparent !important; }
+:root[data-theme="dark"] .g-mermaid,
+html[data-theme="dark"] .g-mermaid {
+  --g-mermaid-node-border: #57554f;
+  --g-mermaid-cluster-border: var(--rule);
+}
+.g-mermaid svg { background: transparent !important; }
+.g-mermaid svg .node :is(rect, polygon, circle, ellipse, path):not([fill="none"]) {
+  fill: var(--paper) !important;
+  stroke: var(--g-mermaid-node-border) !important;
+}
+.g-mermaid svg .node path[fill="none"] {
+  stroke: var(--g-mermaid-node-border) !important;
+}
+.g-mermaid svg .cluster rect {
+  fill: var(--well) !important;
+  stroke: var(--g-mermaid-cluster-border) !important;
+}
+.g-mermaid svg :is(rect.actor, .actor rect) {
+  fill: var(--paper) !important;
+  stroke: var(--g-mermaid-node-border) !important;
+}
+.g-mermaid svg :is(.labelBox, rect.note) {
+  fill: var(--well) !important;
+  stroke: var(--g-mermaid-cluster-border) !important;
+}
+.g-mermaid svg :is(.edgeLabel, .labelBkg) rect {
+  fill: var(--paper) !important;
+  stroke: var(--rule-strong) !important;
+}
 .g-mermaid svg :is(.flowchart-link, .edgePath path, .messageLine0, .messageLine1, .relation, .transition, line) {
-  stroke: var(--ink) !important;
+  stroke: var(--muted) !important;
 }
 .g-mermaid svg :is(marker path, .arrowheadPath, .arrowMarkerPath, marker) {
-  fill: var(--ink) !important;
-  stroke: var(--ink) !important;
+  fill: var(--muted) !important;
+  stroke: var(--muted) !important;
 }
 .g-mermaid svg :is(text, tspan, .nodeLabel, .edgeLabel, .label, .messageText, .actor > tspan) {
   fill: var(--ink) !important;
   color: var(--ink) !important;
+}
+.g-mermaid svg .cluster-label,
+.g-mermaid svg .cluster text {
+  fill: var(--muted) !important;
 }

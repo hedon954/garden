@@ -214,4 +214,4 @@ references:
 - **自定义标题提示框**：支持 `NOTE`、`TIP`、`IMPORTANT`、`WARNING`、`CAUTION`，同行末尾可直接自定义标题：
   > [!TIP] 写作小贴士：附件目录
   > 文章 `content/posts/redis/redis-datatype.md` 的配图、PDF、HTML 和 `.excalidraw` 放在 `content/assets/redis/redis-datatype/`。正文用从这篇 Markdown 出发的相对路径引用，例如 `../../assets/redis/redis-datatype/diagram.png`。根目录由 `site.config.yaml` 的 `assets` 决定，省略时就是 `content/assets`。
-- **数学公式与 Mermaid**：行内写 `$Attention(Q,K,V) = \operatorname{softmax}(\frac{QK^\top}{\sqrt{d_k}})V$`，多字母带下划线变量如 `$max_batch_size$` 会自动保护为正体标识符；````` ```mermaid ````` 代码块自动按站点中性纸墨主题渲染流程图与时序图。
+- **数学公式与 Mermaid**：行内写 `$Attention(Q,K,V) = \operatorname{softmax}(\frac{QK^\top}{\sqrt{d_k}})V$`，多字母带下划线变量如 `$max_batch_size$` 会自动保护为正体标识符；````` ```mermaid ````` 代码块按站点纸墨主题渲染流程图与时序图，Typora 插件使用同一套渲染，编辑时看到的图和博客一致。
