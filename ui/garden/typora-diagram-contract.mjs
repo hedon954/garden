@@ -6,6 +6,10 @@ export function isGardenDiagramLang(lang) {
   return name === "garden" || name.startsWith("garden compose");
 }
 
+export function isMermaidDiagramLang(lang) {
+  return String(lang ?? "").toLowerCase().trim() === "mermaid";
+}
+
 /**
  * Clicking interactive widgets INSIDE the preview root operates them instead of revealing source.
  * Ancestors outside `root` (such as Typora's `#write[tabindex="-1"]`) must never suppress preview clicks.
@@ -44,7 +48,7 @@ export function resolveDiagramFenceSource({ cid, editor, fence = null } = {}) {
  * `#id` info strings (e.g. `garden compose #fig-four-parts`) render instead of stalling on
  * `Painting Diagram...` when typora-community-plugin does exact-string Map lookup.
  */
-export function patchDiagramRenderer({ editor, renderFence, findFence = null }) {
+export function patchDiagramRenderer({ editor, renderFence, renderMermaidFence = null, findFence = null }) {
   const diagrams = editor?.diagrams;
   if (!diagrams) return () => {};
   const restores = [];
@@ -79,6 +83,9 @@ export function patchDiagramRenderer({ editor, renderFence, findFence = null }) 
       if (isGardenDiagramLang(lang)) {
         return renderFence(cid);
       }
+      if (isMermaidDiagramLang(lang) && typeof renderMermaidFence === "function") {
+        return renderMermaidFence(cid, () => prevUpdate.call(this, cid, ...rest));
+      }
       return prevUpdate.call(this, cid, ...rest);
     };
     nextUpdate.garden = true;
@@ -99,6 +106,28 @@ export function patchDiagramRenderer({ editor, renderFence, findFence = null }) 
   return () => {
     for (const restore of restores) restore();
   };
+}
+
+/**
+ * Replace any Typora-owned `.md-diagram-panel` with a fresh Garden-owned panel.
+ * Detaching the old panel from `document.body` makes Typora's already-queued or
+ * in-flight native `mermaidAPI.render(..., oldPreview)` fail its
+ * `document.body.contains(oldPreview)` check and abort silently without writing
+ * stale SVGs or error banners.
+ */
+export function claimMermaidDiagramPanel(fence, createPanel) {
+  if (!fence || typeof fence.querySelector !== "function") return null;
+  const existing = fence.querySelector(".md-diagram-panel");
+  if (existing?.dataset?.gardenMermaid === "1") return existing;
+  const fresh = createPanel();
+  if (fresh?.dataset) fresh.dataset.gardenMermaid = "1";
+  if (existing && typeof existing.replaceWith === "function") {
+    existing.replaceWith(fresh);
+  } else {
+    if (existing && typeof existing.remove === "function") existing.remove();
+    if (typeof fence.append === "function") fence.append(fresh);
+  }
+  return fresh;
 }
 
 /** Ensure a Typora fence element carries Mermaid-equivalent diagram classes and no stale bottom gap. */

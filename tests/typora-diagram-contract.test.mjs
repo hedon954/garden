@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
+  claimMermaidDiagramPanel,
   collapseGardenFence,
   focusGardenFence,
   isGardenDiagramLang,
+  isMermaidDiagramLang,
   patchDiagramRenderer,
   resolveDiagramFenceLang,
   resolveDiagramFenceSource,
@@ -46,6 +48,9 @@ describe("Typora Garden diagram Mermaid-parity contract", () => {
     assert.equal(isGardenDiagramLang("mermaid"), false);
     assert.equal(isGardenDiagramLang("gardening"), false);
     assert.equal(isGardenDiagramLang(""), false);
+    assert.equal(isMermaidDiagramLang("mermaid"), true);
+    assert.equal(isMermaidDiagramLang(" Mermaid "), true);
+    assert.equal(isMermaidDiagramLang("garden"), false);
   });
 
   test("upgradeGardenFenceElement adds Mermaid diagram classes and clears stale inline marginBottom without focusing", () => {
@@ -129,7 +134,7 @@ describe("Typora Garden diagram Mermaid-parity contract", () => {
     assert.equal(editor.focusCid, "n44");
   });
 
-  test("patchDiagramRenderer routes `garden compose #id` updateDiagram calls to Garden renderer while passing mermaid through", () => {
+  test("patchDiagramRenderer routes `garden compose #id` and mermaid updateDiagram calls to Garden renderers", () => {
     const calls = [];
     class FakeDiagrams {
       updateDiagram(cid) {
@@ -149,6 +154,10 @@ describe("Typora Garden diagram Mermaid-parity contract", () => {
     const dispose = patchDiagramRenderer({
       editor,
       renderFence(cid) { calls.push(`garden:${cid}`); },
+      renderMermaidFence(cid, fallback) {
+        calls.push(`mermaid:${cid}`);
+        if (cid === "missing") fallback();
+      },
     });
 
     assert.equal(FakeDiagrams.isDiagramType("garden compose #fig-four-parts"), true);
@@ -158,11 +167,54 @@ describe("Typora Garden diagram Mermaid-parity contract", () => {
 
     editor.diagrams.updateDiagram("n1");
     editor.diagrams.updateDiagram("n2");
-    assert.deepEqual(calls, ["garden:n1", "native:n2"]);
+    assert.deepEqual(calls, ["garden:n1", "mermaid:n2"]);
 
     dispose();
     assert.equal(FakeDiagrams.isDiagramType("garden compose #fig-four-parts"), false);
     editor.diagrams.updateDiagram("n1");
-    assert.deepEqual(calls, ["garden:n1", "native:n2", "native:n1"]);
+    editor.diagrams.updateDiagram("n2");
+    assert.deepEqual(calls, ["garden:n1", "mermaid:n2", "native:n1", "native:n2"]);
+  });
+
+  test("claimMermaidDiagramPanel detaches a Typora-owned panel to abort queued native renders, then reuses the Garden panel", () => {
+    let attached = null;
+    const makePanel = (id) => {
+      const panel = {
+        id,
+        dataset: {},
+        connected: false,
+        replaceWith(next) {
+          panel.connected = false;
+          next.connected = true;
+          attached = next;
+        },
+      };
+      return panel;
+    };
+    const fence = {
+      querySelector(sel) {
+        return sel === ".md-diagram-panel" ? attached : null;
+      },
+      append(panel) {
+        panel.connected = true;
+        attached = panel;
+      },
+    };
+
+    const nativePanel = makePanel("native");
+    fence.append(nativePanel);
+    assert.equal(nativePanel.connected, true);
+
+    let created = 0;
+    const gardenPanel = claimMermaidDiagramPanel(fence, () => makePanel(`garden-${++created}`));
+    assert.equal(created, 1);
+    assert.equal(nativePanel.connected, false);
+    assert.equal(attached, gardenPanel);
+    assert.equal(gardenPanel.connected, true);
+    assert.equal(gardenPanel.dataset.gardenMermaid, "1");
+
+    const reused = claimMermaidDiagramPanel(fence, () => makePanel(`garden-${++created}`));
+    assert.equal(reused, gardenPanel);
+    assert.equal(created, 1);
   });
 });

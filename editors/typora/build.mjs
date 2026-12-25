@@ -12,14 +12,16 @@ fs.mkdirSync(out, { recursive: true });
 
 await build({
   entryPoints: [path.join(here, "src", "main.ts")],
-  outfile: path.join(out, "main.js"),
+  outdir: out,
+  entryNames: "main",
   bundle: true,
+  splitting: true,
   minify: true,
   platform: "browser",
   format: "esm",
-  target: "es2020",
+  target: "es2022",
   jsx: "automatic",
-  alias: { "@garden/site-config":path.join(root,"ui","preview","site-config.ts"), mermaid: path.join(root, "ui", "preview", "mermaid-shim.ts") },
+  alias: { "@garden/site-config":path.join(root,"ui","preview","site-config.ts") },
   define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_BASE_PATH":'""' },
   legalComments: "none",
   logLevel: "warning",
@@ -53,6 +55,8 @@ const css = [
   "#ty-auto-suggest.garden-picker-open, .auto-suggest-container.garden-picker-open { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; }",
   ".garden-picker-open .garden-suggest-thumb { width: 72px; height: 48px; min-width: 72px; flex: none; }",
   ".garden-picker-open .garden-suggest-label, .garden-picker-open .garden-suggest-hint { overflow-wrap: anywhere; }",
+  "pre.md-fences[lang=\"mermaid\" i] .md-diagram-panel-preview { text-align: center; }",
+  "pre.md-fences[lang=\"mermaid\" i] .md-diagram-panel-preview svg { width: auto; max-width: 100%; height: auto; }",
 ];
 fs.writeFileSync(path.join(out, "style.css"), css.join("\n"));
 fs.copyFileSync(path.join(here, "manifest.json"), path.join(out, "manifest.json"));

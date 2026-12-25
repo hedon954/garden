@@ -1,10 +1,13 @@
 import { resolveSidecarPath } from "../../../ui/core/fence.mjs";
 import { assetsDirFromText, DEFAULT_ASSETS_DIR } from "../../../ui/garden/asset-dir.mjs";
 import { pickerItems } from "../../../ui/garden/snippets.mjs";
+import { renderGardenMermaid } from "../../../ui/garden/mermaid-render.mjs";
 import {
+  claimMermaidDiagramPanel,
   collapseGardenFence,
   focusGardenFence,
   isGardenDiagramLang,
+  isMermaidDiagramLang,
   patchDiagramRenderer,
   resolveDiagramFenceSource,
   shouldOpenSourceOnClick,
@@ -88,23 +91,32 @@ function findFenceByCid(cid: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`pre.md-fences[cid="${escaped}"]`);
 }
 
-function ensureDiagramPanel(fence: HTMLElement): HTMLElement {
-  const existing = fence.querySelector<HTMLElement>(".md-diagram-panel");
-  if (existing) return existing;
+function createDiagramPanel(): HTMLElement {
   const template = document.querySelector<HTMLElement>("#componenet .md-diagram-panel");
-  if (template) {
-    const cloned = template.cloneNode(true) as HTMLElement;
-    fence.append(cloned);
-    return cloned;
-  }
+  if (template) return template.cloneNode(true) as HTMLElement;
   const panel = document.createElement("div");
   panel.className = "md-diagram-panel md-fences-adv-panel";
   panel.innerHTML =
     '<div class="md-diagram-panel-header md-fences-adv-panel-header"></div>' +
     '<div class="md-diagram-panel-preview md-fences-adv-panel-preview"></div>' +
     '<div class="md-diagram-panel-error md-fences-adv-panel-error"></div>';
+  return panel;
+}
+
+function ensureDiagramPanel(fence: HTMLElement): HTMLElement {
+  const existing = fence.querySelector<HTMLElement>(".md-diagram-panel");
+  if (existing) return existing;
+  const panel = createDiagramPanel();
   fence.append(panel);
   return panel;
+}
+
+function syncMermaidFenceMargin(fence: HTMLElement, panel: HTMLElement) {
+  fence.style.marginBottom = fence.classList.contains("md-focus") ? `${panel.offsetHeight + 40}px` : "";
+}
+
+function isZenUmlSource(source: string) {
+  return /^\s*(?:%%[^\n]*\n\s*)*zenuml\b/iu.test(source);
 }
 
 /** Typora themes are arbitrary CSS, so judge darkness from the first opaque background behind the text. */
@@ -234,20 +246,36 @@ export default class GardenTyporaPlugin extends core.Plugin {
   private readonly previews = new WeakMap<HTMLElement, PreviewEntry>();
   private readonly watchedFences = new WeakSet<HTMLElement>();
   private readonly fenceObservers = new Set<MutationObserver>();
+  private readonly mermaidTimers = new Map<string, number>();
+  private readonly mermaidSeq = new Map<string, number>();
+  private readonly mermaidState = new Map<string, { code: string; theme: "light" | "dark"; svg: string; panel: HTMLElement }>();
+  private readonly mermaidPending = new Map<string, { code: string; theme: "light" | "dark"; panel: HTMLElement }>();
+  private nativeUpdateDiagram: ((cid: string, ...rest: unknown[]) => unknown) | null = null;
+  private mermaidTheme: "light" | "dark" = "light";
   private upgradeTimer: number | null = null;
 
   onload() {
     const { codeblock } = this.app.features.markdownEditor;
     const renderBlock = (code: string) => this.mount(code);
     for (const lang of ["garden compose", "garden"]) this.register(codeblock.registerMode({ lang, mode: codeMode, render: renderBlock }));
+    this.mermaidTheme = theme();
+    const editor = activeEditor();
+    const diagrams = editor?.diagrams;
+    if (diagrams && typeof diagrams.updateDiagram === "function" && !diagrams.updateDiagram.garden) {
+      this.nativeUpdateDiagram = diagrams.updateDiagram.bind(diagrams);
+    }
     this.register(
       patchDiagramRenderer({
-        editor: activeEditor(),
+        editor,
         findFence: findFenceByCid,
         renderFence: (cid: string) => this.renderDiagramFence(cid),
+        renderMermaidFence: (cid: string, fallback: () => unknown) => this.renderMermaidFence(cid, fallback),
       }),
     );
     this.register(this.watchGardenFences());
+    this.register(this.watchMermaidTheme());
+    this.upgradeGardenFences();
+    this.refreshMermaidFences(true);
     this.scheduleUpgrade();
     this.registerCommand({
       id: "insert-intent",
@@ -265,19 +293,27 @@ export default class GardenTyporaPlugin extends core.Plugin {
         clearTimeout(this.upgradeTimer);
         this.upgradeTimer = null;
       }
+      for (const timer of this.mermaidTimers.values()) clearTimeout(timer);
+      this.mermaidTimers.clear();
+      this.mermaidSeq.clear();
+      this.mermaidState.clear();
+      this.mermaidPending.clear();
+      this.nativeUpdateDiagram = null;
       for (const observer of this.fenceObservers) observer.disconnect();
       this.fenceObservers.clear();
       for (const entry of this.mounted) entry.handle.destroy();
       this.mounted.clear();
+      this.restoreNativeMermaid();
     });
   }
 
-  /** Upgrade pre-existing or newly opened Garden fences so they start collapsed to preview-only, matching Mermaid. */
+  /** Upgrade pre-existing or newly opened Garden and Mermaid fences. */
   private scheduleUpgrade() {
     if (this.upgradeTimer !== null) return;
     this.upgradeTimer = window.setTimeout(() => {
       this.upgradeTimer = null;
       this.upgradeGardenFences();
+      this.refreshMermaidFences(false);
     }, 30);
   }
 
@@ -289,6 +325,13 @@ export default class GardenTyporaPlugin extends core.Plugin {
         for (const node of record.addedNodes) {
           if (!(node instanceof Element)) continue;
           if (node.matches(".md-fences[lang]") || node.querySelector(".md-fences[lang]")) {
+            this.scheduleUpgrade();
+            return;
+          }
+          if (
+            node.matches(".md-diagram-panel:not([data-garden-mermaid])") &&
+            isMermaidDiagramLang(node.closest("pre.md-fences[lang]")?.getAttribute("lang") ?? "")
+          ) {
             this.scheduleUpgrade();
             return;
           }
@@ -339,6 +382,155 @@ export default class GardenTyporaPlugin extends core.Plugin {
       if (errEl) errEl.textContent = `garden compose error: ${error instanceof Error ? error.message : String(error)}`;
     }
     clearFenceMargin(fence);
+  }
+
+  private watchMermaidTheme(): Dispose {
+    const root = document.documentElement;
+    if (!root || typeof MutationObserver === "undefined") return () => {};
+    const observer = new MutationObserver(() => {
+      const next = theme();
+      if (next === this.mermaidTheme) return;
+      this.mermaidTheme = next;
+      this.refreshMermaidFences(true);
+    });
+    observer.observe(root, { attributes: true, subtree: true, attributeFilter: ["class", "style", "data-theme"] });
+    if (document.head) observer.observe(document.head, { childList: true, subtree: true });
+    this.fenceObservers.add(observer);
+    return () => observer.disconnect();
+  }
+
+  private refreshMermaidFences(force = false) {
+    const fences = document.querySelectorAll<HTMLElement>("#write pre.md-fences[lang], pre.md-fences[lang]");
+    for (const fence of fences) {
+      if (!isMermaidDiagramLang(fence.getAttribute("lang") ?? "")) continue;
+      const cid = fence.getAttribute("cid");
+      if (!cid) continue;
+      const existing = fence.querySelector<HTMLElement>(".md-diagram-panel");
+      if (existing?.dataset.gardenMermaid === "native") continue;
+      const needsClaim = existing?.dataset.gardenMermaid !== "1";
+      const hasNativeSvg = Boolean(existing?.querySelector("svg.mermaid-svg"));
+      const hasSvg = Boolean(existing?.querySelector(".md-diagram-panel-preview svg"));
+      if (!force && !needsClaim && !hasNativeSvg && (hasSvg || this.mermaidPending.has(cid) || this.mermaidTimers.has(cid))) {
+        continue;
+      }
+      this.renderMermaidFence(cid, () => this.nativeUpdateDiagram?.(cid), { immediate: true });
+    }
+  }
+
+  private restoreNativeMermaid() {
+    const editor = activeEditor();
+    const fences = document.querySelectorAll<HTMLElement>("#write pre.md-fences[lang], pre.md-fences[lang]");
+    for (const fence of fences) {
+      if (!isMermaidDiagramLang(fence.getAttribute("lang") ?? "")) continue;
+      const panel = fence.querySelector<HTMLElement>(".md-diagram-panel");
+      if (panel) delete panel.dataset.gardenMermaid;
+      const cid = fence.getAttribute("cid");
+      if (cid) editor?.diagrams?.updateDiagram?.(cid);
+    }
+  }
+
+  /** Draw a Typora mermaid fence with the same Garden renderer as the blog. */
+  private renderMermaidFence(cid: string, fallback: () => unknown, { immediate = false } = {}) {
+    const fence = findFenceByCid(cid);
+    if (fence) {
+      // Claim ownership synchronously so any already-queued or in-flight Typora
+      // native mermaidAPI.render() fails document.body.contains(oldPreview) and aborts.
+      claimMermaidDiagramPanel(fence, createDiagramPanel);
+    }
+    const previous = this.mermaidTimers.get(cid);
+    if (previous) {
+      clearTimeout(previous);
+      this.mermaidTimers.delete(cid);
+    }
+    const shouldDebounce = !immediate && Boolean(fence?.classList.contains("md-focus")) && this.mermaidState.has(cid);
+    if (!shouldDebounce) {
+      void this.paintMermaidFence(cid, fallback);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      this.mermaidTimers.delete(cid);
+      void this.paintMermaidFence(cid, fallback);
+    }, 150);
+    this.mermaidTimers.set(cid, timer);
+  }
+
+  private async paintMermaidFence(cid: string, fallback: () => unknown) {
+    const editor = activeEditor();
+    const fence = findFenceByCid(cid);
+    if (!fence) return;
+    const panel = claimMermaidDiagramPanel(fence, createDiagramPanel) as HTMLElement | null;
+    const preview = panel?.querySelector<HTMLElement>(".md-diagram-panel-preview") ?? null;
+    const errEl = panel?.querySelector<HTMLElement>(".md-diagram-panel-error") ?? null;
+    if (!panel || !preview) {
+      fallback();
+      return;
+    }
+    const code = resolveDiagramFenceSource({ cid, editor, fence });
+    if (!code.trim()) {
+      const seq = (this.mermaidSeq.get(cid) ?? 0) + 1;
+      this.mermaidSeq.set(cid, seq);
+      preview.innerHTML = "";
+      if (errEl) errEl.textContent = "";
+      fence.removeAttribute("mermaid-type");
+      this.mermaidState.delete(cid);
+      this.mermaidPending.delete(cid);
+      syncMermaidFenceMargin(fence, panel);
+      return;
+    }
+    const currentTheme = theme();
+    const pending = this.mermaidPending.get(cid);
+    if (pending && pending.panel === panel && pending.code === code && pending.theme === currentTheme) {
+      return;
+    }
+    const rendered = this.mermaidState.get(cid);
+    if (
+      rendered &&
+      rendered.panel === panel &&
+      rendered.code === code &&
+      rendered.theme === currentTheme &&
+      preview.querySelector("svg") &&
+      !preview.querySelector("svg.mermaid-svg")
+    ) {
+      syncMermaidFenceMargin(fence, panel);
+      return;
+    }
+    const seq = (this.mermaidSeq.get(cid) ?? 0) + 1;
+    this.mermaidSeq.set(cid, seq);
+    this.mermaidPending.set(cid, { code, theme: currentTheme, panel });
+    preview.dataset.theme = currentTheme;
+    const kind = /^\s*(\w+)/mu.exec(code)?.[1]?.toLowerCase() ?? "";
+    if (kind) fence.setAttribute("mermaid-type", kind);
+    try {
+      const result = await renderGardenMermaid(code, {
+        id: `garden-typora-mermaid-${cid.replaceAll(/[^\w-]/gu, "")}-${seq}`,
+        dark: currentTheme === "dark",
+      });
+      if (this.mermaidSeq.get(cid) !== seq) return;
+      this.mermaidPending.delete(cid);
+      if (!panel.isConnected) return;
+      preview.innerHTML = result.svg;
+      const svgEl = preview.querySelector("svg");
+      const role = svgEl?.getAttribute("aria-roledescription");
+      if (role) fence.setAttribute("mermaid-type", role);
+      this.mermaidState.set(cid, { code, theme: currentTheme, svg: result.svg, panel });
+      if (errEl) errEl.textContent = "";
+    } catch (error) {
+      if (this.mermaidSeq.get(cid) !== seq) return;
+      this.mermaidPending.delete(cid);
+      if (!panel.isConnected) return;
+      if (isZenUmlSource(code)) {
+        panel.dataset.gardenMermaid = "native";
+        this.mermaidState.delete(cid);
+        fallback();
+        return;
+      }
+      const previous = this.mermaidState.get(cid);
+      if (previous && !preview.querySelector("svg")) {
+        preview.innerHTML = previous.svg;
+      }
+      if (errEl) errEl.textContent = error instanceof Error ? error.message : String(error);
+    }
+    syncMermaidFenceMargin(fence, panel);
   }
 
   private upgradeGardenFences() {
