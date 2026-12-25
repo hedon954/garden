@@ -25,7 +25,7 @@ export default async function AdminPage({
   searchParams: Promise<{ auth?: string; account?: string }>;
 }) {
   if (process.env.STATIC_EXPORT === "1") {
-    const adminUrl = process.env.ADMIN_URL;
+    const adminUrl = siteConfig.adminUrl ?? process.env.ADMIN_URL;
     return (
       <main className="admin-access-page">
         <div className="admin-access-card">

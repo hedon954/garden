@@ -16,8 +16,10 @@ concurrency:
 jobs:
   build:
     # 非 Pages 模板仓库仍由 verify.yml 检查 main，避免两个工作流重复构建；引擎自身由 docs-pages.yml 发布用户手册。
-    if: github.repository != 'hedon954/garden' && (github.event.repository.name == format('{0}.github.io', github.repository_owner) || vars.SITE_URL != '' || vars.PAGES_REPOSITORY != '')
+    if: github.repository != 'hedon954/garden'
     runs-on: ubuntu-latest
+    outputs:
+      pages_repository: ${{ steps.site.outputs.pages_repository }}
     steps:
       - uses: actions/checkout@v7
 
@@ -41,60 +43,20 @@ jobs:
       - run: npm run lint
       - run: npm test
 
-      - name: Resolve the public URL
+      - name: Read public settings from site.config.yaml
+        id: site
         env:
-          SITE_URL_OVERRIDE: ${{ vars.SITE_URL }}
-          ADMIN_URL_OVERRIDE: ${{ vars.ADMIN_URL }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          ADMIN_URL: ${{ vars.ADMIN_URL }}
           GISCUS_REPO: ${{ vars.GISCUS_REPO }}
           GISCUS_REPO_ID: ${{ vars.GISCUS_REPO_ID }}
           GISCUS_CATEGORY: ${{ vars.GISCUS_CATEGORY }}
           GISCUS_CATEGORY_ID: ${{ vars.GISCUS_CATEGORY_ID }}
           GISCUS_DISABLED: ${{ vars.GISCUS_DISABLED }}
           WEBMENTION_IO_DOMAIN: ${{ vars.WEBMENTION_IO_DOMAIN }}
-          ANALYTICS_DOMAIN: ${{ vars.ANALYTICS_DOMAIN }}
-          ANALYTICS_SCRIPT: ${{ vars.ANALYTICS_SCRIPT }}
-        run: |
-          owner="$GITHUB_REPOSITORY_OWNER"
-          default_url="https://$owner.github.io"
-          giscus_ready=1
-          if [ -z "$GISCUS_REPO" ] || [ "$GISCUS_REPO" = "owner/repository" ]; then giscus_ready=0; fi
-          if [ -z "$GISCUS_REPO_ID" ] || [ "$GISCUS_REPO_ID" = "R_xxxxxxxxxx" ]; then giscus_ready=0; fi
-          if [ -z "$GISCUS_CATEGORY" ]; then giscus_ready=0; fi
-          if [ -z "$GISCUS_CATEGORY_ID" ] || [ "$GISCUS_CATEGORY_ID" = "DIC_xxxxxxxxxx" ]; then giscus_ready=0; fi
-          if [ "$giscus_ready" != 1 ]; then
-            if [ "$GISCUS_DISABLED" = "1" ]; then
-              GISCUS_REPO=
-              GISCUS_REPO_ID=
-              GISCUS_CATEGORY=
-              GISCUS_CATEGORY_ID=
-              echo "GISCUS_DISABLED=1，本次构建不开放评论。"
-            else
-              echo "评论还没有配置，构建已停止。"
-              echo "1. 准备一个公开 GitHub 仓库，并开启 Discussions。"
-              echo "2. 打开 https://giscus.app/zh-CN ，安装 Giscus App，选中该仓库和分类。"
-              echo "3. 在 Settings → Secrets and variables → Actions → Variables 写入："
-              echo "   GISCUS_REPO、GISCUS_REPO_ID、GISCUS_CATEGORY、GISCUS_CATEGORY_ID"
-              echo "确定不开放评论时，把 GISCUS_DISABLED 设为 1。留空和示例值 owner/repository 都不会通过。"
-              exit 1
-            fi
-          fi
-          {
-            echo "SITE_URL=${SITE_URL_OVERRIDE:-$default_url}"
-            echo "NEXT_PUBLIC_SITE_URL=${SITE_URL_OVERRIDE:-$default_url}"
-            echo "ADMIN_URL=$ADMIN_URL_OVERRIDE"
-            echo "GISCUS_REPO=$GISCUS_REPO"
-            echo "GISCUS_REPO_ID=$GISCUS_REPO_ID"
-            echo "GISCUS_CATEGORY=$GISCUS_CATEGORY"
-            echo "GISCUS_CATEGORY_ID=$GISCUS_CATEGORY_ID"
-            echo "NEXT_PUBLIC_GISCUS_REPO=$GISCUS_REPO"
-            echo "NEXT_PUBLIC_GISCUS_REPO_ID=$GISCUS_REPO_ID"
-            echo "NEXT_PUBLIC_GISCUS_CATEGORY=$GISCUS_CATEGORY"
-            echo "NEXT_PUBLIC_GISCUS_CATEGORY_ID=$GISCUS_CATEGORY_ID"
-            echo "WEBMENTION_IO_DOMAIN=$WEBMENTION_IO_DOMAIN"
-            echo "NEXT_PUBLIC_ANALYTICS_DOMAIN=$ANALYTICS_DOMAIN"
-            echo "NEXT_PUBLIC_ANALYTICS_SCRIPT=$ANALYTICS_SCRIPT"
-            echo "STATIC_EXPORT=1"
-          } >> "$GITHUB_ENV"
+          NEXT_PUBLIC_GOATCOUNTER: ${{ vars.GOATCOUNTER }}
+          PAGES_REPOSITORY: ${{ vars.PAGES_REPOSITORY }}
+        run: node scripts/site-publish-config.mjs --require-comments
 
       - name: Build the public site
         env:
@@ -105,17 +67,17 @@ jobs:
         run: npm run pages:validate
 
       - name: Configure GitHub Pages
-        if: ${{ vars.PAGES_REPOSITORY == '' }}
+        if: ${{ steps.site.outputs.pages_repository == '' }}
         uses: actions/configure-pages@v6
 
       - name: Upload the GitHub Pages artifact
-        if: ${{ vars.PAGES_REPOSITORY == '' }}
+        if: ${{ steps.site.outputs.pages_repository == '' }}
         uses: actions/upload-pages-artifact@v5
         with:
           path: dist/client
 
       - name: Upload the public-repository artifact
-        if: ${{ vars.PAGES_REPOSITORY != '' }}
+        if: ${{ steps.site.outputs.pages_repository != '' }}
         uses: actions/upload-artifact@v7
         with:
           name: static-site
@@ -125,7 +87,7 @@ jobs:
           retention-days: 1
 
   deploy-pages:
-    if: ${{ vars.PAGES_REPOSITORY == '' }}
+    if: ${{ needs.build.outputs.pages_repository == '' }}
     needs: build
     permissions:
       pages: write
@@ -140,7 +102,7 @@ jobs:
         uses: actions/deploy-pages@v5
 
   publish-repository:
-    if: ${{ vars.PAGES_REPOSITORY != '' }}
+    if: ${{ needs.build.outputs.pages_repository != '' }}
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -149,11 +111,11 @@ jobs:
       - name: Check the split-repository configuration
         env:
           PAGES_DEPLOY_KEY: ${{ secrets.PAGES_DEPLOY_KEY }}
-          TARGET_REPOSITORY: ${{ vars.PAGES_REPOSITORY }}
+          TARGET_REPOSITORY: ${{ needs.build.outputs.pages_repository }}
         run: |
           test -n "$PAGES_DEPLOY_KEY" || { echo "缺少 PAGES_DEPLOY_KEY Secret"; exit 1; }
           [[ "$TARGET_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || {
-            echo "PAGES_REPOSITORY 格式无效"
+            echo "publish.repository 格式无效"
             exit 1
           }
 
@@ -165,7 +127,7 @@ jobs:
       - name: Check out the public output repository
         uses: actions/checkout@v7
         with:
-          repository: ${{ vars.PAGES_REPOSITORY }}
+          repository: ${{ needs.build.outputs.pages_repository }}
           ssh-key: ${{ secrets.PAGES_DEPLOY_KEY }}
           path: pages-repository
           fetch-depth: 1
@@ -173,7 +135,7 @@ jobs:
       - name: Start a clean rolling deployment
         working-directory: pages-repository
         env:
-          TARGET_REPOSITORY: ${{ vars.PAGES_REPOSITORY }}
+          TARGET_REPOSITORY: ${{ needs.build.outputs.pages_repository }}
         run: |
           expected_remote="git@github.com:$TARGET_REPOSITORY.git"
           actual_remote="$(git remote get-url origin)"

@@ -41,12 +41,7 @@ jobs:
         env:
           SITE_URL: ${{ vars.DOCS_SITE_URL || 'https://hedon.top' }}
           NEXT_PUBLIC_BASE_PATH: /garden
-          ANALYTICS_DOMAIN: ${{ vars.ANALYTICS_DOMAIN }}
-          ANALYTICS_SCRIPT: ${{ vars.ANALYTICS_SCRIPT }}
-        run: |
-          export NEXT_PUBLIC_ANALYTICS_DOMAIN="$ANALYTICS_DOMAIN"
-          export NEXT_PUBLIC_ANALYTICS_SCRIPT="$ANALYTICS_SCRIPT"
-          npm run docs:build
+        run: npm run docs:build
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6

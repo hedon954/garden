@@ -10,6 +10,7 @@ import { Comments } from "./Comments";
 import { Webmentions } from "./Webmentions";
 import { ArticleTags } from "./ArticleTags";
 import { ArticlePager } from "./ArticlePager";
+import { PostViews } from "./PostViews";
 import { SeriesEdgeNav, type SeriesEdgeItem } from "./SeriesEdgeNav";
 import { formatDate, estimateWordCount, extractHeadings } from "../lib/content";
 import { githubUrl, siteConfig } from "../site.config";
@@ -88,6 +89,7 @@ export function PostReadingView({
               </li>
             ) : null}
             <li>{t.wordCount(wordCount)}</li>
+            <PostViews canonicalUrl={canonicalUrl} pathname={pathname} />
             {originalUrl(post) ? (
               <li>
                 <a className="orig ext" href={originalUrl(post)} target="_blank" rel="noopener noreferrer">

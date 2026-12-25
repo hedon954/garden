@@ -14,6 +14,7 @@ import { githubUrl, siteConfig } from "./site.config";
 import { brand } from "@garden/site-config";
 import { FEED_ALTERNATES } from "./lib/page-alternates";
 import { htmlLang, siteLang } from "./lib/i18n";
+import { GOATCOUNTER_SCRIPT, goatcounterCountUrl, goatcounterEndpoint } from "../ui/garden/goatcounter.mjs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = await getSiteUrl();
@@ -70,10 +71,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const mentionEndpoint = webmentionEndpoint();
-  const analyticsDomain = process.env.NEXT_PUBLIC_ANALYTICS_DOMAIN;
-  const analyticsScript =
-    process.env.NEXT_PUBLIC_ANALYTICS_SCRIPT ??
-    "https://plausible.io/js/script.js";
+  const goatcounter = goatcounterEndpoint(siteConfig.goatcounter ?? process.env.NEXT_PUBLIC_GOATCOUNTER);
 
   return (
     <html lang={htmlLang(siteLang)} suppressHydrationWarning>
@@ -85,16 +83,19 @@ export default function RootLayout({
           }}
         />
         {mentionEndpoint && <link rel="webmention" href={mentionEndpoint} />}
-        {analyticsDomain && (
-          <script
-            defer
-            data-domain={analyticsDomain}
-            src={analyticsScript}
-          />
+        {goatcounter && (
+          <>
+            <script
+              dangerouslySetInnerHTML={{
+                __html: "window.goatcounter=window.goatcounter||{};window.goatcounter.no_onload=true;",
+              }}
+            />
+            <script async data-goatcounter={goatcounterCountUrl(goatcounter)} src={GOATCOUNTER_SCRIPT} />
+          </>
         )}
       </head>
       <body>
-        <SiteChrome analytics={Boolean(analyticsDomain)}>{children}</SiteChrome>
+        <SiteChrome goatcounter={Boolean(goatcounter)}>{children}</SiteChrome>
       </body>
     </html>
   );

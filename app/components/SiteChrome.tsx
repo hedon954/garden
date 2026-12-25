@@ -6,18 +6,18 @@ import { inAppPath, isHandbookPath, routeLang, ui } from "../lib/i18n";
 import { DocsHeader } from "./DocsHeader";
 import { NavigationFeedback } from "./NavigationFeedback";
 import { ComposeExport } from "./ComposeExport";
-import { EngagedTime } from "./EngagedTime";
+import { GoatCounter } from "./GoatCounter";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
 export function SiteChrome({
   children,
   docsMode = false,
-  analytics = false,
+  goatcounter = false,
 }: {
   children: React.ReactNode;
   docsMode?: boolean;
-  analytics?: boolean;
+  goatcounter?: boolean;
 }) {
   const pathname = usePathname();
   const isDocs = docsMode || gardenMode === "docs";
@@ -33,7 +33,7 @@ export function SiteChrome({
     <>
       <NavigationFeedback />
       <ComposeExport lang={lang} />
-      {analytics ? <EngagedTime /> : null}
+      {goatcounter ? <GoatCounter /> : null}
       {skip}
       {isDocs ? <DocsHeader /> : <SiteHeader />}
       <div id="main-content">{children}</div>

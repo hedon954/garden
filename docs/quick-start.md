@@ -39,14 +39,14 @@ npm install
 
 ## 3. 接上评论
 
-评论在配好之前保持关闭，文章页会显示配置说明。四项没写进 Actions Variables 时，发布工作流会停下来，不会带着示例仓库上线。
+评论在配好之前保持关闭，文章页会显示配置说明。四项没写进 `site.config.yaml` 时，发布工作流会停下来，不会带着示例仓库上线。
 
 1. 准备一个公开 GitHub 仓库，并开启 Discussions。公开源码仓库可以直接用；私有源码要另建一个公开仓库。
 2. 打开 [Giscus](https://giscus.app/zh-CN)，安装 Giscus App，只授权这个仓库，并选一个分类。
 3. 复制仓库、仓库 ID、分类、分类 ID。
-4. 本地写入 `.env.local`，线上写入源码仓库 **Settings → Secrets and variables → Actions → Variables**。名称都是 `GISCUS_REPO`、`GISCUS_REPO_ID`、`GISCUS_CATEGORY`、`GISCUS_CATEGORY_ID`。
+4. 写入根目录 `site.config.yaml` 的 `giscus.repo`、`giscus.repoId`、`giscus.category`、`giscus.categoryId`。
 
-`garden init` 和第一次 `make dev` 都会再打印这四步。确定不开放评论时，把 Actions Variable `GISCUS_DISABLED` 设为 `1`。这是明确关闭，留空不算。
+`garden init` 和第一次 `make dev` 都会再打印这四步。确定不开放评论时，在 `site.config.yaml` 里写 `giscus: false`。这是明确关闭，留空不算。
 
 ## 4. 写上自己的名字
 
@@ -126,4 +126,4 @@ make update
 - 想先在本地看效果：运行 `make dev`，浏览器打开终端显示的地址。
 - 想绑定自己的域名：参考 [GitHub Pages 与自定义域名](github-pages.md)。
 
-Webmentions 和管理后台可以等写作流程跑顺后再配置。评论要在第一次发布前接好，或者用 `GISCUS_DISABLED=1` 明确关掉。
+Webmentions、GoatCounter 访问统计和管理后台可以等写作流程跑顺后再配置，都写在 `site.config.yaml`。不写 `goatcounter` 就没有访问统计。评论要在第一次发布前接好，或者写 `giscus: false` 明确关掉。

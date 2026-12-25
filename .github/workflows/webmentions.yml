@@ -17,8 +17,4 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Send mentions found in the public RSS feed
-        env:
-          SITE_URL_OVERRIDE: ${{ vars.SITE_URL }}
-        run: |
-          default_url="https://$GITHUB_REPOSITORY_OWNER.github.io"
-          SITE_URL="${SITE_URL_OVERRIDE:-$default_url}" npm run webmentions:send
+        run: npm run webmentions:send

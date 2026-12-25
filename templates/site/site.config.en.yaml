@@ -7,6 +7,22 @@ locale: en_US
 # assets: content/assets
 # Public address of the site. Full URLs pointing here inside posts render as internal links.
 # url: https://blog.example.com
+# Standalone admin URL. Static /admin redirects here.
+# adminUrl: https://admin.example.com
+# GoatCounter site origin. Omit to disable analytics.
+# goatcounter: https://example.goatcounter.com
+# Comments. Fill these in before publishing, or set giscus: false to publish without comments.
+# giscus:
+#   repo: owner/repository
+#   repoId: R_xxxxxxxxxx
+#   category: General
+#   categoryId: DIC_xxxxxxxxxx
+# Webmention.io domain, without https://
+# webmention:
+#   domain: blog.example.com
+# Public output repository for split-repository publishing.
+# publish:
+#   repository: owner/owner.github.io
 # Site icons; falls back to Garden's built-in icons when omitted.
 # brand:
 #   logo: brand/logo.svg

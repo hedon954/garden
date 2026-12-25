@@ -30,15 +30,7 @@ export function Comments({ slug }: { slug: string }) {
               Giscus
             </a>
             {t.commentsSetupMiddle}
-            <code>.env.local</code>
-            {t.commentsSetupAnd}
-            <code>GISCUS_REPO</code>
-            {t.commentsSetupJoin}
-            <code>GISCUS_REPO_ID</code>
-            {t.commentsSetupJoin}
-            <code>GISCUS_CATEGORY</code>
-            {t.commentsSetupJoin}
-            <code>GISCUS_CATEGORY_ID</code>
+            <code>site.config.yaml</code>
             {t.commentsSetupEnd}
           </p>
         </div>

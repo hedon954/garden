@@ -495,10 +495,10 @@ test("keeps the admin studio protected and writes content through GitHub", async
   assert.match(distributionApi, /X_USER_ACCESS_TOKEN/);
   assert.match(distributionApi, /CSDN_SYNC_WEBHOOK/);
   assert.match(workflow, /actions\/deploy-pages/);
-  assert.match(workflow, /PAGES_REPOSITORY/);
+  assert.match(workflow, /pages_repository/);
   assert.match(workflow, /PAGES_DEPLOY_KEY/);
   assert.match(workflow, /prepare-pages-output\.mjs/);
-  assert.match(workflow, /STATIC_EXPORT=1/);
+  assert.match(workflow, /site-publish-config\.mjs/);
   assert.match(verifyWorkflow, /pages:validate/);
 });
 
@@ -1001,10 +1001,10 @@ test("the blog page is the sole canonical and BlogPosting original", async () =>
   assert.equal(columnJson.filter((item) => item["@type"] === "BlogPosting").length, 0);
 });
 
-test("pages omit the analytics script when NEXT_PUBLIC_ANALYTICS_DOMAIN is unset", async () => {
+test("pages omit GoatCounter when NEXT_PUBLIC_GOATCOUNTER is unset", async () => {
   const html = await (await render("/")).text();
-  assert.doesNotMatch(html, /plausible\.io/u);
-  assert.doesNotMatch(html, /data-domain=/u);
+  assert.doesNotMatch(html, /gc\.zgo\.at\/count\.js/u);
+  assert.doesNotMatch(html, /data-goatcounter=/u);
 });
 
 test("the 404 page has exactly one robots meta (noindex); ordinary pages write none and keep Google's preview limits", async () => {
