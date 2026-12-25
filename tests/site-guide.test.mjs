@@ -27,6 +27,8 @@ test('actual init entrypoint selects both guide locales and preserves a preexist
   fs.copyFileSync(path.join(engineRoot,'bin/garden.mjs'),path.join(harness,'bin/garden.mjs'));
   for(const name of ['dev-server.mjs','site-guide.mjs','garden-paths.mjs','vinext-runtime.mjs','shipped-files.mjs','shipped-history.mjs'])fs.symlinkSync(path.join(engineRoot,'scripts',name),path.join(harness,'scripts',name));
   fs.mkdirSync(path.join(harness,'ui'));fs.symlinkSync(path.join(engineRoot,'ui/core'),path.join(harness,'ui/core'));
+  fs.symlinkSync(path.join(engineRoot,'ui/garden'),path.join(harness,'ui/garden'));
+  fs.symlinkSync(path.join(engineRoot,'node_modules'),path.join(harness,'node_modules'));
   fs.writeFileSync(path.join(harness,'scripts/managed-skills.mjs'),'export function installManagedSkills(){return [];}');
   fs.writeFileSync(path.join(harness,'scripts/editors-kit.mjs'),'export async function editorsInstall(){};export async function offerEditorsOnce(){};');
   for(const lang of ['zh','en'])for(const custom of [false,true]){
