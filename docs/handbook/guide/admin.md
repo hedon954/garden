@@ -109,7 +109,7 @@ Garden 采用**静态阅读端与动态管理端完全分离**的架构：公开
      --restart unless-stopped \
      garden-admin
    ```
-3. 将 `https://admin.example.com` 反向代理至本机 `127.0.0.1:3000`，并在博客源码仓库的 GitHub Actions Variables 中填入 `ADMIN_URL=https://admin.example.com`。
+3. 将 `https://admin.example.com` 反向代理至本机 `127.0.0.1:3000`，并在博客源码仓库的 `site.config.yaml` 写入 `adminUrl: https://admin.example.com`。
 
 ### 方案三：无服务器远端部署（Cloudflare Workers）
 

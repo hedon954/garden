@@ -41,7 +41,25 @@ pages:
 url: https://blog.example.com
 ```
 
-文章里写成完整网址的站内链接（例如 `https://blog.example.com/blog/hello/`）会按站内链接显示：在当前标签页打开，不带外链图标，也不会生成链接卡片。http 和 https、带不带 `www.`、结尾有没有 `/` 都算同一个站点；其他子域名（例如 `docs.blog.example.com`）仍是外链。链接会改写成 `/blog/hello/` 这样的站内路径，查询参数和 `#` 锚点保留。不写 `url` 时使用构建环境里的 `SITE_URL`；两者都没有，就不做这项识别。
+这是站点的正式地址，用来生成 canonical、RSS 和 Sitemap。文章里写成完整网址的站内链接（例如 `https://blog.example.com/blog/hello/`）会按站内链接显示：在当前标签页打开，不带外链图标，也不会生成链接卡片。http 和 https、带不带 `www.`、结尾有没有 `/` 都算同一个站点；其他子域名（例如 `docs.blog.example.com`）仍是外链。链接会改写成 `/blog/hello/` 这样的站内路径，查询参数和 `#` 锚点保留。不写 `url` 时，这项识别才会退回构建环境里的 `SITE_URL`。
+
+评论、访问统计、Webmention、管理后台地址和双仓发布目标也写在同一份文件里：
+
+```yaml
+adminUrl: https://admin.example.com
+goatcounter: https://example.goatcounter.com
+giscus:
+  repo: owner/repository
+  repoId: R_xxxxxxxxxx
+  category: General
+  categoryId: DIC_xxxxxxxxxx
+webmention:
+  domain: blog.example.com
+publish:
+  repository: owner/owner.github.io
+```
+
+不写 `goatcounter` 就没有访问统计。确定不开放评论时写 `giscus: false`。这些都是公开值，可以提交进仓库。Deploy Key、OAuth Secret 这类密钥仍放在 GitHub Secrets 或后台环境变量里。
 
 站点图标和浏览器标签页图标写在 `brand`：
 

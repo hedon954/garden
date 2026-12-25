@@ -22,6 +22,17 @@ locale: zh_CN
 # 文章附件目录。省略时为 content/assets，并与 posts 的相对路径对齐。
 assets: content/assets
 url: https://blog.example.com
+adminUrl: https://admin.example.com
+goatcounter: https://example.goatcounter.com
+giscus:
+  repo: owner/repository
+  repoId: R_xxxxxxxxxx
+  category: General
+  categoryId: DIC_xxxxxxxxxx
+webmention:
+  domain: blog.example.com
+publish:
+  repository: owner/owner.github.io
 
 brand:
   logo: brand/logo.svg
@@ -80,7 +91,12 @@ redirects:
 | `description` | 是 | `string` | 站点整体简介，用于首页 SEO 描述与 RSS 频道说明 |
 | `locale` | 是 | `string` | 站点界面语言：`zh_CN` 为中文界面，`en_US`（或 `en` 开头）切换全站界面、日期格式与构建提示为英文 |
 | `assets` | 否 | `string` | 文章附件根目录，相对站点根目录。省略时为 `content/assets`。`content/posts/redis/redis-datatype.md` 的配图和下载文件放在 `content/assets/redis/redis-datatype/` |
-| `url` | 否 | `string` | 站点公开根地址（如 `https://hedon.top`）。正文中指向该域名的完整链接会自动按站内链接渲染，不新开标签页 |
+| `url` | 否 | `string` | 站点公开根地址（如 `https://hedon.top`）。用于 canonical、RSS、Sitemap，以及把正文里指向该域名的完整链接识别为站内链接 |
+| `adminUrl` | 否 | `string` | 独立管理后台地址。静态站访问 `/admin` 时跳到这里 |
+| `goatcounter` | 否 | `string` | GoatCounter 站点根地址。设置后统计访问，博文页显示该篇次数。不写则完全关闭 |
+| `giscus` | 发布前必填，或写 `false` | `object \| false` | 评论四项：`repo`、`repoId`、`category`、`categoryId`。写 `false` 表示明确关闭评论 |
+| `webmention.domain` | 否 | `string` | `webmention.io` 域名，不含 `https://` |
+| `publish.repository` | 双仓发布时必填 | `string` | 公开产物仓库，例如 `owner/owner.github.io`。Deploy Key 私钥仍放在 Secret `PAGES_DEPLOY_KEY` |
 | `brand.logo` | 否 | `string \| false` | 顶栏左侧品牌图标路径（相对仓库根目录的 `.svg` 文件，构建期做安全清洗并内联）；设为 `false` 隐藏图标，省略时使用内置图标 |
 | `brand.favicon` | 否 | `string` | 浏览器标签页图标路径（相对 `public/`，默认 `/favicon.svg`，构建期同步生成 `/favicon.ico`） |
 | `brand.appleTouchIcon` | 否 | `string \| false` | iOS / macOS 添加到主屏幕图标路径（默认 `/apple-touch-icon.png`，设为 `false` 可关闭） |
@@ -171,17 +187,13 @@ references:
 
 ---
 
-## 4. 构建与发布环境变量（Actions Variables & `.env.local`）
+## 4. 构建与发布环境变量
+
+公开配置写在 `site.config.yaml`。下面这些是本地或 CI 构建开关，以及必须留在 Secret 里的密钥。
 
 | 变量名 | 作用域 | 说明 |
 | :--- | :--- | :--- |
-| `SITE_URL` | Actions Variable / 构建 | 公开站点根 URL（如 `https://hedon.top`），用于生成 canonical、RSS、Sitemap 与 OpenGraph 链接 |
-| `PAGES_REPOSITORY` | Actions Variable | 双仓模式下目标公开仓库（如 `owner/owner.github.io`）；配合 Secret `PAGES_DEPLOY_KEY` 使用 |
-| `GISCUS_REPO`、`GISCUS_REPO_ID`、`GISCUS_CATEGORY`、`GISCUS_CATEGORY_ID` | `.env.local` / Actions Variable | Giscus 评论系统必填四元组 |
-| `GISCUS_DISABLED` | Actions Variable / 构建 | 设为 `1` 时明确关闭评论系统并放行无 Giscus 配置的构建 |
-| `ADMIN_URL` | Actions Variable | 独立管理后台地址；设置后静态站访问 `/admin` 会给出跳转入口 |
-| `WEBMENTION_IO_DOMAIN` | Actions Variable / `.env.local` | 接入 `webmention.io` 的域名，开启开放网络提及展示与接收 |
-| `ANALYTICS_DOMAIN`、`ANALYTICS_SCRIPT` | Actions Variable | 无 Cookie 访问统计域名与脚本地址（默认兼容 Plausible）。设置后 Plausible 按路径给出 PV/UV；页面可见期间还会发送 `reading-time` 自定义事件（秒数，单次访问有上限）。未设置时页面不发任何统计请求。 |
+| `PAGES_DEPLOY_KEY` | Actions Secret | 双仓发布用的 Deploy Key 私钥，只能写公开产物仓库 |
 | `CONTENT_INCLUDE_DRAFTS` | 本地命令环境变量 | `make dev` 默认设为 `1`；想在本地预览不含草稿的正式效果可执行 `CONTENT_INCLUDE_DRAFTS=0 make dev` |
 | `GARDEN_OFFLINE` | 本地 / CI 构建环境变量 | 设为 `1` 时跳过外链 Favicon/OG 抓取、远程图片尺寸探测与远程文件体积探测，纯用本地缓存离线构建 |
 | `NEXT_PUBLIC_BASE_PATH` | 子路径构建环境变量 | 当站点挂载在子路径（如 `/garden`）时统一为路由、静态资源与搜索索引添加前缀 |
@@ -203,6 +215,7 @@ references:
 | **CLI、校验门禁与 AI 技能** | `Makefile` 日常命令、`garden verify` / `garden ui` 脚本集、`AGENTS.md` 与 `garden-compose` / `garden-post-review` 技能 | [常用脚本](/garden/scripts/) |
 | **编辑器原生插件** | Typora 与 VS Code / Cursor 插件：`/garden` 图形选择器、原位交互预览、CodeLens 诊断与围栏一键折叠 | [扩展插件](/garden/extensions/) |
 | **独立管理后台** | GitHub OAuth 白名单登录、阿里云 OSS 媒体直传、首页置顶写回 Git、X / 知乎 / 掘金 / CSDN 分发、在线 Compose 写作台 | [使用指南 · 管理后台](/garden/guide/admin/) |
+| **访问统计（可选）** | 在 `site.config.yaml` 写入 `goatcounter` 后统计访问，博文页显示该篇次数，每天明细在 GoatCounter 后台。不配置则完全关闭 | [详细教程 · 站点全局配置](/garden/guide/tutorial/) |
 
 ---
 

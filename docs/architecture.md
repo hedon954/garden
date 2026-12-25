@@ -42,4 +42,4 @@ flowchart LR
 
 ## 安全边界
 
-公开构建只读取 Actions Variables（例如 `SITE_URL`）。双仓发布额外读取 `PAGES_DEPLOY_KEY`，该 Deploy Key 只能写公开产物仓库；它不能读取私有源码，也不交给后台。OAuth Client Secret、会话密钥、内容仓库 PAT 与外部平台令牌只保存于后台服务的 Secret。源码仓库中仍不得出现任何真实令牌或 `.env.local`。
+公开构建读取 `site.config.yaml` 里的公开配置，例如 `url`、`giscus`、`goatcounter`。双仓发布额外读取 Secret `PAGES_DEPLOY_KEY`，该 Deploy Key 只能写公开产物仓库；它不能读取私有源码，也不交给后台。OAuth Client Secret、会话密钥、内容仓库 PAT 与外部平台令牌只保存于后台服务的 Secret。源码仓库中仍不得出现任何真实令牌或 `.env.local`。

@@ -10,7 +10,7 @@ export const githubUsername = siteConfig.author.github;
 const normalizeBaseUrl = (value: string) => value.replace(/\/+$/u, "");
 
 export async function getSiteUrl() {
-  const configured = process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL;
+  const configured = siteConfig.url ?? process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL;
   if (configured || process.env.STATIC_EXPORT === "1") {
     return normalizeBaseUrl(configured ?? fallbackUrl);
   }
@@ -28,7 +28,7 @@ export async function getSiteUrl() {
 
 export function configuredSiteUrl() {
   return normalizeBaseUrl(
-    process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? fallbackUrl,
+    siteConfig.url ?? process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? fallbackUrl,
   );
 }
 
@@ -36,15 +36,21 @@ export function absoluteUrl(pathname: string, baseUrl: string) {
   return new URL(pathname, `${normalizeBaseUrl(baseUrl)}/`).toString();
 }
 
+function configuredWebmentionDomain() {
+  const domain = (siteConfig.webmention?.domain ?? process.env.WEBMENTION_IO_DOMAIN ?? "").trim();
+  if (!domain || domain === "example.com") return "";
+  return domain;
+}
+
 export function webmentionEndpoint() {
   const explicit = process.env.WEBMENTION_ENDPOINT;
-  if (explicit) return explicit;
-  const domain = process.env.WEBMENTION_IO_DOMAIN;
+  if (explicit && !explicit.includes("example.com")) return explicit;
+  const domain = configuredWebmentionDomain();
   return domain ? `https://webmention.io/${domain}/webmention` : undefined;
 }
 
 export function webmentionApiEndpoint() {
-  const domain = process.env.WEBMENTION_IO_DOMAIN;
+  const domain = configuredWebmentionDomain();
   return domain
     ? `https://webmention.io/api/mentions.jf2?domain=${encodeURIComponent(domain)}`
     : undefined;

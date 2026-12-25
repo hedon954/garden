@@ -43,7 +43,7 @@ https://admin.example.com/api/auth/github/callback
 
 ## 三种部署方式
 
-公开博客始终部署在 GitHub Pages；以下方式只部署带 `/admin` 与 `/api/*` 的独立后台。后台来自 `hd-garden` 包内的 `app/admin` 与 `app/api/admin`，不是另一个源码仓库或另一套编辑器。三种方式使用同一组环境变量与同一份源码，域名不同只需同步更新 `ADMIN_URL`、OAuth Callback URL 和 Pages 的 `ADMIN_URL` Variable。
+公开博客始终部署在 GitHub Pages；以下方式只部署带 `/admin` 与 `/api/*` 的独立后台。后台来自 `hd-garden` 包内的 `app/admin` 与 `app/api/admin`，不是另一个源码仓库或另一套编辑器。三种方式使用同一组环境变量与同一份源码，域名不同只需同步更新后台的 `ADMIN_URL`、OAuth Callback URL，以及博客 `site.config.yaml` 里的 `adminUrl`。
 
 ### 1. 本地部署
 

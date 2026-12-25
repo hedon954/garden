@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0
+
+- 访问统计改为可选的 GoatCounter。在 `site.config.yaml` 写入 `goatcounter` 后，页面统计访问，博文页显示该篇访问次数；每天的明细在 GoatCounter 后台查看。不写则不加载统计脚本，也不显示次数。
+- 站点公开地址、评论、Webmention、管理后台地址和双仓发布目标改写在 `site.config.yaml`，发布时不再要求到 GitHub Actions Variables 里填写。Deploy Key 私钥仍放在 Secret `PAGES_DEPLOY_KEY`。
+- 去掉 Plausible 统计和阅读时长上报。已经发出的 0.15.6 发布记录仍保留当时的说明。
+
 ## 0.16.3
 
 - Mermaid 升级到 13.0，流程图与状态图改用 ELK 分层与正交圆角连线；博客、Compose `<Diagram />` 与 Typora 插件共用同一套 Garden 纸墨主题（纸底节点 + 浅暖灰分组，兼顾浅色与暗色），加宽中文节点减少生硬折行，并修复 `flowchart BT` / `TD` 长标题子图出现大段空白的上游 ELK 转置问题。

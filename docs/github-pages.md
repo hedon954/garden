@@ -11,7 +11,7 @@ Garden 支持两种发布方式。两种方式都只发布静态阅读端：博�
 3. 在 **Settings → Actions → General** 中允许工作流发布 Pages。
 4. 推送一次 `main`，等待 **Verify and publish blog** 完成。
 
-未设置 `PAGES_REPOSITORY` 时，工作流会使用 GitHub 官方 Pages Artifact 直接发布当前仓库。
+未设置 `publish.repository` 时，工作流会使用 GitHub 官方 Pages Artifact 直接发布当前仓库。
 
 ## 方式二：GitHub Free 私有源码双仓
 
@@ -49,10 +49,11 @@ Deploy Key 只拥有公开产物仓库的权限，不要复用管理后台的 PA
 
 ### 3. 指定公开产物仓库
 
-在私有源码仓库的 Actions Variables 中设置：
+在私有源码仓库的 `site.config.yaml` 写入：
 
-```text
-PAGES_REPOSITORY=owner/owner.github.io
+```yaml
+publish:
+  repository: owner/owner.github.io
 ```
 
 之后继续在私有源码仓库运行：
@@ -77,21 +78,22 @@ Folder: /(root)
 
 公开产物仓库只承担静态托管：关闭 Issues、Wiki、Projects 和 Dependabot 更新，不创建源码分支或工作流。不要给 `main` 添加会阻止 Deploy Key 强制更新的规则；每次发布都会创建无父提交的新快照，因此历史不会持续累积。
 
-## Actions Variables
+## 公开配置写在 site.config.yaml
 
-除双仓模式的 `PAGES_REPOSITORY` 外，其余构建配置都放在源码仓库：
+站点地址、评论、统计这些公开值都写在源码仓库的 `site.config.yaml`，不用再去 GitHub Actions Variables 里填一遍。
 
-| Variable | 何时需要 | 示例 |
+| 字段 | 何时需要 | 示例 |
 | --- | --- | --- |
-| `SITE_URL` | 自定义域名 | `https://blog.example.com` |
-| `ADMIN_URL` | 已部署独立管理后台后 | `https://admin.example.com` |
-| `GISCUS_REPO`、`GISCUS_REPO_ID`、`GISCUS_CATEGORY`、`GISCUS_CATEGORY_ID` | 发布前必填 | 见[外部集成](integrations.md) |
-| `GISCUS_DISABLED` | 明确关闭评论时设为 `1` | `1` |
-| `WEBMENTION_IO_DOMAIN` | 启用 Webmentions 时 | `blog.example.com` |
-| `ANALYTICS_DOMAIN`、`ANALYTICS_SCRIPT` | 使用无 Cookie 统计时 | `blog.example.com`、脚本 URL。PV/UV 按路径出现在 Plausible；阅读时长以 `reading-time` 自定义事件上报，不进 Garden 管理页。未设置时页面不加载统计脚本。 |
-| `PAGES_REPOSITORY` | GitHub Free 私有源码双仓 | `owner/owner.github.io` |
+| `url` | 自定义域名 | `https://blog.example.com` |
+| `adminUrl` | 已部署独立管理后台后 | `https://admin.example.com` |
+| `giscus` | 发布前必填，或写 `giscus: false` 关闭评论 | 见[外部集成](integrations.md) |
+| `webmention.domain` | 启用 Webmentions 时 | `blog.example.com` |
+| `goatcounter` | 使用 GoatCounter 时 | `https://example.goatcounter.com`。页面统计访问，博文页显示该篇访问次数；每天的明细在 GoatCounter 后台。需打开站点设置里的公开计数。不写等于没有这项功能。 |
+| `publish.repository` | GitHub Free 私有源码双仓 | `owner/owner.github.io` |
 
-`SITE_URL` 应为最终公开地址，不要带结尾 `/`。当前版本以根域名 Pages 站点或自定义域名为标准路径，避免项目子路径破坏动态文章路由。
+双仓发布仍要把 Deploy Key 私钥存成 Secret `PAGES_DEPLOY_KEY`。这是密钥，不写进配置文件。
+
+`url` 应为最终公开地址，不要带结尾 `/`。当前版本以根域名 Pages 站点或自定义域名为标准路径，避免项目子路径破坏动态文章路由。
 
 ## 自定义域名迁移
 

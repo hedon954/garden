@@ -12,7 +12,7 @@
 | 审查一篇博文 | [审查 skill](../.agents/skills/garden-post-review/SKILL.md) |
 | 改站点名称和页面标题 | [站点配置](site-configuration.md) |
 | 用 GitHub Pages 或自定义域名发布 | [部署公开博客](github-pages.md) |
-| 开启评论、Webmentions 或内容分发 | [外部集成](integrations.md) |
+| 开启评论、Webmentions、访问统计或内容分发 | [外部集成](integrations.md) |
 | 部署管理后台 | [独立管理后台](admin-service.md) |
 
 ## 想了解系统细节

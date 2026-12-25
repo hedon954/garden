@@ -7,6 +7,22 @@ locale: zh_CN
 # assets: content/assets
 # 站点的公开地址。文章里指向这个地址的完整网址会按站内链接显示。
 # url: https://blog.example.com
+# 独立管理后台地址。静态站访问 /admin 时跳到这里。
+# adminUrl: https://admin.example.com
+# GoatCounter 站点根地址。不写就没有访问统计。
+# goatcounter: https://example.goatcounter.com
+# 评论。发布前填写；确定不开放时写 giscus: false
+# giscus:
+#   repo: owner/repository
+#   repoId: R_xxxxxxxxxx
+#   category: General
+#   categoryId: DIC_xxxxxxxxxx
+# Webmention.io 域名，不含 https://
+# webmention:
+#   domain: blog.example.com
+# 双仓发布时，公开产物仓库。
+# publish:
+#   repository: owner/owner.github.io
 # 站点图标，不写时使用 Garden 自带的图标。
 # brand:
 #   logo: brand/logo.svg

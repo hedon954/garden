@@ -29,6 +29,12 @@ export type SiteConfig = {
   footer: string;
   /** 文章附件目录，相对站点根目录。省略时为 content/assets。 */
   assets?: string;
+  url?: string;
+  adminUrl?: string;
+  goatcounter?: string;
+  giscus?: false | { repo?: string; repoId?: string; category?: string; categoryId?: string };
+  webmention?: { domain?: string };
+  publish?: { repository?: string };
 };
 
 /** 站点身份来自根目录 site.config.yaml，由 garden sync 生成。 */

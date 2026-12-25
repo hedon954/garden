@@ -20,6 +20,7 @@ Mermaid 固定使用中性主题，并提供“图表 / Code”两种查看方�
 
 - Giscus（GitHub Discussions）评论。
 - Webmentions 接收与发出。
+- 可选的 GoatCounter 访问统计：配置后博文页显示该篇访问次数，每天明细在 GoatCounter 后台。不配置则完全关闭。
 - RSS、sitemap、robots、canonical 与 Open Graph 元数据。
 - 关于页展示 GitHub 仓库数、followers、近 30 天 commits、置顶仓库、贡献热点图与最近公开活动。
 

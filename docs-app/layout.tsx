@@ -8,6 +8,7 @@ import { SiteChrome } from "../engine-app/components/SiteChrome";
 import { getSiteUrl } from "../engine-app/lib/site";
 import { brand, siteLinks } from "@garden/site-config";
 import { HANDBOOK_UI } from "../engine-app/lib/garden-docs-meta";
+import { GOATCOUNTER_SCRIPT, goatcounterCountUrl, goatcounterEndpoint } from "../ui/garden/goatcounter.mjs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const origin = await getSiteUrl();
@@ -64,10 +65,7 @@ export default function DocsRootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const analyticsDomain = process.env.NEXT_PUBLIC_ANALYTICS_DOMAIN;
-  const analyticsScript =
-    process.env.NEXT_PUBLIC_ANALYTICS_SCRIPT ??
-    "https://plausible.io/js/script.js";
+  const goatcounter = goatcounterEndpoint(process.env.NEXT_PUBLIC_GOATCOUNTER);
 
   return (
     <html lang="zh-CN" suppressHydrationWarning>
@@ -78,16 +76,19 @@ export default function DocsRootLayout({
               '(function(){try{var t=localStorage.getItem("theme");var d=t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";}catch(e){}})();',
           }}
         />
-        {analyticsDomain && (
-          <script
-            defer
-            data-domain={analyticsDomain}
-            src={analyticsScript}
-          />
+        {goatcounter && (
+          <>
+            <script
+              dangerouslySetInnerHTML={{
+                __html: "window.goatcounter=window.goatcounter||{};window.goatcounter.no_onload=true;",
+              }}
+            />
+            <script async data-goatcounter={goatcounterCountUrl(goatcounter)} src={GOATCOUNTER_SCRIPT} />
+          </>
         )}
       </head>
       <body>
-        <SiteChrome docsMode analytics={Boolean(analyticsDomain)}>{children}</SiteChrome>
+        <SiteChrome docsMode goatcounter={Boolean(goatcounter)}>{children}</SiteChrome>
       </body>
     </html>
   );

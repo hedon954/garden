@@ -111,7 +111,7 @@ Garden 原生支持两种 GitHub Pages 发布拓扑，你可以按是否需要�
    - 打开公开产物仓库 `owner/owner.github.io` → **Settings → Deploy keys**，添加公钥 `garden-pages-deploy.pub`，并勾选 **Allow write access**。
    - 打开私有源码仓库 `owner/blog-source` → **Settings → Secrets and variables → Actions → Secrets**，新建 Secret `PAGES_DEPLOY_KEY`，填入私钥 `garden-pages-deploy` 内容，保存后删除本地临时密钥文件。
 4. **指定发布目标与 Pages 分支**：
-   - 在私有源码仓库 **Actions → Variables** 中新增变量 `PAGES_REPOSITORY`，值为 `owner/owner.github.io`（若绑定了自定义域名，同时新增 `SITE_URL=https://你的域名`）。
+   - 在私有源码仓库的 `site.config.yaml` 写入 `publish.repository: owner/owner.github.io`。若绑定了自定义域名，同时写上 `url: https://你的域名`。
    - 在公开产物仓库 **Settings → Pages** 中设置 `Source: Deploy from a branch`，选择 `main` 分支与 `/(root)` 目录。
 
 ---
@@ -122,9 +122,13 @@ Garden 原生支持两种 GitHub Pages 发布拓扑，你可以按是否需要�
 
 1. **评论系统（Giscus，发布工作流必检项）**：
    - 准备一个已开启 **Discussions** 的公开仓库（双仓模式下可直接使用公开产物仓或新建 `blog-comments` 仓），打开 [giscus.app](https://giscus.app/zh-CN) 安装 Giscus App。
-   - 将生成的四项参数同时写入本地 `.env.local` 和源码仓库的 **GitHub Actions Variables**：`GISCUS_REPO`、`GISCUS_REPO_ID`、`GISCUS_CATEGORY`、`GISCUS_CATEGORY_ID`。
-   - **如果不打算开启评论**：在源码仓库的 Actions Variables 中设置 `GISCUS_DISABLED=1`，否则发布工作流会主动拦截未配置评论的构建。
-2. **编辑器插件与 AI 技能（可选但强烈推荐）**：
+   - 将生成的四项参数写入 `site.config.yaml` 的 `giscus.repo`、`giscus.repoId`、`giscus.category`、`giscus.categoryId`。
+   - **如果不打算开启评论**：在 `site.config.yaml` 里写 `giscus: false`，否则发布工作流会主动拦截未配置评论的构建。
+2. **访问统计（可选）**：
+   - 需要看每篇被访问多少次时，到 [GoatCounter](https://www.goatcounter.com/signup) 注册，把站点根地址写入 `site.config.yaml` 的 `goatcounter`。
+   - 在 GoatCounter 站点设置里打开 **Allow adding visitor counts on your website**，博文页才会显示该篇访问次数。每天的明细登录 GoatCounter 后台查看。
+   - **不配置就没有这项功能**：页面不加载统计脚本，也不显示访问次数。
+3. **编辑器插件与 AI 技能（可选但强烈推荐）**：
    - 运行 `npx garden editors install` 可一键把 Garden 插件安装进本机 **VS Code / Cursor** 或 **Typora**，输入 `/garden` 即可呼出常用图示选择器（详见 [扩展插件](/garden/extensions/)）。
    - 升级 `hd-garden` 版本后，可运行 `make skill` 同步最新内置 AI 技能。
 
