@@ -78,12 +78,12 @@ export function contentToSearchText(content) {
   return replaceFences(stripCardMarkers(withoutDiagramMarkup),fence=>{const c=readCompose(fence);return c?c.play?(c.payload?` ${c.payload.caption} ${renderStatic(c.payload,"text")} `:" "):c.ok?` ${composeText(c.doc)} `:" ":undefined;});
 }
 export function contentForFeed(content,{pageUrl="",siteUrl=""}={}) {
-  const snapshot=p=>`<figure>${readableHtml(renderStatic(p,"html"),{siteUrl})}<figcaption>${escapeHtml(p.caption)}${pageUrl?` · <a href="${escapeHtml(pageUrl+"#ui-"+p.id)}">在网页中交互</a>`:""}</figcaption></figure>`;
+  const snapshot=p=>{const caption=String(p.caption??"").trim();const link=pageUrl?`<a href="${escapeHtml(pageUrl+"#ui-"+p.id)}">在网页中交互</a>`:"";const figcaption=caption||link?`<figcaption>${caption?escapeHtml(caption):""}${caption&&link?" · ":""}${link}</figcaption>`:"";return `<figure>${readableHtml(renderStatic(p,"html"),{siteUrl})}${figcaption}</figure>`;};
   const source=replaceElements(content,(block,fallback)=>{const p=block.payload?readPayload(JSON.stringify(block.payload)):null;return p?snapshot(p):block.composeFeature?readableHtml(element(block).replace("</garden-block>",fallback+"</garden-block>"),{siteUrl}):undefined;});
   return replaceFences(stripCardMarkers(source),fence=>{const c=readCompose(fence);return c?c.play?(c.payload?snapshot(c.payload):""):c.ok?readableHtml(renderCompose(c.doc,{scope:`feed${fence.startLine}`}),{siteUrl}):"":undefined;});
 }
 export function contentForDistribution(content,{pageUrl="",siteUrl=""}={}) {
-  const snapshot=p=>`${renderStatic(p,"markdown",{siteUrl})}\n\n*${p.caption}*${pageUrl?`\n\n[在原文中交互](${pageUrl}#ui-${p.id})`:""}`;
+  const snapshot=p=>{const caption=String(p.caption??"").trim();return `${renderStatic(p,"markdown",{siteUrl})}${caption?`\n\n*${caption}*` :""}${pageUrl?`\n\n[在原文中交互](${pageUrl}#ui-${p.id})`:""}`;};
   const source=replaceElements(content,block=>{const p=block.payload?readPayload(JSON.stringify(block.payload)):null;return p?snapshot(p):block.composeFeature&&block.name==="file"?fileFeedMarkdown(block.props,{siteUrl}):undefined;});
   return replaceFences(stripCardMarkers(source),fence=>{const c=readCompose(fence);return c?c.play?(c.payload?snapshot(c.payload):""):c.ok?composeMarkdown(c.doc,{siteUrl}):"":undefined;});
 }

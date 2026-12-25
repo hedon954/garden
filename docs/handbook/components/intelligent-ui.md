@@ -93,7 +93,7 @@ order: 35
 
 ### 2. 可调参数与图表（Play 模式）
 
-在围栏顶部写 `caption` / `frame` 与 `---`，下面用 `{@body}` 声明状态和计算公式，再把变量绑到 `<choice>`、`<slider>`、`<chart>` 和 `<stat>`。你可以把多条声明合写在一个 `{@body ...}` 里，也可以拆成多行：
+在围栏顶部写可选的 `caption` / `frame` 与 `---`，下面用 `{@body}` 声明状态和计算公式，再把变量绑到 `<choice>`、`<slider>`、`<chart>` 和 `<stat>`。图本身已经说清楚时可以不写 `caption`。你可以把多条声明合写在一个 `{@body ...}` 里，也可以拆成多行：
 
 ````markdown
 ```garden compose #doc-fusion-demo

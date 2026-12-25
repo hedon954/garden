@@ -20,7 +20,7 @@ export function UiFigure({ payload, host }: { payload: UiPayload; host?: UiHost 
   return (
     <figure className="garden-ui" data-frame={frame} lang="en-US" id={`ui-${payload.id}`}>
       <UiRuntime payload={payload} host={host} />
-      <figcaption>{payload.caption}</figcaption>
+      {payload.caption ? <figcaption>{payload.caption}</figcaption> : null}
     </figure>
   );
 }
@@ -41,7 +41,7 @@ export function UiErrorCard({ caption, diagnostics, id }: { caption: string; dia
           ))}
         </ul>
       </div>
-      <figcaption>{caption || tx.missingCaption}</figcaption>
+      {caption ? <figcaption>{caption}</figcaption> : null}
     </figure>
   );
 }

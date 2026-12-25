@@ -24,11 +24,10 @@
 
 ## 参数与状态
 
-可调场景用块头 `caption`、`intent`、可选 `id/expect/frame`，然后 `---`，下面写 DIL：
+可调场景用块头可选 `caption` / `intent` / `id` / `expect` / `frame`，然后 `---`，下面写 DIL。图本身已经说清楚时不要补一句 caption：
 
 ````md
 ```garden compose
-caption: 参数变化会更新正文计算结果。
 intent: 保留作者的原话。
 ---
 {@body const [n, setN] = DIL.useState(2)}

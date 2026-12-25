@@ -21,11 +21,12 @@ test("a well-formed block passes, including its expect", () => {
   assert.deepEqual(result.diagnostics, []);
 });
 
-test("requires id and caption in the block header and rejects unknown keys", () => {
+test("requires id in the block header, allows omitted caption, and rejects unknown keys", () => {
   assert.deepEqual(new Set(errorCodes("<State a={1} />", "caption: x")), new Set(["ui-id"]));
-  assert.deepEqual(new Set(errorCodes("<State a={1} />", "id: a")), new Set(["ui-caption"]));
+  assert.deepEqual(errorCodes("<State a={1} />", "id: a"), []);
   assert.deepEqual(new Set(errorCodes("<State a={1} />", "id: a\ncaption: b\nsrc: ./x.ui")), new Set(["ui-header"]));
   assert.deepEqual(errorCodes("<State a={1} />", "id: Bad_Id\ncaption: b"), ["ui-id"]);
+  assert.deepEqual(errorCodes("<State a={1} />", "id: a\ncaption: 12"), ["ui-header"]);
 });
 
 test("interactive headers reject undocumented metadata rather than silently accepting it", () => {

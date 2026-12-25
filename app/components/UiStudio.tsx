@@ -390,7 +390,7 @@ function Studio({ configured, modelName, remaining: initialRemaining, recipes }:
             ) : (
               <figure className="garden-ui" lang="en-US">
                 <div className="garden-ui-body garden-ui-static" dangerouslySetInnerHTML={{ __html: renderStatic(shown, "html") }} />
-                <figcaption>{shown.caption}</figcaption>
+                {shown.caption ? <figcaption>{shown.caption}</figcaption> : null}
               </figure>
             )
           ) : (

@@ -27,7 +27,7 @@ description: "将原文与一句效果或参考图，编译为 Garden Compose �
 | 标题 + 右侧徽标 | `<row align="center" justify="between" wrap="nowrap"><title align="start">…</title><badge>…</badge></row>` | `references/layout-recipes.md` |
 | 顺序 / 分支 / 对比 / 时序 / 面板 | `flow-row`/`flow-stack`/`steps`/`fan`/`join`/`compare`/`lanes`/`tabs` | `references/composition-patterns.md` |
 | 2D 几何示意图（滑动窗口、内存指针、环形缓冲、弧线状态机、分支轨） | Compose 承载体例与标题 + 安全 `<svg viewBox="0 0 660 H">` 矢量岛 | `references/svg-patterns.md` |
-| 可调参数 / 数据图 / 响应式 `<svg>` | Play 模式（`caption:` + `---` + `{@body}` + 控件 / 图表 / 动态 `<svg>`） | `references/static-play.md` |
+| 可调参数 / 数据图 / 响应式 `<svg>` | Play 模式（`---` + `{@body}` + 控件 / 图表 / 动态 `<svg>`；`caption:` 可选） | `references/static-play.md` |
 | 高密度多区交互面板 / 动效 / 自定义 DOM | 多行 `<sandbox title="..." preset="editorial">`（`<template>`/`<style>`/`<script>`/`<fallback>`） | `references/sandbox-editorial.md` |
 
 陌生组合或参考图再读 `references/rendering-model.md`；需要把 ChatGPT 截图或交互卡片复刻为 Compose 时进入 `gpt-picture-to-garden` 技能。框与颜色分别按需读 `references/frames.md`、`references/colors.md`。`frame`、`tone`、`size` 是正交旋钮，微调时不换组件家族。

@@ -134,8 +134,8 @@ export function checkUiBlock(body, options = {}) {
   if (typeof header.id !== "string" || !ID_PATTERN.test(header.id)) {
     add("ui-id", headerLine(headerText, "id", lineOffset), "id 必填，只能用小写字母、数字和连字符");
   }
-  if (typeof header.caption !== "string" || !header.caption.trim()) {
-    add("ui-caption", headerLine(headerText, "caption", lineOffset), "caption 必填，写一句判断");
+  if (header.caption != null && header.caption !== "" && typeof header.caption !== "string") {
+    add("ui-header", headerLine(headerText, "caption", lineOffset), "caption 必须是文字");
   }
   if (header.frame !== undefined && header.frame !== "card" && header.frame !== "none") {
     add("ui-header", headerLine(headerText, "frame", lineOffset), "frame 只能是 card 或 none");
