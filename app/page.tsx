@@ -81,12 +81,9 @@ export default function Home() {
             {posts.length > 0 ? <Link className="sh-more" href={siteHref("/blog")}>{t.homeAllPosts(posts.length)}</Link> : null}
           </div>
           {posts.length === 0 ? <p className="sh-empty">{t.emptyPostsTitle}</p> : null}
-          <ol className="sh-rows">
+          <ol className={recent.slice(0, 6).every((post) => post.cover) ? "sh-rows has-covers" : "sh-rows"}>
             {recent.slice(0, 6).map((post) => (
               <li className="sh-row" key={post.path}>
-                <time className="num" dateTime={day(post.date)}>{homeListDate(post.date, undefined, siteLang)}</time>
-                <h3><Link href={postHref(post)}>{post.title}</Link></h3>
-                {post.description ? <p>{post.description}</p> : null}
                 {post.cover ? (
                   <CoverImage
                     className="cover"
@@ -96,6 +93,9 @@ export default function Home() {
                     sizes="(max-width: 820px) 96px, 136px"
                   />
                 ) : null}
+                <h3><Link href={postHref(post)}>{post.title}</Link></h3>
+                {post.description ? <p>{post.description}</p> : null}
+                <time className="num" dateTime={day(post.date)}>{homeListDate(post.date, undefined, siteLang)}</time>
               </li>
             ))}
           </ol>
