@@ -59,9 +59,9 @@ test("server-renders the finished blog home", async () => {
   assert.match(shell, /\.sh-foot-links a svg\{display:block;flex:none;width:16px;height:16px\}/);
   assert.match(shell, /:root\{--sh-date-track:7\.5em\}/);
   assert.match(shell, /:root:lang\(en\)\{--sh-date-track:5\.5em\}/);
-  assert.match(shell, /\.sh-home-grid \.sh-row\{grid-template-columns:var\(--sh-date-track\) minmax\(0,1fr\) auto\}/);
-  assert.match(shell, /\.sh-home-grid \.sh-rows\.has-covers\{display:grid;grid-template-columns:136px minmax\(0,1fr\) max-content;column-gap:16px\}/);
-  assert.match(shell, /\.sh-home-grid \.sh-row:has\(> img\.cover\)\{grid-template-columns:136px minmax\(0,1fr\) max-content;column-gap:16px\}/);
+  assert.match(shell, /\.sh-home-grid \.sh-row\{grid-template-columns:minmax\(0,1fr\) auto\}/);
+  assert.match(shell, /\.sh-home-grid \.sh-rows\.has-covers\{display:grid;grid-template-columns:136px minmax\(0,1fr\);column-gap:16px\}/);
+  assert.match(shell, /\.sh-home-grid \.sh-row:has\(> img\.cover\)\{grid-template-columns:136px minmax\(0,1fr\);column-gap:16px\}/);
   assert.match(shell, /grid-template-columns:subgrid/);
   assert.doesNotMatch(shell, /max-content\) minmax\(0,1fr\)/);
   const footer = html.match(/<footer class="sh-footer"[\s\S]*?<\/footer>/)?.[0] ?? "";

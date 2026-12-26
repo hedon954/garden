@@ -93,9 +93,11 @@ export default function Home() {
                     sizes="(max-width: 820px) 96px, 136px"
                   />
                 ) : null}
-                <h3><Link href={postHref(post)}>{post.title}</Link></h3>
+                <h3>
+                  <Link href={postHref(post)}>{post.title}</Link>
+                  <time className="num" dateTime={day(post.date)}>{homeListDate(post.date, undefined, siteLang)}</time>
+                </h3>
                 {post.description ? <p>{post.description}</p> : null}
-                <time className="num" dateTime={day(post.date)}>{homeListDate(post.date, undefined, siteLang)}</time>
               </li>
             ))}
           </ol>
