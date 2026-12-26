@@ -401,7 +401,7 @@ function ContentsSession({
     }
   }, [expanded]);
 
-  const toggleSection = (id: string) => setExpansion((current) => toggleTocSection(expandedTocSections(tree, current, activeId), id));
+  const toggleSection = (id: string) => setExpansion((current) => toggleTocSection(tree, current, expandedTocSections(tree, current, activeId), id));
 
   const navigateToHeading = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
     event.preventDefault();

@@ -12,6 +12,8 @@ test('next chapter collapses old path and scrolling backwards reconstructs it',(
 });
 test('heading-rank gaps follow actual parent relationships, not numeric rank differences',()=>{assert.equal(tree[1].children[0].id,'b1');assert.deepEqual(expand(follow,'b11'),['b','b1']);});
 test('expand all stays expanded across active headings until explicitly following again',()=>{const all={mode:'all'};for(const id of ['a','b11','c',undefined])assert.deepEqual(expand(all,id),['a','a1','a11','b','b1']);assert.deepEqual(expand(follow,'b'),['b']);});
-test('individual toggles freeze the visible branches and do not mutate previous state',()=>{
- const before=expandedTocSections(tree,follow,'a1'),manual=toggleTocSection(before,'a');assert.equal(manual.mode,'manual');assert.deepEqual([...before].sort(),['a','a1']);assert.deepEqual(expand(manual,'c'),['a1']);const reopened=toggleTocSection(expandedTocSections(tree,manual),'a');assert.deepEqual(expand(reopened,'b1'),['a','a1']);
+test('individual toggles pin only the clicked section and do not mutate previous state',()=>{
+ const before=expandedTocSections(tree,follow,'a1'),manual=toggleTocSection(tree,follow,before,'a');assert.equal(manual.mode,'manual');assert.deepEqual([...before].sort(),['a','a1']);assert.deepEqual(expand(manual,'a1'),['a1']);assert.deepEqual(expand(manual,'b1'),['b','b1']);
+ const pinnedOpen=toggleTocSection(tree,follow,expandedTocSections(tree,follow),'a');assert.deepEqual(expand(pinnedOpen,'a2'),['a']);assert.deepEqual(expand(pinnedOpen,'b1'),['a','b','b1']);
+ const reopened=toggleTocSection(tree,manual,expandedTocSections(tree,manual,'b1'),'a');assert.deepEqual(expand(reopened,'b1'),['a','b','b1']);
 });
