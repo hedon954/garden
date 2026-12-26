@@ -131,7 +131,7 @@ export default function Home() {
                   <div className="cover" style={{ background: "var(--well)" }}>
                     {first.columnCover ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={first.columnCover} alt={first.columnCoverAlt ?? ""} loading="lazy" decoding="async" />
+                      <img src={first.columnCover} alt="" loading="lazy" decoding="async" />
                     ) : null}
                   </div>
                   <div className="body">

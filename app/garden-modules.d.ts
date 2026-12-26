@@ -20,7 +20,6 @@ declare module "@garden/generated-content" {
     columnDescription?: string;
     columnStatus?: string;
     columnCover?: string;
-    columnCoverAlt?: string;
     order?: number;
     cover?: string;
     /** Resized WebP copies of a local cover, when the build had sharp. */
