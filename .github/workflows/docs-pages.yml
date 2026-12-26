@@ -43,6 +43,9 @@ jobs:
           NEXT_PUBLIC_BASE_PATH: /garden
         run: npm run docs:build
 
+      - name: Verify standalone docs export and slow-network navigation feedback
+        run: node --experimental-strip-types --test tests/docs-standalone-gate.test.mjs tests/navigation-feedback-browser.test.mjs
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
 

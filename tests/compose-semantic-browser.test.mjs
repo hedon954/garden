@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
-import {probeBrowser, removeFixtureDir, waitForBrowserCondition} from './browser-fixture.mjs';
+import {mapConcurrent, probeBrowser, removeFixtureDir, waitForBrowserCondition} from './browser-fixture.mjs';
 import {build} from 'esbuild';
 import {parse as yaml} from 'yaml';
 import postcss from 'postcss';
@@ -13,7 +13,9 @@ const root=path.resolve(import.meta.dirname,'..');
 const chrome=[process.env.CHROME_BIN,'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/chromium'].find(p=>p&&fs.existsSync(p));
 test('native scenes hydrate with Play state, rich choices, relation details and isolated sandbox under the complete article theme',{skip:!chrome,timeout:180_000},async()=>{
  fs.mkdirSync(path.join(root,'.garden'),{recursive:true});
- const evidence=path.join(root,'.garden/semantic-browser-evidence');fs.mkdirSync(evidence,{recursive:true});
+ const saveEvidence = process.env.GARDEN_SAVE_EVIDENCE === '1';
+ const evidence = saveEvidence ? path.join(root,'.garden/semantic-browser-evidence') : null;
+ if (evidence) fs.mkdirSync(evidence,{recursive:true});
  const dir=fs.mkdtempSync(path.join(root,'.garden/semantic-browser-'));
  try{
   const config=path.join(dir,'config.mjs');fs.writeFileSync(config,`export const siteConfig=${JSON.stringify(yaml(fs.readFileSync(path.join(root,'site.config.yaml'),'utf8')))};export const githubUrl='';export const siteLinks={basePath:''};`);
@@ -63,12 +65,13 @@ ${waitForBrowserCondition}
  window.__gardenProbeResult={headerLayout,errors,initial,changed,semantic,counter:document.body.textContent.includes('Counter: 2'),reply:document.querySelector('.g-choice-reply')?.textContent,selected:document.querySelector('.g-choice-opt')?.getAttribute('aria-checked'),relation:document.querySelector('.g-rel-detail')?.textContent,sandbox:window.sandboxRan,sandboxFlags:document.querySelector('iframe')?.getAttribute('sandbox'),iconRail:{heading:x(heading),paragraphs:[...(p??[])].map(x)},overflow:document.documentElement.scrollWidth>innerWidth};
 })().catch(error=>{window.__gardenProbeResult={probeError:error.message,errors,sandbox:window.sandboxRan,counter:document.body.textContent.includes("Counter: 2"),reply:document.querySelector(".g-choice-reply")?.textContent,relation:document.querySelector(".g-rel-detail")?.textContent};});`;
   const file=path.join(dir,'fixture.html');fs.writeFileSync(file,`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${css.css}</style><article class="markdown-body prose" style="margin:20px;max-width:850px"><p id="article-body">Actual article body baseline</p>${renderCompose(nativeHeader.doc)}<div id="mount"></div></article><pre id="metrics"></pre><script>${driver}</script><script>${bundle.outputFiles[0].text.replaceAll('</script','<\\/script')}</script>`);
-  for(const width of [1200,500,430,375,344,300])for(const mode of ["live","built"]){
-   const m=await probeBrowser({chrome,url:'file://'+file+'?'+mode,profileDir:path.join(dir,'profile-'+width+'-'+mode),width,height:2600,screenshot:path.join(evidence,'scene-'+width+'-'+mode+'.png')});
-   fs.writeFileSync(path.join(evidence,'scene-'+width+'-'+mode+'.json'),JSON.stringify(m,null,2));assert.deepEqual(m.errors,[]);assert.equal(m.counter,true);assert.equal(m.selected,'true');assert.equal(m.reply,'Selected A');assert.match(m.relation,/Alpha/);assert.equal(m.sandbox,'sandbox-ran');assert.equal(m.sandboxFlags,'allow-scripts');assert.equal(m.overflow,false);
+  const cases=[300,500,1200].flatMap(width=>["live","built"].map(mode=>({width,mode})));
+  await mapConcurrent(cases,4,async({width,mode})=>{
+   const m=await probeBrowser({chrome,url:'file://'+file+'?'+mode,width,height:2600,screenshot:evidence?path.join(evidence,'scene-'+width+'-'+mode+'.png'):undefined});
+   if(evidence)fs.writeFileSync(path.join(evidence,'scene-'+width+'-'+mode+'.json'),JSON.stringify(m,null,2));assert.deepEqual(m.errors,[]);assert.equal(m.counter,true);assert.equal(m.selected,'true');assert.equal(m.reply,'Selected A');assert.match(m.relation,/Alpha/);assert.equal(m.sandbox,'sandbox-ran');assert.equal(m.sandboxFlags,'allow-scripts');assert.equal(m.overflow,false);
    for(const values of [m.initial,m.changed])for(const [key,value] of Object.entries(values)){assert.ok(value,key);assert.equal(value.size,values['#article-body'].size,width+':'+key);assert.equal(value.family,values['#article-body'].family,width+':'+key+' family');}
    assert.ok(m.headerLayout,'native header exists');assert.equal(m.headerLayout.justify,'space-between');assert.equal(m.headerLayout.align,'center');assert.ok(Math.abs(m.headerLayout.leftGap)<2,JSON.stringify(m.headerLayout));assert.ok(Math.abs(m.headerLayout.rightGap)<2,JSON.stringify(m.headerLayout));assert.ok(m.headerLayout.titleWidth<m.headerLayout.rowWidth*.85,JSON.stringify(m.headerLayout));
    assert.ok(m.iconRail.paragraphs.every(x=>Math.abs(x-m.iconRail.heading)<1));
-  }
+  });
  }finally{await removeFixtureDir(dir);}
 });

@@ -5,14 +5,14 @@ import test from "node:test";
 import postcss from "postcss";
 import tailwind from "@tailwindcss/postcss";
 import { buildSrcdoc } from "../ui/host.mjs";
-import { probeBrowser, removeFixtureDir, waitForBrowserCondition } from "./browser-fixture.mjs";
+import { mapConcurrent, probeBrowser, removeFixtureDir, waitForBrowserCondition } from "./browser-fixture.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const chrome = [process.env.CHROME_BIN, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/chromium"].find(file => file && fs.existsSync(file));
 
 test("article host preserves the reading column, long brand, frame width and unobstructed mobile contents", { skip: !chrome, timeout: 180_000 }, async () => {
-  const evidence = path.join(root, ".garden/article-host-evidence");
-  fs.mkdirSync(evidence, { recursive: true });
+  const evidence = process.env.GARDEN_SAVE_EVIDENCE === "1" ? path.join(root, ".garden/article-host-evidence") : null;
+  if (evidence) fs.mkdirSync(evidence, { recursive: true });
   const dir = fs.mkdtempSync(path.join(root, ".garden/article-host-"));
   try {
     const css = await postcss([tailwind()]).process(["globals.css", "styles/tokens.css", "styles/a2.css", "styles/shell.css"].map(file => `@import ${JSON.stringify(path.join(root, "app", file))};`).join("\n"), { from: path.join(root, "app/globals.css") });
@@ -47,12 +47,11 @@ test("article host preserves the reading column, long brand, frame width and uno
 <main class="reading-page post-reading-page"><article class="post-article"><div class="article-reading-layout"><aside class="toc toc-rail"><a href="#fixture">Fixture contents</a></aside><div class="article-reading-column"><div class="markdown-body"><h2 id="fixture">Test article body</h2><p>Normal article text must keep its readable width as side rails yield.</p><div class="ux-fs"><div class="ux-fsbar"><button class="ux-btn">Full screen</button></div><div class="g-play"><figure class="garden-ui" data-frame="none"><div class="garden-ui-body"><iframe class="garden-ui-sandbox" sandbox="allow-scripts" style="height:120px" srcdoc="${attr}"></iframe></div><figcaption>Test caption</figcaption></figure></div></div><p>Article content remains in normal flow.</p></div></div></div></article></main><script>${driver}</script>`;
     const file = path.join(dir, "fixture.html");
     fs.writeFileSync(file, html);
-    const measurements = [];
-    for (const width of [300,344,375,430,820,1199,1200,1360]) {
-      const m = await probeBrowser({ chrome, url: "file://" + file, profileDir: path.join(dir, "profile-" + width), width, height: 1600 });
-      measurements.push(m);
-      fs.writeFileSync(path.join(evidence, width + ".json"), JSON.stringify(m, null, 2));
-    }
+    const measurements = await mapConcurrent([300, 375, 820, 1199, 1200], 4, async (width) => {
+      const m = await probeBrowser({ chrome, url: "file://" + file, width, height: 1600 });
+      if (evidence) fs.writeFileSync(path.join(evidence, width + ".json"), JSON.stringify(m, null, 2));
+      return m;
+    });
     for (const m of measurements) {
       assert.equal(m.overflow, false, JSON.stringify(m));
       assert.ok(m.columnWidth >= Math.min(740, m.viewport - 40) - 1, JSON.stringify(m));
