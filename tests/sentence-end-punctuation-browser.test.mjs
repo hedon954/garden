@@ -10,7 +10,7 @@ import rehypeKatex from "rehype-katex";
 import rehypeRaw from "rehype-raw";
 import { markdownPlugins } from "../app/lib/markdown-plugins.ts";
 import { rehypeKeepPunctuation } from "../ui/garden/rehype-keep-punctuation.mjs";
-import { probeBrowser, removeFixtureDir } from "./browser-fixture.mjs";
+import { mapConcurrent, probeBrowser, removeFixtureDir } from "./browser-fixture.mjs";
 
 const chrome = [process.env.CHROME_BIN, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/chromium"].find((file) => file && fs.existsSync(file));
 const root = path.resolve(import.meta.dirname, "..");
@@ -35,8 +35,8 @@ function render(markdown, keep) {
 
 test("sentence-end punctuation stays on the same line as the last grapheme at narrow and wide widths", { skip: !chrome, timeout: 120_000 }, async () => {
   const dir = fs.mkdtempSync(path.join(root, ".garden/sentence-end-punctuation-"));
-  const evidence = path.join(root, ".garden/sentence-end-punctuation-evidence");
-  fs.mkdirSync(evidence, { recursive: true });
+  const evidence = process.env.GARDEN_SAVE_EVIDENCE === "1" ? path.join(root, ".garden/sentence-end-punctuation-evidence") : null;
+  if (evidence) fs.mkdirSync(evidence, { recursive: true });
   const mathCss = fs.readFileSync(path.join(root, "ui/garden/inline-math.css"), "utf8");
   const glued = render(source, true);
   const plain = render(plainSource, false);
@@ -54,7 +54,7 @@ ${mathCss}
 </body></html>`;
   const page = path.join(dir, "index.html");
   fs.writeFileSync(page, html);
-  fs.writeFileSync(path.join(evidence, "fixture.html"), html);
+  if (evidence) fs.writeFileSync(path.join(evidence, "fixture.html"), html);
   const server = http.createServer((req, res) => {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.end(fs.readFileSync(page));
@@ -174,18 +174,17 @@ ${mathCss}
   }`;
   const driver = `${measure};addEventListener('load',async()=>{await document.fonts.ready;window.__gardenProbeResult=measure(new URLSearchParams(location.search).get('w')||'300')},{once:true});`;
   try {
-    for (const width of [280, 375, 740, 1200]) {
+    await mapConcurrent([280, 375, 740, 1200], 4, async (width) => {
       const result = await probeBrowser({
         chrome,
         url: `${url}?w=${width}`,
-        profileDir: path.join(dir, `profile-${width}`),
         width: Math.max(width + 40, 400),
         height: 900,
         mobile: width < 800,
         initScript: driver,
         timeoutMs: 45_000,
       });
-      fs.writeFileSync(path.join(evidence, `${width}.json`), JSON.stringify(result, null, 2));
+      if (evidence) fs.writeFileSync(path.join(evidence, `${width}.json`), JSON.stringify(result, null, 2));
       assert.ok(result.glueCount >= 4, `glueCount ${result.glueCount} at ${width}`);
       assert.equal(result.hasRange, true);
       assert.equal(result.hasUrl, true);
@@ -207,7 +206,7 @@ ${mathCss}
         assert.equal(result.repro.glued.isolated, false, `glued tight tilde still wrapped alone: ${JSON.stringify(result.repro)}`);
         assert.equal(result.repro.gluedOverflow, false, `glued tight cluster overflowed: ${JSON.stringify(result.repro)}`);
       }
-    }
+    });
   } finally {
     await new Promise((resolve) => server.close(resolve));
     await removeFixtureDir(dir);

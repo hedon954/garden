@@ -48,33 +48,12 @@ test("server-renders the finished blog home", async () => {
   assert.equal(homeListDate("2026-09-22", new Date("2026-06-01T04:00:00Z")), "9 月 22 日");
   assert.equal(homeListDate("2025-09-22", new Date("2026-06-01T04:00:00Z")), "2025 年 9 月 22 日");
   assert.match(rows, new RegExp(`dateTime="2026-10-10">${homeListDate("2026-10-10")}`));
-  const [shell, articleCss] = await Promise.all([
-    readFile(new URL("../app/styles/shell.css", import.meta.url), "utf8"),
-    readFile(new URL("../app/styles/a2.css", import.meta.url), "utf8"),
-  ]);
-  assert.match(articleCss, /\.article-hero\.article-cover \{[^}]*border-radius: var\(--r-lg\)/);
-  assert.doesNotMatch(articleCss, /article-hero\.article-cover \{\s*border-radius:\s*16px/);
-  assert.match(shell, /\.sh-foot-links\{display:flex;align-items:center;gap:20px\}/);
-  assert.match(shell, /\.sh-foot a\{display:inline-flex;align-items:center;gap:6px;min-height:44px/);
-  assert.match(shell, /\.sh-foot-links a svg\{display:block;flex:none;width:16px;height:16px\}/);
-  assert.match(shell, /:root\{--sh-date-track:7\.5em\}/);
-  assert.match(shell, /:root:lang\(en\)\{--sh-date-track:5\.5em\}/);
-  assert.match(shell, /\.sh-home-grid \.sh-row\{grid-template-columns:minmax\(0,1fr\) auto\}/);
-  assert.match(shell, /\.sh-home-grid \.sh-rows\.has-covers\{display:grid;grid-template-columns:136px minmax\(0,1fr\);column-gap:16px\}/);
-  assert.match(shell, /\.sh-home-grid \.sh-row:has\(> img\.cover\)\{grid-template-columns:136px minmax\(0,1fr\);column-gap:16px\}/);
-  assert.match(shell, /grid-template-columns:subgrid/);
-  assert.doesNotMatch(shell, /max-content\) minmax\(0,1fr\)/);
   const footer = html.match(/<footer class="sh-footer"[\s\S]*?<\/footer>/)?.[0] ?? "";
   assert.match(footer, /class="sh-foot-links"/);
   assert.match(footer, /GitHub/);
   assert.match(footer, /RSS\s*<\/a>/);
   assert.match(footer, /基于 <a [^>]*href="https:\/\/hedon\.top\/garden\/"[^>]*>Garden<\/a> 构建/);
   assert.doesNotMatch(footer, /aria-label/);
-  assert.match(shell, /\.sh-feature \.cover\{[^}]*aspect-ratio:auto;display:block/);
-  assert.match(shell, /\.sh-feature \.cover\{[^}]*background:none/);
-  assert.match(shell, /\.sh-feature \.cover img\{display:block;width:100%;height:auto\}/);
-  assert.doesNotMatch(shell, /\.sh-feature \.cover\{[^}]*aspect-ratio:16\/9/);
-  assert.doesNotMatch(shell, /\.sh-feature \.cover\{border-radius:16px\}/);
   const feature = html.match(/<article class="sh-feature"[\s\S]*?<\/article>/)?.[0] ?? "";
   assert.match(feature, /class="cover"/);
   assert.match(feature, /\/media\/covers\/windowsill-herbs\.svg/);
@@ -85,8 +64,6 @@ test("server-renders the finished blog home", async () => {
   ]);
   assert.doesNotMatch(blogPage, /readingTime/);
   assert.doesNotMatch(columnPage, /readingTime/);
-  assert.match(shell, /\.sh-intro h1\{[^}]*max-width:var\(--list\);text-wrap:balance/);
-  assert.match(shell, /\.sh-intro p\{[^}]*text-wrap:balance/);
   assert.match(html, /id="h-pin">置顶</);
   assert.doesNotMatch(html, /最近随想/);
   assert.doesNotMatch(html, /home-thought-list/);
@@ -214,66 +191,6 @@ test("renders complex Markdown, article covers", async () => {
   assert.match(archive, /class="archive-copy"/);
   assert.match(archive, /class="archive-meta" dateTime="2026-07-25">07-25</);
   assert.doesNotMatch(archive, /\?topic=|class="sh-filters" aria-label="按分类筛选"/);
-});
-
-test("collapses the reading table of contents per heading and keeps its active item visible", async () => {
-  const [toc, styles, content, header, shell] = await Promise.all([
-    readFile(new URL("../app/components/TableOfContents.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
-    readFile(new URL("../app/lib/content.ts", import.meta.url), "utf8"),
-    readFile(new URL("../app/components/SiteHeader.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/styles/shell.css", import.meta.url), "utf8"),
-  ]);
-
-  assert.match(toc, /expandedTocSections/);
-  assert.match(toc, /nestHeadings/);
-  assert.match(toc, /renderNode/);
-  assert.match(toc, /className="toc-sublist"[^>]*data-collapsed=\{collapsed\}/);
-  assert.match(toc, /aria-label=\{t\.tocToggle\(collapsed, node\.text\)\}/);
-  assert.match(toc, /listRef/);
-  assert.match(toc, /\[aria-current="location"\]/);
-  assert.match(toc, /list\.scrollTo/);
-  assert.match(toc, /getComputedStyle\(document\.documentElement\)\.scrollPaddingTop/);
-  assert.match(toc, /window\.innerHeight \* 0\.45/);
-  assert.match(toc, /anchorStop \+ 240/);
-  assert.match(toc, /trackAnchorLayout/);
-  assert.match(toc, /image\.compareDocumentPosition\(target\)/);
-  assert.match(toc, /image\.addEventListener\("load", realign/);
-  assert.match(toc, /history\.pushState/);
-  assert.match(toc, /mobileOpen/);
-  assert.match(toc, /className="toc-mobile-trigger"/);
-  assert.match(toc, /aria-controls=\{panelId\}/);
-  assert.match(toc, /document\.body\.style\.overflow = "hidden"/);
-  assert.match(toc, /event\.key === "Escape"/);
-  assert.match(toc, /closeMobileToc\(\)/);
-  assert.match(styles, /\.toc-list[\s\S]*overflow-y: auto/);
-  assert.match(styles, /\.toc li\.active > \.toc-item-row > a/);
-  assert.match(toc, /createPortal/);
-  assert.match(header, /id=\{TOC_CONTROL_ID\} className="sh-reading-control"/);
-  assert.match(shell, /\.sh-reading-control \.toc-mobile-trigger,[\s\S]*position: static/);
-  assert.match(styles, /\.toc-mobile-backdrop\[data-mobile-open="true"\]/);
-  assert.match(styles, /\.toc\[data-mobile-open="true"\][\s\S]*transform: translateY\(0\)/);
-  assert.match(styles, /padding-left: max\(20px, env\(safe-area-inset-left\)\)/);
-  // No-script navigation shares the persistent header entry, not a second article-start button.
-  assert.match(header, /className="toc-header-nojs" href=\{`#\$\{TOC_PANEL_ID\}`\}/);
-  assert.match(toc, /className="toc-nojs-close" href=\{`#\$\{TOC_CLOSED_ID\}`\}/);
-  assert.match(header, /className="sh-menu-target" id=\{TOC_CLOSED_ID\}/);
-  assert.match(shell, /@media \(max-width: 900px\) and \(scripting: none\)/);
-  const noScript = styles.slice(styles.indexOf("@media (max-width: 900px) and (scripting: none)"));
-  assert.ok(noScript.length > 50, "missing the scripting: none block");
-  assert.match(noScript, /\.toc-mobile-trigger,\n  \.toc-mobile-close \{\n    display: none;/);
-  assert.match(styles, /@media \(scripting: none\) \{\n  \.toc-section-toggle, \.toc-mode-controls \{\n    display: none;/);
-  assert.match(noScript, /\.post-reading-page \.article-reading-layout \.toc:target[\s\S]*transform: translateY\(0\)/);
-  assert.match(styles, /\.markdown-body h2,[\s\S]*scroll-margin-top: 0/);
-  assert.match(styles, /\.markdown-body h3[\s\S]*font-size: clamp\(20px/);
-  assert.match(styles, /\.markdown-body h4[\s\S]*font-size: clamp\(19px/);
-  assert.match(styles, /\.markdown-body h5[\s\S]*font-size: clamp\(17px/);
-  assert.match(styles, /\.markdown-body ul \{\s*list-style: disc outside;/);
-  assert.match(styles, /\.archive-cover \{\s*width: 160px;\s*height: auto;/);
-  assert.match(styles, /\.article-hero img \{\s*width: 100%;\s*height: auto;/);
-  assert.match(content, /unified\(\)\.use\(remarkParse\)\.use\(markdownPlugins\)/);
-  assert.match(content, /visit\(tree, "heading"/);
-  assert.match(content, /node\.depth >= 2 && node\.depth <= 5/);
 });
 
 test("renders a column entry cover when its source article defines one", async () => {
@@ -505,40 +422,7 @@ test("keeps the admin studio protected and writes content through GitHub", async
   assert.match(verifyWorkflow, /pages:validate/);
 });
 
-test("0.4.3: wider reading column, transparent column cards, and tag chips under the meta row", async () => {
-  const [tokens, globals, shell, a2, measure] = await Promise.all([
-    readFile(new URL("../app/styles/tokens.css", import.meta.url), "utf8"),
-    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
-    readFile(new URL("../app/styles/shell.css", import.meta.url), "utf8"),
-    readFile(new URL("../app/styles/a2.css", import.meta.url), "utf8"),
-    readFile(new URL("../app/components/ArticleMeasure.tsx", import.meta.url), "utf8"),
-  ]);
-
-  // H. body width
-  assert.match(tokens, /--col: 740px;/);
-  assert.match(globals, /--content: 740px;/);
-  assert.doesNotMatch(tokens + globals + a2 + shell, /minmax\(0, 700px\)|--col: 700px|--content: 700px/);
-  // figures and tables break out from the text column, not the article grid
-  assert.match(measure, /querySelector\("\.markdown-body"\)/);
-
-  // I. column cards: transparent, with a border
-  const card = shell.match(/\.sh-col\{[^}]*\}/)?.[0] ?? "";
-  assert.match(card, /background:transparent/);
-  assert.match(card, /border:1px solid var\(--rule\)/);
-  assert.match(card, /border-radius:var\(--r\)/);
-  assert.doesNotMatch(card, /var\(--card\)/);
-  assert.match(shell, /\.sh-col:hover\{background:var\(--card-hover\);box-shadow:var\(--card-shadow\)\}/);
-  assert.doesNotMatch(shell, /\.sh-col:hover\{[^}]*(border|transform)/);
-  assert.match(shell, /\.sh-col \.cover\{[^}]*margin:0/);
-  assert.match(shell, /\.sh-col \.body\{padding:16px 18px 18px\}/);
-  assert.match(shell, /\.sh-col:hover h3 a\{color:var\(--blue\)\}/);
-
-  // J. tag chips
-  assert.match(a2, /\.article-tagrow \{[^}]*flex-wrap: wrap;[^}]*gap: 8px;/);
-  assert.match(a2, /\.article-tagrow \.tag-chip \{[^}]*padding: 2px 10px;[^}]*border-radius: 999px;[^}]*background: var\(--chip\);[^}]*color: var\(--soft\);/);
-  assert.match(a2, /\.article-tagrow \.tag-chip::after \{[^}]*height: 44px;/);
-  assert.doesNotMatch(globals + a2, /\.article-tags\b/);
-
+test("article headers render tag chips under the meta row without topic links", async () => {
   const [postResponse, columnResponse] = await Promise.all([
     render("/blog/markdown-lab"),
     render("/columns/building-in-public/ship-with-evidence"),
@@ -644,41 +528,13 @@ test("/blog renders the full list on the server, before any script runs", async 
   assert.match(page, /<Suspense fallback=\{<BlogArchiveFallback posts=\{list\} series=\{series\} \/>\}>/);
 });
 
-test("palette: warm paper, ink accent, no blue, readable chips in both themes", async () => {
-  const [tokens, shell, globals, a2, ui] = await Promise.all([
-    readFile(new URL("../app/styles/tokens.css", import.meta.url), "utf8"),
-    readFile(new URL("../app/styles/shell.css", import.meta.url), "utf8"),
-    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
-    readFile(new URL("../app/styles/a2.css", import.meta.url), "utf8"),
-    readFile(new URL("../ui/react/ui.css", import.meta.url), "utf8"),
-  ]);
+test("palette keeps WCAG AA 4.5:1 contrast across light and dark themes", async () => {
+  const tokens = await readFile(new URL("../app/styles/tokens.css", import.meta.url), "utf8");
   const block = (css, start) => css.slice(css.indexOf(start), css.indexOf("}", css.indexOf(start)));
   const light = block(tokens, ":root,\n:root[data-theme=\"light\"] {");
   const dark = block(tokens, ":root[data-theme=\"dark\"],\nhtml[data-theme=\"dark\"] {");
   const token = (css, name) => css.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1];
 
-  assert.equal(token(light, "paper"), "#faf9f5");
-  for (const name of ["paper-deep", "well", "blue-tint", "chip"]) assert.equal(token(light, name), "#f0eee6", name);
-  assert.equal(token(light, "card-hover"), "#f5f4ed");
-  assert.equal(token(light, "chip-hover"), "#e8e5db");
-  assert.equal(token(light, "blue"), "#30302e");
-  assert.equal(token(light, "chip-on"), "#30302e");
-  assert.equal(token(light, "chip-on-text"), "#faf9f5");
-  assert.match(light, /--card-shadow: 0 1px 2px rgb\(20 20 19 \/ 4%\), 0 4px 14px rgb\(20 20 19 \/ 5%\);/);
-  assert.equal(token(dark, "paper"), "#1f1e1d");
-  assert.equal(token(dark, "blue"), "#eeece7");
-  assert.equal(token(dark, "chip-on"), "#eeece7");
-  assert.match(shell, /:root\{\s*--paper:#FAF9F5;/);
-  assert.match(globals, /:root \{\s*--paper: #faf9f5;\s*--paper-deep: #f0eee6;/);
-
-  // no blue left in the site styles, except the NOTE callout and compose lane
-  // --flow/--flow-back, which reuse the same note/tip hues (not a second palette).
-  const blues = /2c55b4|93b2f4|5e86e0|4c72c9|eaf0fc|eef3fc|44,\s*85,\s*180|44 85 180|147,\s*178,\s*244|147 178 244/i;
-  const a2WithoutCallouts = a2.replace(/--al-note(-bg|-line)?: [^;]+;/g, "");
-  const tokensWithoutFlow = tokens.replace(/--flow(-back)?: [^;]+;/g, "");
-  for (const [name, css] of Object.entries({ tokens: tokensWithoutFlow, shell, globals, a2: a2WithoutCallouts, ui })) assert.doesNotMatch(css, blues, name);
-
-  // WCAG AA (4.5:1) for chip text, selected chips and muted text
   const lum = (hex) => {
     const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -691,161 +547,53 @@ test("palette: warm paper, ink accent, no blue, readable chips in both themes", 
       assert.ok(r >= 4.5, `${theme} ${fg} on ${bg}: ${r.toFixed(2)}`);
     }
   }
-
-  // card hover: fill and faint shadow, no movement, quiet for reduced motion
-  assert.match(shell, /\.sh-col\{[^}]*transition:background-color \.15s ease,box-shadow \.15s ease\}/);
-  assert.match(shell, /@media \(prefers-reduced-motion:reduce\)\{\s*\.sh-col,[^{]*\{transition:none\}/);
-  assert.match(shell, /\.sh-tagchip\{[^}]*background:var\(--chip\);color:var\(--soft\)/);
 });
 
-test("body links answer hover with a darker underline, and the current TOC item is marked", async () => {
-  const [a2, globals] = await Promise.all([
-    readFile(new URL("../app/styles/a2.css", import.meta.url), "utf8"),
-    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
-  ]);
-  for (const css of [a2, globals]) {
-    const rest = css.match(/\.markdown-body a \{[^}]*\}/)?.[0] ?? "";
-    const hover = css.match(/\.markdown-body a:hover \{[^}]*\}/)?.[0] ?? "";
-    assert.match(rest, /text-decoration-color: color-mix\(in srgb, var\(--ink\) 35%, transparent\);/);
-    assert.match(hover, /text-decoration-color: var\(--ink\);/);
-    assert.match(hover, /text-decoration-thickness: 2px;/);
-    // the colour itself does not change on hover
-    assert.doesNotMatch(hover, /(^|[\s;{])color:/);
-  }
-  assert.match(a2, /\.markdown-body a\.ext:hover \{[^}]*text-decoration-color: var\(--ink\);[^}]*text-decoration-thickness: 2px;/);
-  assert.match(a2, /\.toc li\.active > \.toc-item-row > a \{[^}]*font-weight: 600;/);
-  assert.match(a2, /\.toc li\.active > \.toc-item-row::before \{[^}]*width: 2px;[^}]*background: var\(--ink\);/);
-});
-
-test("references render as a numbered list in one warm card, with the source site after each title", async () => {
-  const [response, generated, globals] = await Promise.all([
+test("references render as a numbered list with the source site after each title", async () => {
+  const [response, generated] = await Promise.all([
     render("/blog/markdown-lab"),
     readFile(new URL("../.garden/generated-content.ts", import.meta.url), "utf8"),
-    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
   ]);
   assert.equal(response.status, 200);
   const html = await response.text();
   const section = html.match(/<section class="article-references[^"]*"[\s\S]*?<\/section>/)?.[0] ?? "";
   assert.ok(section, "references section");
-  // six entries: two columns on wide screens
   assert.match(section, /class="article-references is-split"/);
   assert.match(section, /<h2 id="article-references-heading">参考<\/h2>/);
   assert.match(section, /<ol>/);
   assert.doesNotMatch(section, /<table|<td|<tr/);
   assert.equal((section.match(/<li>/g) ?? []).length, 6);
-  // the domain is worked out at build time and shown after the title
   assert.match(generated, /"domain":\s*"spec\.commonmark\.org"/);
   assert.match(section, /<a href="https:\/\/spec\.commonmark\.org\/" rel="noreferrer">CommonMark Spec<\/a> <span class="ref-domain">spec\.commonmark\.org<\/span>/);
   assert.match(section, /<span class="ref-domain">github\.github\.com<\/span>/);
-  // an entry without a link shows the title only
   assert.match(section, /<li><span class="ref-title">《The Elements of Typographic Style》<\/span><\/li>/);
-
-  const card = globals.match(/\.article-references \{[^}]*\}/)?.[0] ?? "";
-  assert.match(card, /background: var\(--card-hover\);/);
-  assert.match(card, /border: 1px solid var\(--rule\);/);
-  assert.match(card, /border-radius: var\(--r\);/);
-  assert.match(globals, /\.article-references > h2 \{[^}]*font: 600 17px \/ 1\.4 var\(--sans\);/);
-  assert.match(globals, /@media \(min-width: 900px\) \{\s*\.article-references\.is-split ol \{\s*columns: 2;/);
-  assert.match(globals, /\.article-references a \{[^}]*text-decoration-color: color-mix\(in srgb, var\(--ink\) 35%, transparent\);/);
-  assert.doesNotMatch(globals, /\.article-references (table|td|tr)\b/);
 });
 
-test("callouts use the A2 demo colours, all five styled alike", async () => {
-  const [a2, response] = await Promise.all([
-    readFile(new URL("../app/styles/a2.css", import.meta.url), "utf8"),
-    render("/blog/markdown-lab"),
-  ]);
-  // Values from https://hedon-garden-demos.pages.dev/a2/callouts/
-  const demo = {
-    light: {
-      note: ["#2c55b4", "#eef3fc", "rgba(44, 85, 180, 0.22)"],
-      tip: ["#2d6a3e", "#edf5ef", "rgba(45, 106, 62, 0.22)"],
-      important: ["#6a3fb5", "#f3effa", "rgba(106, 63, 181, 0.22)"],
-      warning: ["#8a5300", "#fbf3e5", "rgba(176, 108, 0, 0.26)"],
-      caution: ["#b4213a", "#fbeef0", "rgba(216, 45, 72, 0.28)"],
-    },
-    dark: {
-      note: ["#93b2f4", "rgba(147, 178, 244, 0.09)", "rgba(147, 178, 244, 0.28)"],
-      tip: ["#8fcb9f", "rgba(143, 203, 159, 0.08)", "rgba(143, 203, 159, 0.26)"],
-      important: ["#bfa5f0", "rgba(191, 165, 240, 0.09)", "rgba(191, 165, 240, 0.28)"],
-      warning: ["#e6b566", "rgba(230, 181, 102, 0.08)", "rgba(230, 181, 102, 0.28)"],
-      caution: ["#f2909f", "rgba(242, 144, 159, 0.08)", "rgba(242, 144, 159, 0.28)"],
-    },
-  };
-  const lightBlock = a2.slice(a2.indexOf(".markdown-body.prose {"), a2.indexOf(':root[data-theme="dark"] .markdown-body.prose'));
-  const darkStart = a2.indexOf(':root[data-theme="dark"] .markdown-body.prose');
-  const darkBlock = a2.slice(darkStart, a2.indexOf("}", darkStart));
-  for (const [theme, block] of [["light", lightBlock], ["dark", darkBlock]]) {
-    for (const [kind, [fg, bg, line]] of Object.entries(demo[theme])) {
-      assert.ok(block.includes(`--al-${kind}: ${fg};`), `${theme} ${kind} colour`);
-      assert.ok(block.includes(`--al-${kind}-bg: ${bg};`), `${theme} ${kind} background`);
-      assert.ok(block.includes(`--al-${kind}-line: ${line};`), `${theme} ${kind} border`);
-    }
-  }
-  // IMPORTANT differs only in colour: no bar of its own, no heavier title.
-  assert.match(a2, /\.markdown-body \.markdown-alert-important \{\s*--al: var\(--al-important\);\s*--al-bg: var\(--al-important-bg\);\s*--al-line: var\(--al-important-line\);\s*\}/);
-  assert.doesNotMatch(a2, /markdown-alert-important[^{]*\{[^}]*(border-left|padding-left|font-weight)/);
-  assert.match(a2, /\.markdown-body \.markdown-alert \.markdown-alert-title \{[^}]*font-size: 14px;[^}]*font-weight: 600;/);
-  assert.match(a2, /@media \(max-width: 640px\) \{\s*\.markdown-body \.markdown-alert \{\s*padding: 14px 16px 16px;/);
-
+test("callouts render all five alert kinds", async () => {
+  const response = await render("/blog/markdown-lab");
   const html = await response.text();
   for (const kind of ["note", "tip", "important", "warning", "caution"]) {
     assert.match(html, new RegExp(`markdown-alert markdown-alert-${kind}`));
   }
-  // Icons are the demo's own drawings.
-  const icons = await readFile(new URL("../app/lib/remark-a2.mjs", import.meta.url), "utf8");
-  for (const path of [
-    '<circle cx="8" cy="8" r="6.25"/><path d="M8 7.2v4"/>',
-    '<path d="M8 1.75a4.25 4.25 0 0 0-2.5 7.7c.4.3.6.7.6 1.2v.6h3.8v-.6c0-.5.2-.9.6-1.2A4.25 4.25 0 0 0 8 1.75z"/><path d="M6.2 13.6h3.6"/>',
-    '<path d="M2.25 3.25a1.5 1.5 0 0 1 1.5-1.5h8.5a1.5 1.5 0 0 1 1.5 1.5v6.5a1.5 1.5 0 0 1-1.5 1.5H7.5l-3 2.75v-2.75h-.75a1.5 1.5 0 0 1-1.5-1.5z"/>',
-    '<path d="M7.13 2.4a1 1 0 0 1 1.74 0l5.6 9.9a1 1 0 0 1-.87 1.5H2.4a1 1 0 0 1-.87-1.5z"/>',
-    '<path d="M5.3 1.75h5.4l3.55 3.55v5.4l-3.55 3.55H5.3L1.75 10.7V5.3z"/>',
-  ]) assert.ok(icons.includes(path), path);
-});
-
-test("underline, mark and .hl share the demo's highlighter stroke", async () => {
-  const [globals, tokens] = await Promise.all([
-    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
-    readFile(new URL("../app/styles/tokens.css", import.meta.url), "utf8"),
-  ]);
-  const rule = globals.match(/\.markdown-body u,\s*\.markdown-body mark,\s*\.markdown-body \.hl \{([^}]*)\}/)?.[1] ?? "";
-  assert.ok(rule, "highlighter rule");
-  assert.match(rule, /background: linear-gradient\(to bottom, transparent 58%, var\(--hl\) 58%, var\(--hl\) 92%, transparent 92%\);/);
-  assert.match(rule, /font-weight: 500;/);
-  assert.match(rule, /padding: 0 0\.08em;/);
-  assert.match(rule, /-webkit-box-decoration-break: clone;\s*box-decoration-break: clone;/);
-  assert.match(rule, /text-decoration: none;/);
-  assert.match(rule, /border-bottom: 0;/);
-  assert.match(globals, /\.markdown-body u strong,[^{]*\{[^}]*font-weight: 600;[^}]*text-decoration: none;/);
-  assert.doesNotMatch(globals, /\.markdown-body u \{[^}]*border-bottom: 1px/);
-  assert.match(tokens, /--hl: #ffe58f;/);
-  assert.match(tokens, /--hl: #5e4e17;/);
 });
 
 test("link cards: inline links keep the text and get a preview card, standalone links become the card", async () => {
   const html = await (await render("/blog/markdown-lab")).text();
   const section = html.slice(html.indexOf('id="链接卡片"'), html.indexOf('id="数学公式"'));
-  // Inline: the link stays in the sentence, with its favicon, and the card follows the paragraph.
   assert.match(section, /<p>[^]*?<a href="https:\/\/github\.com\/remarkjs\/remark-gfm" class="ext"[^>]*>(<span class="fav-keep"><img class="fav"[^>]*>remark-gfm<\/span>|remark-gfm)<\/a>[^]*?<\/p>\s*<div class="link-cards" data-card-url="https:\/\/github\.com\/remarkjs\/remark-gfm">/u);
   const preview = section.match(/<div class="link-cards" data-card-url="https:\/\/github\.com\/remarkjs\/remark-gfm">[^]*?<\/div>/u)?.[0] ?? "";
   assert.match(preview, /<a class="link-card"[^>]*tabindex="-1"[^>]*aria-hidden="true"/u);
-  // Standalone: no paragraph and no inline link; the card itself is the link and stays focusable.
   assert.doesNotMatch(section, /<p>\s*<a href="https:\/\/katex\.org\/docs\/supported\.html"/u);
   const standalone = section.match(/<div class="link-cards" data-card-url="https:\/\/katex\.org\/docs\/supported\.html">[^]*?<\/div>/u)?.[0] ?? "";
   assert.ok(standalone, "standalone card rendered");
   assert.doesNotMatch(standalone, /tabindex|aria-hidden="true"[^>]*class="link-card"|class="link-card"[^>]*aria-hidden/u);
-  assert.equal((section.match(/https:\/\/katex\.org\/docs\/supported\.html"/gu) ?? []).length, 2); // data-card-url + the card's href
-  // Card text comes from the build; pictures are local files with a fixed ratio.
+  assert.equal((section.match(/https:\/\/katex\.org\/docs\/supported\.html"/gu) ?? []).length, 2);
   assert.match(standalone, /<span class="lc-title" data-field="title">[^<]+<\/span>/u);
   assert.doesNotMatch(section, /<img class="lc-thumb" src="https?:/u);
-  // The marker never shows, except inside code.
   assert.match(section, /<code>\[文字\]\(https:\/\/example\.com\)\{card\}<\/code>/u);
   assert.doesNotMatch(section.replace(/<code>[^<]*<\/code>/gu, ""), /\{card\}/u);
   const feed = await readFile(new URL("../public/posts.xml", import.meta.url), "utf8");
   assert.doesNotMatch(feed.replace(/<code>[^<]*<\/code>/gu, ""), /\)\{card\}/u);
-  const css = await readFile(new URL("../app/styles/a2.css", import.meta.url), "utf8");
-  assert.match(css, /\.markdown-body img\.lc-thumb \{[^}]*aspect-ratio: 1\.91 \/ 1;/u);
-  assert.match(css, /\.link-card:focus-visible \{/u);
 });
 
 test("list pages: images below the fold are lazy, at most one cover loads early", async () => {

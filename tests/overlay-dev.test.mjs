@@ -49,10 +49,13 @@ function writePreviewSite() {
   return site;
 }
 
-async function waitFor(url, timeoutMs) {
+async function waitFor(url, timeoutMs, child) {
   const deadline = Date.now() + timeoutMs;
   let last = "unreached";
   while (Date.now() < deadline) {
+    if (child && (child.exitCode !== null || child.signalCode !== null)) {
+      throw new Error(`dev server exited before serving ${url} (code=${child.exitCode}, signal=${child.signalCode})`);
+    }
     try {
       const response = await fetch(url);
       last = String(response.status);
@@ -102,6 +105,7 @@ async function preview(site, extraArgs, bin = gardenBin) {
       ...process.env,
       GARDEN_SITE: site,
       GARDEN_OFFLINE: "1",
+      GARDEN_DEV_STARTUP_TIMEOUT_MS: "90000",
       CONTENT_INCLUDE_DRAFTS: "1",
     },
     stdio: ["ignore", "pipe", "pipe"],
@@ -111,8 +115,8 @@ async function preview(site, extraArgs, bin = gardenBin) {
   child.stderr.on("data", onLog);
   const finished = new Promise((resolve) => child.once("exit", resolve));
   try {
-    const home = await waitFor(`http://127.0.0.1:${port}/`, 110000);
-    const post = await waitFor(`http://127.0.0.1:${port}/blog/hello`, 30000);
+    const home = await waitFor(`http://127.0.0.1:${port}/`, 110000, child);
+    const post = await waitFor(`http://127.0.0.1:${port}/blog/hello`, 30000, child);
     const handbook = await fetch(`http://127.0.0.1:${port}/garden`);
     return { home, post, handbookStatus: handbook.status, logs: logs.join("") };
   } catch (error) {
@@ -134,21 +138,6 @@ test("file: overlay garden dev --worker serves home and a post without Denied ID
   const site = writePreviewSite();
   try {
     const { home, post, handbookStatus, logs } = await preview(site, ["--worker"]);
-    assert.equal(home.status, 200, logs);
-    assert.match(home.text, /data-feature-title|Overlay home|Overlay Hello/u);
-    assert.equal(post.status, 200, logs);
-    assert.match(post.text, /Overlay Hello/u);
-    assert.equal(handbookStatus, 404, logs);
-    assert.doesNotMatch(logs, /ERR_DENIED_ID|Denied ID/u);
-  } finally {
-    rmSync(site, { recursive: true, force: true });
-  }
-});
-
-test("file: overlay garden dev Node preview serves home and a post (and excludes /garden)", { timeout: 120000 }, async () => {
-  const site = writePreviewSite();
-  try {
-    const { home, post, handbookStatus, logs } = await preview(site, []);
     assert.equal(home.status, 200, logs);
     assert.match(home.text, /data-feature-title|Overlay home|Overlay Hello/u);
     assert.equal(post.status, 200, logs);

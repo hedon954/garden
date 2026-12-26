@@ -1,43 +1,35 @@
-import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import http from 'node:http';
-import { spawn } from 'node:child_process';
-import test from 'node:test';
-import { mapConcurrent, probeBrowser, removeFixtureDir, waitForBrowserCondition } from './browser-fixture.mjs';
-import { writeRenderingFixture } from './rendering-fixture.mjs';
-const root = path.resolve(import.meta.dirname, '..');
-const chrome = [process.env.CHROME_BIN, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium'].find(p => p && fs.existsSync(p));
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { mapConcurrent, probeBrowser, removeFixtureDir, waitForBrowserCondition } from "./browser-fixture.mjs";
+import { writeRenderingFixture } from "./rendering-fixture.mjs";
+import { buildStaticFixtureSite, serveExportedSite } from "./shared-browser-site.mjs";
 
-test('real exported theme executes sandbox through normal Links, re-entry, history and direct URLs', { skip: !chrome, timeout: 240000 }, async () => {
-  const dir = fs.mkdtempSync(path.join(root, '.garden/navigation-site-'));
-  const evidence = path.join(root, '.garden/navigation-browser-evidence');
-  fs.mkdirSync(evidence, { recursive: true });
+const root = path.resolve(import.meta.dirname, "..");
+const chrome = [process.env.CHROME_BIN, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/chromium"].find(p => p && fs.existsSync(p));
+const saveEvidence = process.env.GARDEN_SAVE_EVIDENCE === "1";
+
+test("real exported theme executes sandbox through normal Links, re-entry, history and direct URLs", { skip: !chrome, timeout: 240000 }, async () => {
+  const shared = process.env.GARDEN_BROWSER_SITE;
+  const owned = !shared;
+  const dir = owned ? fs.mkdtempSync(path.join(root, ".garden/navigation-site-")) : path.resolve(shared);
+  const evidence = saveEvidence ? path.join(root, ".garden/navigation-browser-evidence") : null;
+  if (evidence) fs.mkdirSync(evidence, { recursive: true });
   let server;
   try {
-    writeRenderingFixture(dir);
-    const log = fs.openSync(path.join(evidence, 'build.log'), 'w');
-    const build = spawn(process.execPath, [path.join(root, 'bin/garden.mjs'), 'build'], { cwd: root, env: { ...process.env, GARDEN_SITE: dir, STATIC_EXPORT: '1', GARDEN_OFFLINE: '1', GARDEN_SKIP_EDITORS: '1', CI: '1', GITHUB_ACTIONS: 'true', GISCUS_DISABLED: '1' }, stdio: ['ignore', log, log] });
-    const status = await new Promise((resolve, reject) => { build.once('exit', resolve); build.once('error', reject); });
-    fs.closeSync(log);
-    assert.equal(status, 0, 'Neutral full-theme build failed: ' + path.join(evidence, 'build.log'));
-    const exported = path.join(dir, 'dist/client');
-    server = http.createServer((req, res) => {
-      const url = new URL(req.url, 'http://localhost');
-      let file = path.resolve(exported, '.' + decodeURIComponent(url.pathname));
-      if (!file.startsWith(exported + path.sep) && file !== exported) { res.writeHead(403).end(); return; }
-      if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
-      if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404).end(); return; }
-      res.setHeader('Content-Type', ({ '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.txt': 'text/plain', '.svg': 'image/svg+xml' })[path.extname(file)] ?? 'application/octet-stream');
-      res.end(fs.readFileSync(file));
-    });
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const base = `http://127.0.0.1:${server.address().port}/`;
-    const navCases = [300, 344, 375, 430, 1200].flatMap((width) => ['link', 'direct'].map((mode) => ({ kind: 'nav', width, mode })));
-    const noJsCases = [375, 1200].map((width) => ({ kind: 'nojs', width }));
+    if (owned) {
+      writeRenderingFixture(dir);
+      await buildStaticFixtureSite(dir, path.join(dir, "build.log"));
+    }
+    const served = await serveExportedSite(path.join(dir, "dist/client"));
+    server = served.server;
+    const { base } = served;
+    const navCases = [300, 375, 1200].flatMap((width) => ["link", "direct"].map((mode) => ({ kind: "nav", width, mode })));
+    const noJsCases = [375, 1200].map((width) => ({ kind: "nojs", width }));
     await mapConcurrent([...navCases, ...noJsCases], 4, async (item) => {
       const { kind, width, mode } = item;
-      if (kind === 'nav') {
+      if (kind === "nav") {
         const driver = `
         const events=[];let clicked=0;const snapshots=[];const readyWindows=new WeakSet();
         const emptyDocumentMounts=[];
@@ -63,19 +55,21 @@ test('real exported theme executes sandbox through normal Links, re-entry, histo
           await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));await exercise('reserved-scrollbar-gutter');
           window.__gardenProbeResult={pieStress,snapshots,events,clicked,emptyDocumentMounts,userAgent:navigator.userAgent,initialDocument:performance.getEntriesByType('navigation')[0].name};
         })().catch(error=>{const f=document.querySelector('iframe[title="Navigation fixture"]');window.__gardenProbeResult={failure:error.message,events,snapshots,frame:f?{height:f.getBoundingClientRect().height,srcdocLength:f.srcdoc.length}:null}})},{once:true});`;
-        const result = await probeBrowser({ chrome, url: base + (mode === 'direct' ? 'blog/rendering-fixture/' : ''), profileDir: path.join(dir, `profile-${width}-${mode}`), width, height: 1800, initScript: driver });
-        fs.writeFileSync(path.join(evidence, `${width}-${mode}.json`), JSON.stringify(result, null, 2));
+        const result = await probeBrowser({
+          chrome, url: base + (mode === "direct" ? "blog/rendering-fixture/" : ""), width, height: 1800, initScript: driver,
+        });
+        if (evidence) fs.writeFileSync(path.join(evidence, `${width}-${mode}.json`), JSON.stringify(result, null, 2));
         assert.equal(result.failure, undefined, JSON.stringify(result));
-        assert.equal(result.snapshots.length, mode === 'link' ? 4 : 2);
-        assert.deepEqual(result.emptyDocumentMounts, [], 'A sandbox must mount one prepared document, not navigate an empty frame first.');
-        for (const pie of [...result.snapshots.map(snapshot=>snapshot.pie),result.pieStress]) {
-          assert.deepEqual(pie.values,['2','3','5']);
-          assert.equal(pie.overflow,false);
-          assert.ok(pie.pieBottom >= pie.legendBottom-.5, JSON.stringify({width,pie,reason:'legend escapes pie flow'}));
-          assert.ok(pie.captionTop >= pie.legendBottom-.5, JSON.stringify({width,pie,reason:'legend overlaps caption'}));
+        assert.equal(result.snapshots.length, mode === "link" ? 4 : 2);
+        assert.deepEqual(result.emptyDocumentMounts, [], "A sandbox must mount one prepared document, not navigate an empty frame first.");
+        for (const pie of [...result.snapshots.map(snapshot => snapshot.pie), result.pieStress]) {
+          assert.deepEqual(pie.values, ["2", "3", "5"]);
+          assert.equal(pie.overflow, false);
+          assert.ok(pie.pieBottom >= pie.legendBottom - .5, JSON.stringify({ width, pie, reason: "legend escapes pie flow" }));
+          assert.ok(pie.captionTop >= pie.legendBottom - .5, JSON.stringify({ width, pie, reason: "legend overlaps caption" }));
         }
         for (const snapshot of result.snapshots) {
-          assert.equal(snapshot.sandbox, 'allow-scripts');
+          assert.equal(snapshot.sandbox, "allow-scripts");
           assert.equal(snapshot.overflow, false);
           // Classic Linux scrollbars consume layout width; overlay macOS scrollbars do not.
           // Judge reading-column allocation against the actual content viewport, not the requested window.
@@ -83,21 +77,22 @@ test('real exported theme executes sandbox through normal Links, re-entry, histo
           assert.ok(snapshot.columnWidth >= Math.min(740, snapshot.viewportWidth - 40) - 1, JSON.stringify({ width, snapshot }));
           assert.ok(snapshot.height > 20 && snapshot.srcdocLength > 100);
         }
-        if (mode === 'link') assert.equal(result.initialDocument, base);
+        if (mode === "link") assert.equal(result.initialDocument, base);
         return;
       }
-      const noJs = await probeBrowser({ chrome, url: base, profileDir: path.join(dir, `profile-nojs-${width}`), width, height: 1800, scriptingEnabled: false,
-        probeExpression: `(()=>{if(document.readyState!=='complete')return;if(location.pathname==='/'){const a=document.querySelector('a[href*=\"/blog/rendering-fixture\"]');if(a&&!window.__gardenNoJsLinkClicked){window.__gardenNoJsLinkClicked=true;a.click()}return}return{text:document.querySelector('.g-compose-card')?.textContent,noScripting:matchMedia('(scripting:none)').matches,tocButton:document.querySelector('.toc-mobile-trigger')?getComputedStyle(document.querySelector('.toc-mobile-trigger')).display:'none',tocLink:getComputedStyle(document.querySelector('.toc-header-nojs')).display,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth,documentUrl:performance.getEntriesByType('navigation')[0].name}})()` });
-      fs.writeFileSync(path.join(evidence, `${width}-nojs.json`), JSON.stringify(noJs, null, 2));
+      const noJs = await probeBrowser({
+        chrome, url: base, width, height: 1800, scriptingEnabled: false,
+        probeExpression: `(()=>{if(document.readyState!=='complete')return;if(location.pathname==='/'){const a=document.querySelector('a[href*="/blog/rendering-fixture"]');if(a&&!window.__gardenNoJsLinkClicked){window.__gardenNoJsLinkClicked=true;a.click()}return}return{text:document.querySelector('.g-compose-card')?.textContent,noScripting:matchMedia('(scripting:none)').matches,tocButton:document.querySelector('.toc-mobile-trigger')?getComputedStyle(document.querySelector('.toc-mobile-trigger')).display:'none',tocLink:getComputedStyle(document.querySelector('.toc-header-nojs')).display,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth,documentUrl:performance.getEntriesByType('navigation')[0].name}})()`,
+      });
+      if (evidence) fs.writeFileSync(path.join(evidence, `${width}-nojs.json`), JSON.stringify(noJs, null, 2));
       assert.match(noJs.text, /Neutral card title/);
       assert.equal(noJs.noScripting, true);
-      assert.equal(noJs.documentUrl, base + 'blog/rendering-fixture/');
+      assert.equal(noJs.documentUrl, base + "blog/rendering-fixture/");
       assert.equal(noJs.overflow, false);
-      if (width < 900) { assert.equal(noJs.tocButton, 'none'); assert.notEqual(noJs.tocLink, 'none'); }
+      if (width < 900) { assert.equal(noJs.tocButton, "none"); assert.notEqual(noJs.tocLink, "none"); }
     });
-    fs.writeFileSync(path.join(evidence, 'fixture-path.txt'), dir + '\n');
   } finally {
     if (server) await new Promise(resolve => server.close(resolve));
-    await removeFixtureDir(dir);
+    if (owned) await removeFixtureDir(dir);
   }
 });

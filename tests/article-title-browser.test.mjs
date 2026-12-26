@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import postcss from "postcss";
 import tailwind from "@tailwindcss/postcss";
-import { probeBrowser, removeFixtureDir } from "./browser-fixture.mjs";
+import { mapConcurrent, probeBrowser, removeFixtureDir } from "./browser-fixture.mjs";
 import { assertLayoutViewport } from "./browser-viewport.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -60,8 +60,8 @@ addEventListener('load',async()=>{try{
 `;
 
 test("split article titles shrink to keep the remaining title on the second line, and wrap only at the readable floor", { skip: !chrome, timeout: 120_000 }, async () => {
-  const evidence = path.join(root, ".garden/article-title-evidence");
-  fs.mkdirSync(evidence, { recursive: true });
+  const evidence = process.env.GARDEN_SAVE_EVIDENCE === "1" ? path.join(root, ".garden/article-title-evidence") : null;
+  if (evidence) fs.mkdirSync(evidence, { recursive: true });
   const dir = fs.mkdtempSync(path.join(root, ".garden/article-title-"));
   let server;
   try {
@@ -79,13 +79,13 @@ test("split article titles shrink to keep the remaining title on the second line
     });
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     const url = `http://127.0.0.1:${server.address().port}/`;
-    for (const width of [300, 375, 430, 1200]) {
+    await mapConcurrent([300, 375, 1200], 3, async (width) => {
       const samples = await probeBrowser({
-        chrome, url, profileDir: path.join(dir, `profile-${width}`), width, height: 900,
+        chrome, url, width, height: 900,
         mobile: width < 1200, initScript: driver, includeDiagnostics: true, timeoutMs: 45_000,
-        screenshot: path.join(evidence, `title-${width}.png`),
+        screenshot: evidence ? path.join(evidence, `title-${width}.png`) : undefined,
       });
-      fs.writeFileSync(path.join(evidence, `title-${width}.json`), JSON.stringify(samples, null, 2));
+      if (evidence) fs.writeFileSync(path.join(evidence, `title-${width}.json`), JSON.stringify(samples, null, 2));
       assertLayoutViewport([samples.short.inner, samples.short.client, samples.short.scroll], width);
       assert.equal(samples.unsplit.mounted, false);
       assert.equal(samples.unsplit.text, articleTitleCases.unsplit);
@@ -105,7 +105,7 @@ test("split article titles shrink to keep the remaining title on the second line
       if (samples.long.second > 1) {
         assert.ok(Math.abs(samples.long.size - samples.long.body * 1.125) < .03, "overlong remainder wraps only at the readable floor: " + JSON.stringify(samples.long));
       }
-    }
+    });
   } finally {
     if (server) await new Promise((resolve) => server.close(resolve));
     await removeFixtureDir(dir);

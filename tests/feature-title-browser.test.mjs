@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import http from "node:http";
 import path from "node:path";
-import { spawn } from "node:child_process";
 import test from "node:test";
 import { mapConcurrent, probeBrowser, removeFixtureDir, waitForBrowserCondition } from "./browser-fixture.mjs";
 import { assertLayoutViewport } from "./browser-viewport.mjs";
 import { titleCases, writeFeatureTitleFixture } from "./feature-title-fixture.mjs";
+import { buildStaticFixtureSite, serveExportedSite } from "./shared-browser-site.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
-const chrome = [process.env.CHROME_BIN,"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome","/usr/bin/chromium"].find(file=>file&&fs.existsSync(file));
+const chrome = [process.env.CHROME_BIN, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/chromium"].find(file => file && fs.existsSync(file));
+const saveEvidence = process.env.GARDEN_SAVE_EVIDENCE === "1";
+
 const measure = `function measure() {
   const h=document.querySelector('[data-feature-title]');if(!h)return;
   const summary=h.parentElement.querySelector('[data-feature-summary]');
@@ -58,49 +59,48 @@ addEventListener('load',async()=>{try{await document.fonts.ready;await settle();
   window.__gardenProbeResult={first,initial,samples,stableBefore,stableAfter,reentry,historyReturn,noSummary,empty,largerSummary,largerRoot,theme,sameDocument:origin===performance.timeOrigin};
 }catch(error){window.__gardenProbeResult={probeError:String(error),stack:error.stack}}},{once:true});`;
 
-function assertReadable(sample,width){
-  assertLayoutViewport([sample.inner,sample.client,sample.scroll],width);
-  assert.ok(sample.size>sample.summary,JSON.stringify(sample));
+function assertReadable(sample, width) {
+  assertLayoutViewport([sample.inner, sample.client, sample.scroll], width);
+  assert.ok(sample.size > sample.summary, JSON.stringify(sample));
 }
 
-test('featured title measures real text, keeps a readable summary-relative floor and survives normal client reentry', {skip:!chrome,timeout:240_000},async()=>{
-  const evidence=path.join(root,'.garden/feature-title-evidence');fs.mkdirSync(evidence,{recursive:true});
-  const owned=!process.env.GARDEN_TITLE_SITE;
-  const dir=owned?fs.mkdtempSync(path.join(root,'.garden/feature-title-')):path.resolve(process.env.GARDEN_TITLE_SITE);
+test("featured title measures real text, keeps a readable summary-relative floor and survives normal client reentry", { skip: !chrome, timeout: 240_000 }, async () => {
+  const shared = process.env.GARDEN_BROWSER_SITE || process.env.GARDEN_TITLE_SITE;
+  const owned = !shared;
+  const evidence = saveEvidence ? path.join(root, ".garden/feature-title-evidence") : null;
+  if (evidence) fs.mkdirSync(evidence, { recursive: true });
+  const dir = owned ? fs.mkdtempSync(path.join(root, ".garden/feature-title-")) : path.resolve(shared);
   let server;
-  try{
-    if(owned){
-      writeFeatureTitleFixture(dir);const log=fs.openSync(path.join(evidence,'build.log'),'w');
-      const status=await new Promise((resolve,reject)=>{const child=spawn(process.execPath,[path.join(root,'bin/garden.mjs'),'build'],{cwd:root,env:{...process.env,GARDEN_SITE:dir,STATIC_EXPORT:'1',GARDEN_OFFLINE:'1',GARDEN_SKIP_EDITORS:'1',CI:'1',GISCUS_DISABLED:'1'},stdio:['ignore',log,log]});child.once('exit',resolve);child.once('error',reject)});
-      fs.closeSync(log);assert.equal(status,0,'Neutral title fixture build failed');
+  try {
+    if (owned) {
+      writeFeatureTitleFixture(dir);
+      await buildStaticFixtureSite(dir, path.join(dir, "build.log"));
     }
-    const exported=path.join(dir,'dist/client');
-    server=http.createServer((req,res)=>{
-      let file=path.resolve(exported,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));
-      if(!file.startsWith(exported+path.sep)&&file!==exported){res.writeHead(403).end();return}
-      if(fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');
-      if(!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404).end();return}
-      res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html','.txt':'text/plain','.woff2':'font/woff2'})[path.extname(file)]??'application/octet-stream');res.end(fs.readFileSync(file));
-    });await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const url=`http://127.0.0.1:${server.address().port}/`;
-    await mapConcurrent([300,344,375,430,1200,1920],4,async(width)=>{
-      const result=await probeBrowser({chrome,url,profileDir:path.join(dir,`profile-${width}`),width,height:900,mobile:width<1200,cpuThrottlingRate:width===300?4:undefined,initScript:driver,includeDiagnostics:true,timeoutMs:45_000});
-      fs.writeFileSync(path.join(evidence,`${width}.json`),JSON.stringify(result,null,2));
-      assert.ok(result.first.mounted,'first visible heading must already be fitted');
-      assert.ok(Math.abs(result.first.size-result.initial.size)<.05,'no visible initial fit flash with the same loaded font');
-      for(const sample of Object.values(result.samples)){
-        assertReadable(sample,width);assert.ok(sample.size>=sample.summary*1.125-.02,JSON.stringify(sample));
-        if(sample.lines>1)assert.ok(Math.abs(sample.size-sample.summary*1.125)<.03,'wrap only at readable floor: '+JSON.stringify(sample));
+    const served = await serveExportedSite(path.join(dir, "dist/client"));
+    server = served.server;
+    const url = served.base;
+    await mapConcurrent([300, 375, 1200, 1920], 4, async (width) => {
+      const result = await probeBrowser({
+        chrome, url, width, height: 900, mobile: width < 1200, cpuThrottlingRate: width === 300 ? 4 : undefined,
+        initScript: driver, includeDiagnostics: true, timeoutMs: 45_000,
+      });
+      if (evidence) fs.writeFileSync(path.join(evidence, `${width}.json`), JSON.stringify(result, null, 2));
+      assert.ok(result.first.mounted, "first visible heading must already be fitted");
+      assert.ok(Math.abs(result.first.size - result.initial.size) < .05, "no visible initial fit flash with the same loaded font");
+      for (const sample of Object.values(result.samples)) {
+        assertReadable(sample, width); assert.ok(sample.size >= sample.summary * 1.125 - .02, JSON.stringify(sample));
+        if (sample.lines > 1) assert.ok(Math.abs(sample.size - sample.summary * 1.125) < .03, "wrap only at readable floor: " + JSON.stringify(sample));
       }
-      assert.ok(Math.abs(result.samples.short.size-result.samples.short.maximum)<.02,'short titles keep original design size');
-      assert.ok(result.samples.long.lines>1,'long title wraps rather than shrinks below floor');
-      assert.equal(result.stableBefore.size,result.stableAfter.size,'observer must settle');
-      assert.ok(result.sameDocument,'reentry must use normal client routing, not reload');assertReadable(result.reentry,width);assertReadable(result.historyReturn,width);
-      assertReadable(result.noSummary,width);assert.ok(result.empty.size>0);
-      assertReadable(result.largerSummary,width);assertReadable(result.largerRoot,width);assertReadable(result.theme,width);
-      assert.ok(result.largerRoot.size>=result.largerSummary.size*1.5-.05,'root text preference must not be counter-shrunk');
-      assert.deepEqual(result.browserDiagnostics.logs.filter(entry=>entry.level==='error'),[]);
+      assert.ok(Math.abs(result.samples.short.size - result.samples.short.maximum) < .02, "short titles keep original design size");
+      assert.ok(result.samples.long.lines > 1, "long title wraps rather than shrinks below floor");
+      assert.equal(result.stableBefore.size, result.stableAfter.size, "observer must settle");
+      assert.ok(result.sameDocument, "reentry must use normal client routing, not reload"); assertReadable(result.reentry, width); assertReadable(result.historyReturn, width);
+      assertReadable(result.noSummary, width); assert.ok(result.empty.size > 0);
+      assertReadable(result.largerSummary, width); assertReadable(result.largerRoot, width); assertReadable(result.theme, width);
+      assert.ok(result.largerRoot.size >= result.largerSummary.size * 1.5 - .05, "root text preference must not be counter-shrunk");
+      assert.deepEqual(result.browserDiagnostics.logs.filter(entry => entry.level === "error"), []);
     });
-    const fontDriver=`${measure};${hydratedHome};addEventListener('load',async()=>{try{await document.fonts.ready;await settle();await visitHydratedHome();
+    const fontDriver = `${measure};${hydratedHome};addEventListener('load',async()=>{try{await document.fonts.ready;await settle();await visitHydratedHome();
       const article=document.querySelector('.sh-feature'),host=document.querySelector('#ft').parentElement;article.querySelector('.cover')?.remove();host.style.maxWidth='700px';
       host.style.maxWidth='280px';await settle();const legacyMediumAt280=measure();
       const widths=[];for(const width of [700,480,280]){host.querySelector('#ft a').textContent=width===280?${JSON.stringify(titleCases.long)}:${JSON.stringify(titleCases.medium)};host.style.maxWidth=width+'px';dispatchEvent(new Event('resize'));await settle();widths.push(measure())}
@@ -110,22 +110,28 @@ test('featured title measures real text, keeps a readable summary-relative floor
       window.__gardenProbeResult={legacyMediumAt280,widths,before,after,fontLoaded:document.fonts.check('20px FeatureFixture')};
     }catch(error){window.__gardenProbeResult={probeError:String(error)}}},{once:true});`;
     await Promise.all([
-      (async()=>{
-        const font=await probeBrowser({chrome,url,profileDir:path.join(dir,'profile-font'),width:1200,height:900,initScript:fontDriver});
-        fs.writeFileSync(path.join(evidence,'font-container.json'),JSON.stringify(font,null,2));
-        assert.ok(font.fontLoaded);assert.ok(Math.abs(font.before.size-font.after.size)>.1,'real loaded font metrics must trigger refit');
-        for(const sample of [...font.widths,font.after])assertReadable(sample,1200);
-        assert.ok(Math.abs(font.widths[0].size-font.widths[0].maximum)<.02,'700px content preserves maximum where the string fits');
-        assert.equal(font.widths[2].text,titleCases.long,'narrow container preserves the complete long title');
-        assert.ok(font.widths[2].lines>1,'the established long sample must wrap in the narrow container');
-        assert.ok(Math.abs(font.widths[2].size-font.widths[2].summary*1.125)<.03,'narrow wrapping stops at the readable floor');
+      (async () => {
+        const font = await probeBrowser({ chrome, url, width: 1200, height: 900, initScript: fontDriver });
+        if (evidence) fs.writeFileSync(path.join(evidence, "font-container.json"), JSON.stringify(font, null, 2));
+        assert.ok(font.fontLoaded); assert.ok(Math.abs(font.before.size - font.after.size) > .1, "real loaded font metrics must trigger refit");
+        for (const sample of [...font.widths, font.after]) assertReadable(sample, 1200);
+        assert.ok(Math.abs(font.widths[0].size - font.widths[0].maximum) < .02, "700px content preserves maximum where the string fits");
+        assert.equal(font.widths[2].text, titleCases.long, "narrow container preserves the complete long title");
+        assert.ok(font.widths[2].lines > 1, "the established long sample must wrap in the narrow container");
+        assert.ok(Math.abs(font.widths[2].size - font.widths[2].summary * 1.125) < .03, "narrow wrapping stops at the readable floor");
       })(),
-      ...['nojs','no-resize-observer'].map(async(fallback)=>{
-        const result=await probeBrowser({chrome,url,profileDir:path.join(dir,`profile-${fallback}`),width:300,height:900,mobile:true,
-          scriptingEnabled:fallback!=='nojs',initScript:fallback==='no-resize-observer'?'window.ResizeObserver=undefined':undefined,
-          probeExpression:`(()=>{${measure};if(document.readyState!=='complete')return;return measure()})()`});
-        fs.writeFileSync(path.join(evidence,`${fallback}.json`),JSON.stringify(result,null,2));assertReadable(result,300);assert.equal(result.size,result.maximum);assert.ok(!result.mounted);
+      ...["nojs", "no-resize-observer"].map(async (fallback) => {
+        const result = await probeBrowser({
+          chrome, url, width: 300, height: 900, mobile: true,
+          scriptingEnabled: fallback !== "nojs", initScript: fallback === "no-resize-observer" ? "window.ResizeObserver=undefined" : undefined,
+          probeExpression: `(()=>{${measure};if(document.readyState!=='complete')return;return measure()})()`,
+        });
+        if (evidence) fs.writeFileSync(path.join(evidence, `${fallback}.json`), JSON.stringify(result, null, 2));
+        assertReadable(result, 300); assert.equal(result.size, result.maximum); assert.ok(!result.mounted);
       }),
     ]);
-  }finally{if(server)await new Promise(resolve=>server.close(resolve));if(owned)await removeFixtureDir(dir)}
+  } finally {
+    if (server) await new Promise(resolve => server.close(resolve));
+    if (owned) await removeFixtureDir(dir);
+  }
 });

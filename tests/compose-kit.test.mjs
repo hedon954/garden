@@ -28,7 +28,8 @@ test('shipped examples and wrappers pass authoritative CLI checks in an isolated
   assert.ok(cards.length>=2,'card and editorial recipes must be present');fences.push(...cards);
   const patterns=fs.readFileSync(path.join(kit,'references/composition-patterns.md'),'utf8');
   fences.push(...[...patterns.matchAll(/^```garden compose[^\n]*\n[\s\S]*?^```/gm)].map(m=>m[0]));
-  for(const fence of fences){fs.writeFileSync(path.join(root,'post.md'),fence+'\n');const r=run('check',['post.md'],root);assert.equal(r.status,0,r.stderr);}
+  fs.writeFileSync(path.join(root,'post.md'),fences.join('\n\n')+'\n');
+  const checked=run('check',['post.md'],root);assert.equal(checked.status,0,checked.stderr);
   const scan=run('scan',['post.md'],root);assert.equal(scan.status,0,scan.stderr);assert.doesNotThrow(()=>JSON.parse(scan.stdout));
   const prompt=run('prompt',[],root);assert.equal(prompt.status,0,prompt.stderr);assert.match(prompt.stdout,/backgroundColor/);assert.doesNotMatch(prompt.stdout,/不要写(?:脚本、)?色值/);
   fs.writeFileSync(path.join(root,'post.md'),'```garden compose\n两个卡片\n```\n');

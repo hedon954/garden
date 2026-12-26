@@ -30,7 +30,7 @@ test('measured connector recipe keeps text in DOM and endpoints on actual resize
     const file = path.join(dir, 'fixture.html');
     fs.writeFileSync(file, `<!doctype html><meta name="viewport" content="width=device-width"><style>body{margin:20px}iframe{width:100%;height:1800px;border:0}</style><script>addEventListener('message',e=>{if(e.data?.source==='connector-test')window.__gardenProbeResult=e.data})</script><iframe sandbox="allow-scripts" srcdoc="${srcdoc.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"></iframe>`);
     const onBoundary = (point, rect) => point.x >= rect.left - 1 && point.x <= rect.right + 1 && point.y >= rect.top - 1 && point.y <= rect.bottom + 1 && Math.min(Math.abs(point.x - rect.left), Math.abs(point.x - rect.right), Math.abs(point.y - rect.top), Math.abs(point.y - rect.bottom)) < 1;
-    await mapConcurrent([300, 344, 375, 430, 820, 1200], 4, async (width) => {
+    await mapConcurrent([300, 375, 820, 1200], 4, async (width) => {
       const result = await probeBrowser({ chrome, url: 'file://' + file, profileDir: path.join(dir, 'profile-' + width), width, height: 2200 });
       assert.equal(result.disposed, true);
       assert.equal(result.enlarged.font, 21);

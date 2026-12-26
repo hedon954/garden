@@ -16,9 +16,12 @@ Node `>= 22.13.0`。首次 `npm ci`。
 | 编辑器插件 | `editors/vscode/` 或 `editors/typora/` | `node scripts/sync-editor-version.mjs --check` |
 | 发 npm / GitHub Release | `CHANGELOG.md` 顶部 `## x.y.z`、`scripts/release-notes.mjs`、`.github/workflows/publish.yml` | 先做下面的「打 tag 之前」，通过后再打 tag |
 
-`npm test` 会先整站构建，只在要交 `main` 时跑。日常改一块就跑上表那一条。
+`npm test` 会先整站构建，只在要交 `main` 时跑。日常改一块就跑上表那一条，或按层单独跑：
 
-浏览器测试走 `tests/browser-fixture.mjs`（单 worker 复用 headless Chrome + 独立无痕上下文），需要本机 Chrome。`npm test` 会运行全套测试；日常按需可单独跑 `npm run test:unit` 或 `npm run test:browser`。
+- `npm run test:unit`：纯单测与契约检查（不构建、不开 Chrome，约 10–15 秒）
+- `npm run test:build`：整站构建后的 SSR / 包体 / 产物契约检查
+- `npm run test:browser`：复用 1 次共享夹具构建 + `tests/browser-fixture.mjs` 无头 Chrome 池（需要本机 Chrome）
+- `npm run test:e2e`：overlay `garden dev` 与 `garden init` 装包构建检查
 
 ## 代理会猜错的地方
 

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { parseCompose, renderCompose } from "../ui/compose/index.mjs";
-import { removeFixtureDir } from "./browser-fixture.mjs";
+import { mapConcurrent, probeBrowser, removeFixtureDir } from "./browser-fixture.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const chrome = [process.env.CHROME_BIN, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/chromium"].find((file) => file && fs.existsSync(file));
+const saveEvidence = process.env.GARDEN_SAVE_EVIDENCE === "1";
 
 const fixtures = {
   stages: '<row align="center" gap={2} size="sm"><text size="sm">立项前</text><arrow dir="right"/><text size="sm">定规矩</text><arrow dir="right"/><text size="sm">产品探索阶段</text><arrow dir="right"/><text size="sm">工程开发阶段</text><arrow dir="right"/><text size="sm">发布与改版阶段</text></row>',
@@ -46,29 +46,28 @@ for(const article of document.querySelectorAll('article[data-case]')){
     })
   };
 }
-document.getElementById('metrics').textContent=JSON.stringify(result);`;
+window.__gardenProbeResult=result;`;
 
 test("columnized centered rows center direct labels but honor explicit start and nested prose", { skip: !chrome, timeout: 60_000 }, async () => {
-  const evidence = path.join(root, ".garden/compose-row-mobile-align-evidence");
-  fs.mkdirSync(evidence, { recursive: true });
+  const evidence = saveEvidence ? path.join(root, ".garden/compose-row-mobile-align-evidence") : null;
+  if (evidence) fs.mkdirSync(evidence, { recursive: true });
   const dir = fs.mkdtempSync(path.join(root, ".garden/compose-row-mobile-align-"));
   try {
     const css = [path.join(root, "app/styles/tokens.css"), path.join(root, "ui/compose/compose.css")].map((file) => fs.readFileSync(file, "utf8")).join("\n");
     const body = Object.entries(fixtures).map(([name, source]) => `<article data-case="${name}" class="markdown-body" style="max-width:740px;margin:16px auto;padding:0 16px">${render(source)}</article>`).join("");
-    const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style>${body}<pre id="metrics"></pre><script>${measure}</script>`;
+    const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style>${body}<script>${measure}</script>`;
     const file = path.join(dir, "fixture.html");
     fs.writeFileSync(file, html);
-    for (const width of [375, 1200]) {
-      const output = spawnSync(chrome, [
-        "--headless=new", "--disable-gpu", "--no-first-run", "--disable-background-networking",
-        `--window-size=${width},2400`, `--user-data-dir=${path.join(dir, "profile-" + width)}`,
-        `--screenshot=${path.join(evidence, "align-" + width + ".png")}`, "--dump-dom", "file://" + file,
-      ], { encoding: "utf8", timeout: 20000, maxBuffer: 8 * 1024 * 1024 });
-      assert.equal(output.status, 0, output.stderr);
-      const match = output.stdout.match(/<pre id="metrics">([^<]+)<\/pre>/);
-      assert.ok(match, "browser executed measurement");
-      const result = JSON.parse(match[1].replace(/&quot;/g, '"'));
-      fs.writeFileSync(path.join(evidence, `align-${width}.json`), JSON.stringify(result, null, 2));
+    await mapConcurrent([375, 1200], 2, async (width) => {
+      const result = await probeBrowser({
+        chrome,
+        url: "file://" + file,
+        width,
+        height: 2400,
+        mobile: width <= 800,
+        screenshot: evidence ? path.join(evidence, `align-${width}.png`) : undefined,
+      });
+      if (evidence) fs.writeFileSync(path.join(evidence, `align-${width}.json`), JSON.stringify(result, null, 2));
       if (width <= 800) {
         assert.equal(result.stages.direction, "column");
         for (const text of result.stages.texts) {
@@ -99,7 +98,7 @@ test("columnized centered rows center direct labels but honor explicit start and
       for (const text of result.stack.texts) {
         assert.equal(text.css, "center", "stack align=center still centers labels: " + JSON.stringify(text));
       }
-    }
+    });
   } finally {
     await removeFixtureDir(dir);
   }
@@ -162,24 +161,22 @@ test("narrow viewport and narrow @container cover fan, grids, tables, steps, lan
           playBtnWhiteSpace:playBtn?getComputedStyle(playBtn).whiteSpace:null,
         };
       }
-      document.getElementById('out').textContent=JSON.stringify(out);`;
-    const makeHtml = (wrapStyle) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><main class="markdown-body" style="${wrapStyle}">${body}</main><pre id="out"></pre><script>${probe}</script>`;
+      window.__gardenProbeResult=out;`;
+    const makeHtml = (wrapStyle) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><main class="markdown-body" style="${wrapStyle}">${body}</main><script>${probe}</script>`;
 
-    for (const [label, width, wrapStyle] of [
+    await mapConcurrent([
       ["mobile-375", 375, "padding:12px"],
       ["container-375-at-1200", 1200, "width:375px;margin:0 auto;padding:12px"],
-    ]) {
+    ], 2, async ([label, width, wrapStyle]) => {
       const file = path.join(dir, `${label}.html`);
       fs.writeFileSync(file, makeHtml(wrapStyle));
-      const output = spawnSync(chrome, [
-        "--headless=new", "--disable-gpu", "--no-first-run", "--disable-background-networking",
-        `--window-size=${width},2600`, `--user-data-dir=${path.join(dir, "prof-" + label)}`,
-        "--dump-dom", "file://" + file,
-      ], { encoding: "utf8", timeout: 20000, maxBuffer: 8 * 1024 * 1024 });
-      assert.equal(output.status, 0, output.stderr);
-      const match = output.stdout.match(/<pre id="out">([^<]+)<\/pre>/);
-      assert.ok(match, label);
-      const res = JSON.parse(match[1].replace(/&quot;/g, '"'));
+      const res = await probeBrowser({
+        chrome,
+        url: "file://" + file,
+        width,
+        height: 2600,
+        mobile: width < 800,
+      });
 
       assert.equal(res.fanAndFour.overflow, false, label);
       assert.equal(res.fanAndFour.fanCount, 1, label);
@@ -213,7 +210,7 @@ test("narrow viewport and narrow @container cover fan, grids, tables, steps, lan
       assert.equal(res.playBetween.playStackWrap, "wrap", `${label}: narrow play justify=between should wrap cleanly`);
       assert.equal(res.playBetween.playBtnWhiteSpace, "nowrap", `${label}: play button must not split words`);
       assert.ok(res.playBetween.playBtnHeight <= 42, `${label}: Replay button must stay single-line pill (got ${res.playBetween.playBtnHeight})`);
-    }
+    });
   } finally {
     await removeFixtureDir(dir);
   }
