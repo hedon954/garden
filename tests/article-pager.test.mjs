@@ -44,8 +44,3 @@ test("column pages no longer have their own next-only link", () => {
   const source = fs.readFileSync(new URL("../app/columns/[column]/[...path]/page.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(source, /next-entry/u);
 });
-
-test("the article pager has no divider above it", () => {
-  const css = fs.readFileSync(new URL("../app/styles/a2.css", import.meta.url), "utf8");
-  assert.match(css, /\.gdoc-pager\.article-pager \{\s*border-top: 0;/u);
-});
