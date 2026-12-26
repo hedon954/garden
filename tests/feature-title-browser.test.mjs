@@ -35,7 +35,7 @@ async function visitHydratedHome() {
   await settle();
 }`;
 const driver = `${measure};${hydratedHome};const cases=${JSON.stringify(titleCases)};
-let first;function early(){const result=measure();if(result)first=result;else requestAnimationFrame(early)}requestAnimationFrame(early);
+let first;function early(){const result=measure();if(result?.mounted)first=result;else requestAnimationFrame(early)}requestAnimationFrame(early);
 addEventListener('load',async()=>{try{await document.fonts.ready;await settle();const initial=measure(),samples={};await visitHydratedHome();
   for(const [name,text]of Object.entries(cases)){document.querySelector('#ft a').textContent=text;await settle();samples[name]=measure()}
   document.querySelector('#ft a').textContent=cases.medium;await settle();const stableBefore=measure();await settle();const stableAfter=measure();
