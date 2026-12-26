@@ -127,7 +127,7 @@ export function PostReadingView({
               prev={prev ?? null}
               next={next ?? null}
             />
-            <Comments slug={commentsSlug} />
+            <Comments slug={commentsSlug} canonicalUrl={canonicalUrl} />
           </div>
         </div>
       </article>

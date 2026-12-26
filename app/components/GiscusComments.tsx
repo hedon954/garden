@@ -12,16 +12,16 @@ function currentGiscusTheme() {
 }
 
 export function GiscusComments({
-  slug,
+  term,
   config,
 }: {
-  slug: string;
+  term: string;
   config: GiscusConfig;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!containerRef.current || !term) return;
     const container = containerRef.current;
     container.replaceChildren();
 
@@ -33,7 +33,8 @@ export function GiscusComments({
     script.dataset.repoId = config.repoId;
     script.dataset.category = config.category;
     script.dataset.categoryId = config.categoryId;
-    script.dataset.mapping = "pathname";
+    script.dataset.mapping = "specific";
+    script.dataset.term = term;
     script.dataset.strict = "1";
     script.dataset.reactionsEnabled = "1";
     script.dataset.emitMetadata = "0";
@@ -63,7 +64,7 @@ export function GiscusComments({
       observer.disconnect();
       container.replaceChildren();
     };
-  }, [config, slug]);
+  }, [config, term]);
 
   return <div className="giscus-container" ref={containerRef} />;
 }

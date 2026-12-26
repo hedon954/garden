@@ -21,6 +21,8 @@ giscus:
 
 这些值会出现在浏览器里，这是 Giscus 的正常公开配置；不要填入 GitHub PAT 或 OAuth Secret。
 
+同一篇文章从专栏进入和从博文页进入，共用博文路径对应的那一场 Discussion。专栏地址不会另开一份评论。
+
 ## Webmentions
 
 1. 用最终公开域名登录 [webmention.io](https://webmention.io/)。

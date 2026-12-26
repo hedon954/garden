@@ -132,7 +132,7 @@ sequenceDiagram
 
 ## 6. 评论、Webmention 与分发
 
-评论是纯前端嵌入的 Giscus iframe；配置在构建期注入，评论正文保存于 GitHub Discussions。Webmention 接收端读取 webmention.io 的公开 API，发送端 `scripts/send-webmentions.mjs` 扫描 RSS 外链；`webmentions.yml` 允许在页面上线后手动触发。
+评论是纯前端嵌入的 Giscus iframe；配置在构建期注入，评论正文保存于 GitHub Discussions。讨论按文章的 canonical 博文路径定位，专栏页和博文页共用同一场。Webmention 接收端读取 webmention.io 的公开 API，发送端 `scripts/send-webmentions.mjs` 扫描 RSS 外链；`webmentions.yml` 允许在页面上线后手动触发。
 
 后台分发路由不复制或保存正文：X 使用 `X_USER_ACCESS_TOKEN` 调用其发帖 API；CSDN、知乎、掘金只把 `{ title, markdown, summary, canonicalUrl, tags }` POST 给自建 webhook。没有对应凭据时返回 `needs_credentials`，前端保留复制分发包的人工降级路径。
 

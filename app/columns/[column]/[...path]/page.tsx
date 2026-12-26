@@ -93,7 +93,7 @@ export default async function ColumnEntryPage({
       pathname={pathname}
       canonicalUrl={canonicalUrl}
       title={displayTitle}
-      commentsSlug={`${column}:${entry.path}`}
+      commentsSlug={entry.path}
       pagerLabel={t.columnPagerLabel}
       prev={prev ? { href: columnHref(prev), title: stripColumnIndex(prev.title) } : null}
       next={next ? { href: columnHref(next), title: stripColumnIndex(next.title) } : null}
