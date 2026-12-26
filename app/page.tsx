@@ -87,6 +87,15 @@ export default function Home() {
                 <time className="num" dateTime={day(post.date)}>{homeListDate(post.date, undefined, siteLang)}</time>
                 <h3><Link href={postHref(post)}>{post.title}</Link></h3>
                 {post.description ? <p>{post.description}</p> : null}
+                {post.cover ? (
+                  <CoverImage
+                    className="cover"
+                    src={post.cover}
+                    image={post.coverImage}
+                    alt=""
+                    sizes="(max-width: 820px) 96px, 136px"
+                  />
+                ) : null}
               </li>
             ))}
           </ol>
