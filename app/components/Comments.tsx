@@ -1,11 +1,13 @@
 import { ChatCircle, GithubLogo } from "@phosphor-icons/react/ssr";
+import { giscusDiscussionTerm } from "../../ui/garden/article-canonical.mjs";
 import { readGiscusConfig } from "../lib/giscus-config";
 import { GiscusComments } from "./GiscusComments";
 import { ui } from "../lib/i18n";
 
-export function Comments({ slug }: { slug: string }) {
+export function Comments({ slug, canonicalUrl }: { slug: string; canonicalUrl: string }) {
   const config = readGiscusConfig();
   const t = ui();
+  const term = giscusDiscussionTerm(canonicalUrl);
 
   return (
     <section className="comments" aria-labelledby={`comments-heading-${slug}`}>
@@ -20,7 +22,7 @@ export function Comments({ slug }: { slug: string }) {
       </div>
 
       {config ? (
-        <GiscusComments slug={slug} config={config} />
+        <GiscusComments term={term} config={config} />
       ) : (
         <div className="integration-notice">
           <GithubLogo size={20} weight="fill" />
