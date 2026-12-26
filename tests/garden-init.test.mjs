@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, promises as fsPromises, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import http from "node:http";
-import net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -125,17 +124,6 @@ function findChromeBinary() {
   return null;
 }
 
-function getFreePort() {
-  return new Promise((resolve, reject) => {
-    const srv = net.createServer();
-    srv.listen(0, "127.0.0.1", () => {
-      const addr = srv.address();
-      srv.close(() => resolve(addr.port));
-    });
-    srv.on("error", reject);
-  });
-}
-
 function serveStaticDir(rootDir) {
   const mimeTypes = {
     ".html": "text/html; charset=utf-8",
@@ -175,22 +163,77 @@ function serveStaticDir(rootDir) {
   });
 }
 
+const DEVTOOLS_PORT = /DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//u;
+
+async function startHeadlessChrome(chromeBin, userDataDir) {
+  const env = { ...process.env };
+  delete env.DBUS_SESSION_BUS_ADDRESS;
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const proc = spawn(
+      chromeBin,
+      [
+        "--headless=new",
+        "--no-sandbox",
+        "--disable-gpu",
+        "--disable-dev-shm-usage",
+        "--no-first-run",
+        "--disable-background-networking",
+        "--remote-debugging-port=0",
+        `--user-data-dir=${userDataDir}`,
+        "about:blank",
+      ],
+      { stdio: ["ignore", "ignore", "pipe"], env },
+    );
+    let stderr = "";
+    try {
+      const debugPort = await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          reject(new Error(`Chrome DevTools target did not start:\n${stderr}`));
+        }, 45_000);
+        const onData = (chunk) => {
+          stderr = (stderr + String(chunk)).slice(-16_000);
+          const match = stderr.match(DEVTOOLS_PORT);
+          if (!match) return;
+          clearTimeout(timer);
+          proc.stderr.off("data", onData);
+          resolve(Number(match[1]));
+        };
+        proc.stderr.on("data", onData);
+        proc.once("error", (error) => {
+          clearTimeout(timer);
+          reject(error);
+        });
+        proc.once("exit", (code) => {
+          clearTimeout(timer);
+          reject(new Error(`Chrome exited ${code}:\n${stderr}`));
+        });
+      });
+      proc.stderr.resume();
+      return { proc, debugPort };
+    } catch (error) {
+      lastError = error;
+      if (proc.exitCode === null && proc.signalCode === null) {
+        proc.kill("SIGKILL");
+        await new Promise((resolve) => proc.once("exit", resolve));
+      }
+      if (attempt === 2) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+    }
+  }
+  throw lastError;
+}
+
 async function verifyPagesInRealBrowser(chromeBin, baseUrl, routes, { width, probe } = {}) {
-  const debugPort = await getFreePort();
   const userDataDir = mkdtempSync(path.join(tmpdir(), "garden-chrome-"));
-  const proc = spawn(
-    chromeBin,
-    [
-      "--headless=new",
-      "--no-sandbox",
-      "--disable-gpu",
-      "--disable-dev-shm-usage",
-      `--remote-debugging-port=${debugPort}`,
-      `--user-data-dir=${userDataDir}`,
-      "about:blank",
-    ],
-    { stdio: "ignore" },
-  );
+  let proc;
+  let debugPort;
+  try {
+    ({ proc, debugPort } = await startHeadlessChrome(chromeBin, userDataDir));
+  } catch (error) {
+    await fsPromises.rm(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).catch(() => {});
+    throw error;
+  }
   try {
     let targets = null;
     for (let i = 0; i < 60; i += 1) {
