@@ -55,6 +55,7 @@ test('every new reference example parses, renders and passes the authoritative c
   await build({stdin:{contents:'import "./ui/react/components/layout";import "./ui/react/components/inputs";import "./ui/react/components/display";import {UiRuntime} from "./ui/react/runtime";import {createElement} from "react";import {renderToStaticMarkup} from "react-dom/server";export const render=payload=>renderToStaticMarkup(createElement(UiRuntime,{payload}));',resolveDir:engineRoot,loader:'tsx'},bundle:true,packages:'external',platform:'node',format:'esm',jsx:'automatic',outfile:file,logLevel:'silent'});
   const renderPlay=(await import(file)).render;
   let staticCount=0,playCount=0;
+  const allFences=[];
   for(const name of refs){
    const fences=[...read(name).matchAll(/^```garden compose[^\n]*\n([\s\S]*?)^```/gm)];
    for(const [index,fence]of fences.entries()){
@@ -74,12 +75,13 @@ test('every new reference example parses, renders and passes the authoritative c
      assert.ok(!html.includes('Syntax-only example'),label+' intent must not become display copy');
      staticCount++;
     }
-    fs.writeFileSync(path.join(root,'example.md'),fence[0]+'\n');
-    const result=spawnSync(process.execPath,[path.join(kit,'scripts/check.mjs'),'example.md'],{cwd:root,env:{...process.env,GARDEN_SITE:root,GARDEN_UI_NO_COPY:'1'},encoding:'utf8'});
-    assert.equal(result.status,0,label+result.stderr);
-    assert.ok(result.stdout.split('\n').length<5,label+' concise check output');
+    allFences.push(fence[0]);
    }
   }
+  fs.writeFileSync(path.join(root,'examples.md'),allFences.join('\n\n')+'\n');
+  const result=spawnSync(process.execPath,[path.join(kit,'scripts/check.mjs'),'examples.md'],{cwd:root,env:{...process.env,GARDEN_SITE:root,GARDEN_UI_NO_COPY:'1'},encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr);
+  assert.ok(result.stdout.split('\n').length<5,'concise check output');
   assert.equal(staticCount,11);assert.equal(playCount,1);
   assert.equal(fs.existsSync(path.join(root,'.garden/ui-fix-prompt.md')),false);
  }finally{

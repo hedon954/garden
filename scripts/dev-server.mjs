@@ -124,7 +124,13 @@ function staleGuard(guard) {
 }
 
 /** Serialize same-runtime replacement/startup. Never infer ownership from a port. */
-export async function startDev({ cwd, executable, args = [], env = process.env, prepare = async () => {}, timeoutMs = 15000, stdio = "inherit" }) {
+function defaultStartupTimeoutMs() {
+  const configured = Number(process.env.GARDEN_DEV_STARTUP_TIMEOUT_MS);
+  if (Number.isFinite(configured) && configured > 0) return configured;
+  return process.env.CI ? 90_000 : 20_000;
+}
+
+export async function startDev({ cwd, executable, args = [], env = process.env, prepare = async () => {}, timeoutMs = defaultStartupTimeoutMs(), stdio = "inherit" }) {
   cwd = fs.realpathSync(cwd);
   executable = fs.realpathSync(executable);
   const guard = path.join(cwd, ".garden-dev-start");
