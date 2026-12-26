@@ -430,7 +430,6 @@ function validateAndNormalize(data, content, markdownPath, kind, sourcePath, lin
   if (!includeDrafts && (data.draft === true || publishTime > now)) return null;
   const cover = optionalString(data, "cover", sourcePath);
   delete data.cover;
-  delete data.coverAlt;
   // Older posts may still carry `topic:`; it is no longer used.
   delete data.topic;
   const references = normalizeReferences(data.references, sourcePath);
@@ -595,7 +594,6 @@ function readColumnReferences(posts) {
         columnDescription: description,
         columnStatus: columnStatusOf(optionalString(value, "status", sourcePath)),
         columnCover: optionalString(value, "cover", sourcePath),
-        columnCoverAlt: optionalString(value, "coverAlt", sourcePath),
         order: order + 1,
       };
     });
@@ -811,7 +809,6 @@ export type ContentEntry = {
   columnDescription?: string;
   columnStatus?: string;
   columnCover?: string;
-  columnCoverAlt?: string;
   order?: number;
   cover?: string;
   coverImage?: { src: string; srcset: string; width: number; height: number };

@@ -125,7 +125,6 @@ columns:
     description: 从共识算法、预写日志到事务隔离级别的连载笔记。
     status: ongoing
     cover: windowsill-herbs.svg
-    coverAlt: 分布式系统专栏封面
     posts:
       - systems/wal-checkpoint
       - systems/raft-replication
@@ -138,7 +137,6 @@ columns:
 | `description` | 是 | `string` | 专栏导读简介 |
 | `status` | 否 | `default \| ongoing \| completed` | 连载状态枚举（中文界面分别显示为「持续更新」「连载中」「已完结」，也兼容直接写中文） |
 | `cover` | 否 | `string` | 专栏封面图路径（相对 `content/covers/` 或完整 `https://` 地址） |
-| `coverAlt` | 否 | `string` | 专栏封面无障碍说明文字 |
 | `posts` | 是 | `string[]` | 相对 `content/posts/` 的文章路径数组，决定专栏内的阅读先后与上下篇翻页顺序 |
 
 ---

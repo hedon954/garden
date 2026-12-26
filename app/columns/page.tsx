@@ -50,7 +50,7 @@ export default function ColumnsPage() {
         <section className={first.columnCover ? "sh-series" : "sh-series no-cover"} aria-labelledby={slug} key={slug}>
           {first.columnCover ? (
             <div className="cover" style={{ background: "var(--well)" }}>
-              <img className="column-feature-cover" src={first.columnCover} alt={first.columnCoverAlt ?? t.columnCoverAlt(first.columnTitle)} />
+              <img className="column-feature-cover" src={first.columnCover} alt={t.columnCoverAlt(first.columnTitle)} />
             </div>
           ) : null}
           <div className="body">
