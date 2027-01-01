@@ -105,7 +105,7 @@
     "mermaid": "^13.0.0",
     "micromark-extension-mdx-expression": "^3.0.1",
     "micromark-extension-mdx-jsx": "^3.0.2",
-    "next": "16.4.6",
+    "next": "16.5.3",
     "parse5": "^7.3.0",
     "postcss": "^8.5.23",
     "react": "19.3.1",
